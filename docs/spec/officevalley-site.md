@@ -1,0 +1,749 @@
+# Spec: 오피스 밸리 지점 소개 사이트
+
+- 상태: **v12 — 적대적 검토 10회 완료(cycle 10 반영), 구현 기준판**
+- 작성일: 2026-12-06
+- 근거: [확정된 의도](../intent/officevalley.md)
+- 변경 이력
+  - v1: 초안 / v2: 미결 질문 결정, GitHub Actions 추가
+  - v3: cycle 1 반영. Jekyll 4 + linkinator, 톡톡 URL 확보 후 첫 배포, SEO 필드·도메인 이전·롤백 수정
+  - v4: cycle 2 반영. 콘텐츠 검증 플러그인, 브랜치 CI, 롤백 2종, 상담 버튼 include 재설계, 명령어 셸별 분리
+  - v5: cycle 3 반영. linkinator skip 패턴, 출력 이스케이프·ID 형식 검증, 검증 플러그인 강화, 권한 한정, 롤백 R5, Lighthouse 판정, 404·메뉴 접근성
+  - v6: cycle 4 반영. linkinator 다중 경로 오류(실측) → `--server-root` + 도달성 검사 스크립트, Jekyll의 title 자동 채움 대응(원본 front matter 검사), 모든 텍스트 escape·`map_url` 스킴 검증, 상담 URL을 `capture`로 전달(include 범위 비의존), configure-pages 제거·워크플로 단위 직렬화, 이미지 비율 정책, title·description 중복 검사, 롤백 `.nojekyll`, Lighthouse 기준 일원화
+  - v7: cycle 5 반영. 이번부터 수렴 기준 적용(실행으로 확인될 도구 세부는 "구현 시 확인"). check-links를 라이브러리 호출·URL 정규화·CSS 검사 증명으로 확정(실측), Markdown 본문 안전 규칙, T12 배포 확인을 브랜치·이벤트로 구분, 롤백 빌드 상태 대기 루프, linkinator lockfile agy 반영: 선택 항목 nil 허용·예외 처리, `_config.yml` 검증(규칙 0), 메타 누락 검사, 히어로를 배경 이미지 방식으로(모바일 글자 넘침), 롤백 빌드 커밋 대조·태그 선 push, map_url 호스트 목록, wcs 로드 방식
+  - v8: cycle 6 반영. 본문 안전을 "원시 HTML·IAL 금지 + 지점 본문 Liquid 끔 + 렌더 후 링크 스킴 허용 목록"으로 재설계(실수 방지 목적), `jekyll serve`의 url 덮어쓰기 대응, 지점 예약 키 금지, `require_talktalk` 플래그, 정적 HTML·이미지 용량 규칙, 성공 기준 1·3·4 범위 정리, `gh run` 조회에서 `--workflow` 제거, 롤백 `.gitignore` 보존
+  - v9: cycle 7 반영(이번부터 Claude 단독 검토). `gh run` 조회를 `workflowName`으로(실측: `path` 필드 없음), 상태 확인을 `scripts/ci-status.sh`로, `require_talktalk`은 URL만 강제·`_data/site.yml`로 이동, front matter·데이터 키 허용 목록(오타 검출), BOM 전용 오류, 이미지 경로를 `/assets/images/`로 제한, 본문 자동 링크 허용, `unlinked_html` 매칭 방식 단일화, 롤백 재전환 절차
+  - v10: cycle 8 반영. 롤백 서브셸 `set -euo pipefail`·사전 점검·push 확인 후에만 Pages 전환, `unlinked_html`을 단순 문법(파일 접두어·폴더 접두어, 앞 `/` 없는 경로, 대소문자 구분)으로, 문자열 필드는 String 타입 필수(따옴표 없는 0으로 시작하는 전화번호가 8진수로 읽히는 문제), 본문 규칙 9를 kramdown AST 기반으로, og 이미지는 jpg/png만, 아이콘 판정을 `talktalk-icon.html` 하나로
+  - v11: cycle 9 반영. 규칙 9의 IAL 판정을 `options[:ial]`·`:ald`로(링크·이미지·제목의 자체 attr은 허용), `{::nomarkdown}`·`{::options}` 금지, 롤백을 재실행 가능한 `scripts/rollback-todo.sh`(2단계, DRY_RUN 리허설)로, `unlinked_html` 접두어 1글자 이상·permalink 금지, 톡톡 아이콘 경로 규칙 통일
+  - v12: cycle 10 반영. 롤백 1단계 완료 판정을 원격 트리 상태로(push 실패 후 재실행 가능), 태그 사전 확인, `DRY_RUN`→`SKIP_PAGES`, 확인 URL을 Pages API `html_url`에서, 함수로 감싼 스크립트, 빈 `talktalk_icon` 허용, 블록 IAL·`{::nomarkdown}` 음성 사례
+
+---
+
+## 1. 목표 (Objective)
+
+일반 고객(B2C)이 오피스 밸리의 군포·평택·화성병점 지점 정보를 PC와 모바일에서 확인하고, **어느 페이지에서든 네이버 톡톡으로 바로 상담을 시작**하게 만든다.
+
+### 사용자 스토리
+
+| # | 누가 | 무엇을 | 왜 |
+|---|---|---|---|
+| U1 | 예비 입주자 | 메인에서 지점들을 한눈에 비교하고 싶다 | 내 위치에 맞는 지점을 고르려고 |
+| U2 | 예비 입주자 | 지점 페이지에서 사진·요금·위치·교통을 보고 싶다 | 방문이나 문의 전에 판단하려고 |
+| U3 | 예비 입주자 / 기존 입주자 | 어느 페이지에서든 톡톡 버튼으로 대화를 시작하고 싶다 | 입주 상담이나 사용 문의를 하려고 |
+| U4 | 사이트 소유자 | YAML·Markdown 파일만 고쳐 push하면 내용이 바뀌길 원한다 | 코드 구조를 몰라도 운영하려고 |
+| U5 | 사이트 소유자 | 나중에 전용 도메인과 관리자 화면(CMS)을 붙이고 싶다 | 사이트를 다시 만들지 않으려고 |
+
+---
+
+## 2. 기술 스택 (Tech Stack)
+
+| 영역 | 선택 | 이유 |
+|---|---|---|
+| 정적 사이트 생성 | **Jekyll 4.4** (`github-pages` gem 사용 안 함) | Actions 배포라 허용 목록 제약 없음. Jekyll 3.10 고정·Windows 네이티브 gem 문제·`exclude` 함정 회피 |
+| Ruby | **3.3** (로컬: RubyInstaller+DevKit, CI: `ruby/setup-ruby`) | 로컬·CI 버전 일치 |
+| 배포 | GitHub Pages + **GitHub Actions** (모든 브랜치 push → 빌드·검사, `master`만 배포) | 검사를 통과해야만 배포. 실패 시 직전 배포 유지 |
+| 콘텐츠 검증 | **`_plugins/validate_content.rb`** (Jekyll 훅) + `strict_front_matter: true` | 소유자 편집 실수를 로컬·CI 빌드 실패로 만듦 |
+| 링크·이미지 검사 | **linkinator 8.1.0** (`--check-css`)을 감싼 **`scripts/check-links.mjs`** — 로컬·CI 공통 | linkinator 단독 종료 코드로는 "아무것도 검사하지 않음"을 못 잡으므로 도달성까지 확인 |
+| 템플릿 | Liquid (`_layouts`, `_includes`) | Jekyll 기본 |
+| 스타일 | 순수 CSS 1개 파일 (CSS 변수, Grid/Flex) | 빌드 단순 |
+| 스크립트 | 바닐라 JS 최소 사용 (모바일 메뉴, 분석 이벤트) | 의존성 없음 |
+| 플러그인 | `jekyll-seo-tag`, `jekyll-sitemap` | 메타 태그·sitemap 자동화 |
+| 폰트 | 본문 **Pretendard** (jsDelivr dynamic-subset, OFL, **정확한 릴리스 태그로 URL 고정** — T2에서 확인해 기록) / 제목 **Gmarket Sans Bold 1종** (셀프 호스팅) — R4 결과에 따라 Pretendard 단일로 대체 | Gmarket Sans는 공식 CDN 없음 |
+
+외부 JS 라이브러리, CSS 프레임워크는 쓰지 않는다. 예외: 분석 ID가 설정된 production 빌드의 GA4(`gtag.js`)·네이버 애널리틱스(`wcslog.js`).
+
+---
+
+## 3. 명령어 (Commands)
+
+명령은 **Git Bash 기준**이다. PowerShell이 다른 경우 따로 적는다.
+
+### 콘텐츠 수정·배포 (소유자)
+```bash
+git add -A
+git commit -m "지점 요금 수정"
+git push origin master
+# GitHub Actions: 빌드(콘텐츠 검증 포함) → 링크 검사 → 배포 (2~3분)
+# 검사 실패 시 배포되지 않고 직전 사이트가 유지됨
+```
+github.com 웹 편집기에서 직접 수정·커밋해도 같은 검사를 거친다.
+
+### 빌드·배포 상태 확인 (방금 push한 커밋 기준)
+```bash
+bash scripts/ci-status.sh        # 현재 브랜치·HEAD 커밋의 실행을 찾아 끝날 때까지 기다리고 결과를 출력
+```
+`scripts/ci-status.sh` 내용(계약). 붙여 넣어 실행하지 않고 스크립트로 실행한다(실패 시 `exit 1`이 대화형 터미널을 닫지 않도록):
+```bash
+#!/usr/bin/env bash
+REPO=$(gh repo view "$(git remote get-url origin)" --json nameWithOwner --jq .nameWithOwner)   # remote가 여럿이어도 묻지 않게
+SHA=$(git rev-parse HEAD); BR=$(git branch --show-current)
+[ -n "$BR" ] || { echo "브랜치를 체크아웃한 상태에서 실행하세요(detached HEAD)"; exit 1; }
+for i in $(seq 1 12); do
+  # 같은 커밋이 다른 브랜치에서 이미 실행됐을 수 있으므로(fast-forward) 브랜치·이벤트까지 지정
+  # 워크플로는 이름으로 거름(pages.yml의 name: "pages"). gh run list --json에는 path 필드가 없음(cycle 7 실측)
+  # 워크플로 파일 자체가 잘못되면 실행 이름이 파일 경로가 될 수 있으므로 둘 다 허용
+  RUN=$(gh run list -R "$REPO" --commit "$SHA" --branch "$BR" --event push --json databaseId,workflowName --jq '[.[] | select(.workflowName == "pages" or (.workflowName | endswith("pages.yml")))][0].databaseId // empty')
+  [ -n "$RUN" ] && break; sleep 10                       # run 등록 대기 (최대 2분)
+done
+[ -n "$RUN" ] || { echo "실행을 찾지 못함"; exit 1; }
+gh run watch -R "$REPO" "$RUN" --exit-status; RC=$?                # 끝날 때까지 대기
+gh run view -R "$REPO" "$RUN" --json jobs --jq '.jobs[] | "\(.name): \(.conclusion)"'   # master면 deploy가 success인지 확인
+[ $RC -eq 0 ] || gh run view -R "$REPO" "$RUN" --log-failed          # 실패할 때만 원인 출력
+exit $RC
+```
+- `gh`가 없는 PC에서는 GitHub 저장소의 **Actions** 탭에서 해당 커밋의 실행을 확인한다.
+- 짧은 간격으로 여러 번 push하면 중간 커밋의 대기 실행은 `cancelled`가 될 수 있다(GitHub concurrency 동작). 실패가 아니며, **가장 최근 커밋의 실행**만 보면 된다.
+
+### 로컬 환경 (최초 1회, PowerShell)
+```powershell
+winget install --id RubyInstallerTeam.RubyWithDevKit.3.3 --exact --silent --accept-package-agreements --accept-source-agreements
+# PATH 반영: 새 터미널을 열거나, 현재 셸에서 다시 읽기
+$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
+ridk install 3                    # MSYS2 + MINGW 개발 도구
+bundle install                    # Ruby 3.3에 포함된 bundler 사용
+bundle exec jekyll -v             # jekyll 4.4.x 출력 확인
+```
+다른 PC에서 처음 설정할 때 `bundle install`이 bundler 버전 불일치를 알리면 `gem install bundler -v <Gemfile.lock의 BUNDLED WITH>`를 먼저 실행한다.
+
+### 로컬 미리보기
+```bash
+bundle exec jekyll serve --livereload --config _config.yml,_config.dev.yml
+# → http://127.0.0.1:4000  (_config.yml 변경 시 서버 재시작 필요)
+# _config.dev.yml: talktalk_preview: true (URL 없이 상담 버튼 확인용)
+```
+
+### 검증 (로컬)
+```bash
+# 1) 배포와 같은 조건으로 빌드 (dev 설정 미포함). 콘텐츠 검증 실패 시 여기서 멈춤
+JEKYLL_ENV=production bundle exec jekyll build
+
+# 2) 링크 검사 (내부 링크·이미지·CSS url(), 외부 링크 제외)
+node scripts/check-links.mjs --site _site
+
+# 3) Lighthouse — 터미널 A에서 서버 실행(계속 켜 둠)
+python -m http.server 4001 -d _site
+#    터미널 B: 측정마다 새 폴더에 저장
+OUT=$(cygpath -m "$(mktemp -d)")   # Windows 네이티브 node가 읽을 수 있는 경로(C:/...)로 변환
+for page in home gunpo; do
+  path=$([ "$page" = home ] && echo "" || echo "$page/")
+  for n in 1 2 3; do
+    npx --yes lighthouse@13.7.0 "http://localhost:4001/$path" --quiet --chrome-flags="--headless=new" \
+      --only-categories=performance,accessibility,seo,best-practices \
+      --output=json --output-path="$OUT/lh-$page-$n.json"
+  done
+done
+node scripts/lh-median.mjs --local "$OUT"/lh-*.json   # 판정 규칙은 §8 "Lighthouse 판정"
+```
+PowerShell에서 production 빌드:
+```powershell
+try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remove-Item Env:JEKYLL_ENV -ErrorAction SilentlyContinue }
+```
+
+### `scripts/check-links.mjs` 동작 (계약)
+- **실행 방식:** linkinator 8.1.0을 `package.json` devDependency(+ `package-lock.json`)로 두고 **라이브러리로 import**해 호출한다(`npm ci` 후 `node scripts/check-links.mjs`). CLI를 셸로 띄우지 않는다 — Windows에서 `npx` 직접 실행은 `ENOENT`, `shell: true`는 cmd.exe가 정규식의 `|`·`^`를 해석해 깨진다(cycle 5 실측).
+- `--site <dir>`: 경로 `.`과 `404.html`, `serverRoot: <dir>`, `recurse: true`, `checkCss: true`, 건너뛰기 `^https?://(?!127\.0\.0\.1|localhost)`.
+  - 경로는 반드시 `serverRoot` 기준 상대 경로로 준다. linkinator는 로컬 경로를 2개 이상 받고 서버 루트가 없으면 현재 폴더를 루트로 잡아 정상 사이트도 실패시킨다(cycle 4 실측).
+- `--base <url>`: `<url>`은 끝을 `/`로 정규화. 경로 `<url>`과 `<url>404.html`, `recurse: true`, `checkCss: true`, 건너뛰기 `^https?://(?!<호스트를 정규식 이스케이프>(?:[/:]|$))`. `sitemap.xml`은 HTTP 200이고 `<loc>`가 1개 이상이어야 하며, 아니면 실패.
+- **URL 정규화** (결과 비교 전에 적용, cycle 5 실측 기반): 결과 URL은 `--site`에서 `.\`(Windows)·`./`(Linux) 루트와 앞에 `/` 없는 상대 경로(`gunpo/`, `assets/css/main.css`)로, `--base`에서 절대 URL로 나온다. ① 쿼리·프래그먼트 제거 ② `\` → `/` ③ `--base`는 `new URL()`로 파싱해 같은 origin이면 `pathname`만 사용 ④ `.`, `./` → `/`, 그 밖에는 앞에 `/` 붙임 ⑤ `/x/index.html`·`/x/`를 `/x/`로 통일(`/index.html` → `/`), 마지막 구간에 확장자(`.`)가 없는 `/x`만 `/x/`로 바꿈(`/404.html`, `/assets/css/main.css`는 그대로). `_site` 파일 경로도 같은 규칙으로 바꿔 비교한다. 정규화 함수는 Windows·Linux 표기 예시를 단언하는 자체 검사(`--self-test`)를 갖는다.
+- **통과 조건** (모두):
+  1. 깨진 링크(`state: BROKEN`) 0개.
+  2. **도달성:** `--site`는 `<dir>` 안의 모든 `.html` 파일(404 포함, 아래 예외 제외), `--base`는 `sitemap.xml`의 모든 URL + `404.html`이 정규화 후 "OK 결과" 목록에 있다. 하나라도 빠지면 실패(skip 패턴이 내부 링크를 삼키는 회귀와 고립 페이지를 잡음).
+     - 예외: `_config.yml`의 `unlinked_html` 목록(§5의 단순 문법, 기본 `google*.html`, `naver*.html`, `admin/` — 검색 엔진 소유 확인 파일, 향후 CMS 관리 화면). 같은 항목은 defaults로 `sitemap: false`, 검증 규칙 10에서도 허용. 매칭 함수는 Ruby·JS가 같은 테스트 벡터(§5)를 자체 검사로 단언한다.
+  3. **CSS 검사 증명:** `parent`가 정규화 후 `/assets/css/main.css`인 OK 결과가 1개 이상(CSS에서만 참조하는 자원, 예: `@font-face`의 woff2 또는 CSS 전용 장식 SVG). `main.css` 자체가 OK인 것만으로는 `checkCss`가 꺼진 회귀를 못 잡는다(cycle 5 실측).
+- 실패 시 깨진 링크와 누락 페이지를 한국어로 출력하고 종료 코드 1.
+- **한계:** Windows 로컬 서버는 대소문자가 틀린 경로도 200으로 응답한다(cycle 5 실측). 대소문자 일치는 front matter 경로는 검증 규칙 5가, 나머지(템플릿·CSS·본문)는 **Linux CI의 링크 검사**가 보장한다.
+
+### 검증 (배포본)
+```bash
+node scripts/check-links.mjs --base https://cakel.github.io/
+curl -sI http://cakel.github.io/ | grep -iE '^(HTTP/|location:)'   # 301 + Location: https://cakel.github.io/
+# Lighthouse: 위 반복문의 주소를 https://cakel.github.io/ 로 바꾸고 lh-median.mjs를 --prod로 실행
+```
+
+---
+
+## 4. 프로젝트 구조 (Project Structure)
+
+```
+cakel.github.io/
+├── _config.yml                 # ★(드묾) 사이트 제목·태그라인·설명·url, 컬렉션, defaults, 플러그인, exclude
+├── _config.dev.yml             # 로컬 전용 (talktalk_preview). 배포 빌드에 쓰지 않음
+├── _plugins/validate_content.rb # 콘텐츠 검증 훅
+├── scripts/
+│   ├── check-links.mjs         # linkinator 래퍼 (로컬·CI 공통)
+│   ├── ci-status.sh            # 방금 push한 커밋의 Actions 실행 결과 확인
+│   ├── rollback-todo.sh        # R5 ② 전환 롤백 (비상용, 재실행 가능)
+│   └── lh-median.mjs           # Lighthouse JSON → 중앙값·진단
+├── package.json / package-lock.json  # 검사 도구(linkinator 8.1.0) 고정. CI는 npm ci
+├── Gemfile / Gemfile.lock      # Jekyll 4.4 + 플러그인. lock 플랫폼: x64-mingw-ucrt, x86_64-linux, x86_64-linux-gnu
+├── .gitignore                  # _site/, .jekyll-cache/, .jekyll-metadata, vendor/, .bundle/, node_modules/, .DS_Store, Thumbs.db, desktop.ini
+├── .gitattributes              # * text=auto eol=lf
+├── .github/workflows/pages.yml # CI/CD
+├── index.html                  # 메인 (layout: home, title 없음 — §5)
+├── 404.html                    # 404 (고유 title·description, sitemap 제외, noindex)
+├── _data/
+│   ├── site.yml                # ★ 톡톡 URL·아이콘, 연락처, 사업자 정보, 분석 ID
+│   └── home.yml                # ★ 메인 문구 (히어로, 장점, FAQ, 하단 CTA)
+├── _branches/                  # ★ 지점 컬렉션 — 파일 1개 = 지점 페이지 1개 (하위 폴더 금지)
+│   ├── gunpo.md
+│   ├── pyeongtaek.md
+│   └── hwaseong-byeongjeom.md
+├── _layouts/  default.html · home.html · branch.html
+├── _includes/ head.html · header.html · footer.html · analytics.html · icon.html
+│              talktalk-url.html · talktalk-icon.html · talktalk-button.html · talktalk-float.html
+│              branch-card.html · price-table.html · gallery.html · faq.html
+├── assets/
+│   ├── css/main.css
+│   ├── js/main.js
+│   ├── fonts/                  # (R4 허용 시) GmarketSansBold.woff2 + 라이선스 파일
+│   └── images/
+│       ├── common/             # hero, og.png, favicon.svg, talktalk.png(소유자 제공)
+│       └── branches/<slug>/    # 지점별 사진
+└── docs/                       # 의도·스펙·수정 가이드. 빌드 제외(사이트에는 안 나옴)
+                                #  ※ 저장소가 public이라 GitHub에서는 누구나 볼 수 있음
+```
+
+★ = 소유자가 콘텐츠 수정 시 건드리는 파일. 소유자가 `_config.yml`에서 고치는 것은 브랜드명·태그라인·사이트 설명뿐이다(SEO 플러그인이 읽는 위치). `unlinked_html` 등 나머지는 개발자용.
+
+### 역할별 규칙
+| 변경 종류 | 누가 | 필수 확인 |
+|---|---|---|
+| 콘텐츠 (★ 파일, 이미지) | 소유자 | CI 검사(콘텐츠 검증 + 링크)로 충분. 로컬 미리보기는 권장 |
+| 레이아웃·CSS·JS·설정·워크플로 | 개발자 | push 전 로컬 production 빌드 + 링크 검사 + 화면 확인 필수 |
+
+### URL과 슬러그 규칙
+
+| 페이지 | URL |
+|---|---|
+| 메인 | `/` |
+| 군포점 | `/gunpo/` |
+| 평택점 | `/pyeongtaek/` |
+| 화성병점점 | `/hwaseong-byeongjeom/` |
+| 404 | `/404.html` |
+
+- 지점 파일명 = 슬러그 = URL. **영문 소문자·숫자·하이픈만**, 확장자 `.md`, `_branches/` 바로 아래에만.
+- 예약어 금지: `assets`, `docs`, `404`, `index`, `sitemap`, `robots`, `feed`, `scripts`, `admin`, 그리고 `google`·`naver`로 시작하는 이름(`unlinked_html` 패턴과 겹치지 않게).
+- 위 규칙은 콘텐츠 검증 플러그인이 강제한다(§5).
+- 지점 삭제(폐점)는 허용하되 **최소 1개**는 있어야 한다(검증 규칙 1). 세 지점의 존재는 강제하지 않는다.
+
+### 기존 파일 처리와 브랜치
+- 작업은 `feature/officevalley` 브랜치에서 한다. T12 전까지 **`master`는 동결**(소유자의 github.com 편집 포함). 동결 중 `master`에 push하면 legacy 빌더가 공개 배포하기 때문이다.
+- T1에서 `git ls-files`로 전체 목록을 확인하고, `docs/`를 제외한 To-Do 사이트 파일(현재 `index.html`, `style.css`, `js/`, `img/`)을 삭제한다.
+- To-Do 사이트의 마지막 커밋 `8ef7c51`에 T1에서 태그 `todo-site-final`을 붙인다(전환 롤백 기준점, R5).
+
+---
+
+## 5. 데이터 모델 (콘텐츠 스키마)
+
+### `_config.yml` (발췌)
+```yaml
+title: 오피스 밸리                       # ★ 브랜드명 (단일 출처)
+tagline: 경기 남부 공유오피스            # ★ 메인 <title> 뒷부분
+description: 군포·평택·화성병점 등 경기 남부에서 바로 시작하는 공유오피스  # ★ 기본 meta description
+url: https://cakel.github.io             # 도메인 이전 시 이 값만 변경
+baseurl: ""                              # 항상 빈 값 (루트 배포 전용)
+lang: ko-KR                              # <html lang>에 사용. seo-tag는 og:locale을 ko_KR로 변환
+strict_front_matter: true                # front matter YAML 오류 시 빌드 실패
+collections:
+  branches:
+    output: true
+    permalink: /:name/
+defaults:
+  - scope: { path: "", type: branches }
+    values: { layout: branch, render_with_liquid: false }   # 지점 본문의 Liquid 실행 끔 (레이아웃 Liquid는 정상)
+  - scope: { path: "" }
+    values: { image: /assets/images/common/og.png }
+  - scope: { path: "google*.html" }       # unlinked_html의 각 항목과 1:1로 둠 (규칙 0이 대조)
+    values: { sitemap: false }
+  - scope: { path: "naver*.html" }
+    values: { sitemap: false }
+  - scope: { path: "admin/" }            # 끝의 / 필수 (Jekyll defaults는 *가 없으면 접두어 비교라 admin-x.html까지 걸림)
+    values: { sitemap: false }
+unlinked_html: ["google*.html", "naver*.html", "admin/"]   # 개발자용. 어디서도 링크되지 않아도 되는 HTML
+```
+- **`unlinked_html` 문법(glob 아님):** 항목은 두 종류뿐이다. ① `이름*.html` — 사이트 루트에 있고, 파일 이름이 `이름`으로 시작하고 `.html`로 끝나는 파일 ② `폴더/` — 그 폴더 아래의 모든 파일(깊이 무관). 비교 대상은 **앞의 `/`를 뗀 사이트 기준 경로**(예: `google123.html`, `admin/preview/index.html`)이고 **대소문자를 구분**한다. Ruby(검증 규칙 0·10)와 JS(`check-links.mjs`)는 같은 함수를 각자 구현하고 같은 테스트 벡터를 자체 검사로 단언한다: `google123.html`→예, `Google123.html`→아니오, `sub/google1.html`→아니오, `admin/index.html`→예, `admin/a/b.html`→예, `admin-x.html`→아니오, `administrator/x.html`→아니오.
+```yaml
+plugins: [jekyll-seo-tag, jekyll-sitemap]
+exclude: [docs/, scripts/, README.md, Gemfile, Gemfile.lock, package.json, package-lock.json, node_modules/, vendor/, .bundle/, _config.dev.yml]
+```
+- **메인 `<title>`:** jekyll-seo-tag는 페이지에 `title`이 없는 홈에서 "사이트 title | tagline"을 만든다. 그래서 `index.html`에는 **`title`을 두지 않는다**(두면 "페이지 title | 사이트 title"로 순서가 뒤집힘). T8에서 결과가 다르면 `head.html`에서 홈만 `{% seo title=false %}`로 바꾸고 `<title>{{ site.title | escape }} | {{ site.tagline | escape }}</title>`을 직접 출력한다.
+
+### `_data/site.yml`
+```yaml
+talktalk_url: ""          # 네이버가 준 상담 링크 그대로. 예: https://talk.naver.com/ct/xxxxxx (?frm=… 같은 쿼리 허용)
+                          # strip 후 비어 있으면 모든 상담 버튼 숨김
+require_talktalk: false   # T12(첫 배포)에서 true로. true + production 빌드에서 talktalk_url이 비면 빌드 실패
+                          # (첫 배포 이후 상담 버튼이 조용히 사라지는 것 방지). 공식 아이콘 누락은 항상 경고만
+talktalk_icon: /assets/images/common/talktalk.png   # 네이버 공식 아이콘. 파일이 없으면 임시 버튼(경고만 출력)
+talktalk_icon_size: [56, 56]                        # 공식 아이콘의 표시 크기 [가로, 세로] (원본 비율, R3 가이드 우선)
+phone: ""                 # 선택. 있으면 푸터·하단 CTA에 tel: 링크로 표시 (예: 031-123-4567)
+analytics:                # 구조만 준비. production 빌드 + 값이 있을 때만 출력
+  ga4_id: ""              # 형식 G-XXXXXXXXXX
+  naver_wcs_id: ""        # 네이버 애널리틱스 사이트 ID (예: s_1a2b3c4d). 켜는 시점에 실제 ID로 형식 재확인
+business:                 # 푸터 사업자 정보 (빈 항목은 표시 안 함)
+  name: ""
+  ceo: ""
+  registration_no: ""
+  address: ""
+  email: ""
+```
+
+### `_data/home.yml`
+```yaml
+hero:
+  title: "필요한 만큼, 바로 시작하는 오피스"     # 필수
+  image: /assets/images/common/hero.svg         # 필수
+  cta_label: "톡톡으로 상담하기"                 # 필수
+  # 부제는 지점 목록(short)에서 자동 생성: "군포 · 평택 · 화성병점"
+features:                 # 1~6개. 각 항목 icon(선택), title(필수), text(필수)
+  - icon: wifi
+    title: "초고속 인터넷"
+    text: "..."
+faq:                      # 0개 이상. 각 항목 q·a 필수. 0개면 FAQ 섹션 숨김
+  - q: "계약 기간은 최소 얼마인가요?"
+    a: "..."
+bottom_cta:
+  title: "궁금한 점은 톡톡으로 편하게 물어보세요"   # 필수
+  cta_label: "톡톡 상담 시작하기"                   # 필수
+```
+
+### `_branches/<slug>.md` (front matter)
+```yaml
+---
+title: 군포점                     # 필수. 페이지 제목·<title>·카드 지점명
+short: 군포                       # 필수. 메뉴·히어로 부제용 짧은 이름
+description: "금정역 도보 5분, 1인실부터 10인실까지"   # 필수. 카드 요약·meta description (지점끼리 달라야 함)
+order: 1                          # 필수. 정수(따옴표 없이), 지점끼리 중복 불가
+region: 경기 군포시                # 필수
+thumbnail: /assets/images/branches/gunpo/thumb.svg    # 필수. 메인·다른 지점 카드 사진 (4:3으로 잘려 표시)
+hero_image: /assets/images/branches/gunpo/hero.svg    # 필수. 지점 페이지 상단 배경 사진 (화면 크기에 맞춰 잘려 표시)
+# image: /assets/images/branches/gunpo/og.png         # 선택. 공유 미리보기(1200×630 권장). 쓰지 않을 때는 키를 아예 지움(빈 값 금지)
+address: "(임시) 경기도 군포시 ..."   # 필수
+map_url: "https://map.naver.com/p/search/..."   # 선택. https://map.naver.com/ 또는 https://naver.me/ 로 시작. 없으면 지도 버튼 숨김
+hours: "24시간 (상주 매니저 평일 09:00–18:00)"    # 선택
+transport:                        # 선택. 문자열 목록. 비면 섹션 숨김
+  - "1·4호선 금정역 3번 출구 도보 5분"
+plans:                            # 필수. 1개 이상. 각 항목 name·price 필수, note 선택
+  - name: 1인실
+    price: "월 OO만원~"
+    note: "부가세 별도"
+facilities:                       # 선택. 각 항목 label 필수, icon 선택(없는 키는 기본 아이콘)
+  - icon: meeting
+    label: 회의실
+gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필수 (4:3으로 잘려 표시)
+  - src: /assets/images/branches/gunpo/01.svg
+    alt: "군포점 라운지"
+---
+본문(Markdown): 지점 소개 자유 서술. 본문 이미지는 표준 Markdown `![설명](/assets/...)` (루트 배포 전용, §7).
+```
+
+- `layout`은 `defaults`로 자동 지정되므로 파일에 쓰지 않는다.
+- 임시 이미지는 `.svg`다. 실제 사진(`.jpg`/`.webp`)으로 바꿀 때는 **front matter 경로의 확장자도 함께** 바꾼다(수정 가이드에 명시). 경로는 **대소문자까지 정확히** 일치해야 한다(Linux CI 기준).
+
+### 이미지 비율 정책
+- 템플릿이 출력하는 이미지는 **고정 비율 상자 + `object-fit: cover`** 로 표시하고, `width`·`height` 속성은 그 비율의 고정값을 쓴다. 원본 비율이 달라도 왜곡되지 않고 가장자리가 잘린다.
+
+  | 용도 | 비율 | 속성값 |
+  |---|---|---|
+  | 지점 카드 `thumbnail` | 4:3 | `width="800" height="600"` |
+  | 지점 히어로 `hero_image`, 메인 히어로 | 배경(컨테이너를 꽉 채움) | `width="1600" height="900"` |
+  | 갤러리 | 4:3 | `width="1200" height="900"` |
+  | 톡톡 아이콘 | `talktalk_icon_size` | 데이터 값 |
+
+- Markdown 본문 이미지는 크기 속성이 없으므로 `.prose img { max-width: 100%; height: auto; }`로 표시하고 레이아웃 이동은 감수한다(§8 진단에서 본문 이미지 제외). 수정 가이드에 "본문 이미지는 꼭 필요할 때만" 적는다.
+
+### 콘텐츠 검증 규칙 (`_plugins/validate_content.rb`)
+위반을 **모두 모아 한국어 메시지로 출력한 뒤 빌드를 실패**시킨다(로컬·CI 공통). **타입부터 검사**한 뒤 값에 접근하므로, 예상과 다른 타입(목록 자리에 문자열, 맵 자리에 목록 등)도 Ruby 예외 대신 한국어 위반으로 보고한다. "비어 있음" 판정은 항상 `to_s.strip`이 빈 문자열인지로 한다. **선택 항목**은 키가 없거나 값이 비어 있으면(YAML에서 값만 지운 `nil` 포함) "없음"으로 보고 통과하며, 값이 있을 때만 타입·형식을 검사한다. **문자열 필드는 반드시 String 타입**이어야 한다(값이 있을 때). 따옴표 없는 숫자는 YAML에서 정수가 되고, 특히 `0`으로 시작하고 0~7만 있는 값은 SafeYAML이 **8진수**로 읽는다(예: `phone: 0311234567` → 53818743). 정수·실수·날짜·true/false가 오면 "따옴표로 감싸세요"로 실패. 필수 문자열은 모두 `strip` 후 비어 있지 않아야 한다(목록 안의 `alt`·`name`·`price`·`label`·`transport` 항목 포함). 선택 문자열 하위 키(`plans[].note`, `facilities[].icon`, `features[].icon`)도 값이 있으면 문자열이어야 한다. **예외:** 지점 `image`는 키가 있으면(원본 front matter 기준) `nil`·공백도 실패 — 값만 지우면 defaults의 공유 이미지를 `nil`로 덮어써 og:image가 사라지기 때문. `home.yml`의 `faq`는 키 없음·`nil`·`[]` 모두 0개로 통과. 형식 검사 중 Ruby 예외(`URI::InvalidURIError` 등)는 잡아서 한국어 위반으로 바꾼다.
+
+`:post_read` 훅 (데이터 검사):
+0. **사이트 설정(`_config.yml`):** `title`·`tagline`·`description`은 비어 있지 않은 문자열, `baseurl == ""`. `url`은 **`Jekyll.env == "production"`일 때만** 검사한다: `https://`로 시작, 호스트가 있고, 경로가 비어 있음(끝의 `/`나 하위 경로 금지 — `baseurl` 빈 값 계약). (`jekyll serve`는 개발 모드에서 `url`을 `http://localhost:4000`으로 덮어쓰므로.) `unlinked_html`은 위 문법의 문자열 목록이고(파일 항목의 접두어는 1글자 이상 — `*.html`은 모든 루트 HTML을 도달성 검사에서 빼므로 금지), 이 항목에 맞는 소스 파일은 `permalink`를 쓸 수 없으며(defaults는 소스 경로, 링크 검사는 출력 경로로 비교하므로 둘이 같아야 함), 각 항목마다 같은 `path`(폴더 항목은 끝 `/` 포함)를 가진 `sitemap: false` defaults가 있어야 한다(설정 문자열끼리 대조).
+1. **지점 폴더 구성:** `_branches/`의 항목(`Dir.children`) 중 `.`으로 시작하거나 `~`로 끝나는 것(숨김·편집기 임시 파일)과 OS 잡파일(`desktop.ini`, `Thumbs.db` — `.gitignore`와 같은 목록)은 무시한다. 나머지는 모두 `^[a-z0-9]+(-[a-z0-9]+)*\.md$` 형식의 파일이고 예약어가 아니다. 하위 폴더 금지. front matter가 없어 문서로 인식되지 않은 파일(컬렉션의 `files`)이 0개. 유효한 파일 수 == 출력되는 지점 문서 수(`published: false` 등으로 조용히 빠지는 문서 방지), 1개 이상. `_branches/` 폴더 자체가 없으면(git은 빈 폴더를 추적하지 않음) "지점 문서 0개" 위반. 첫 3바이트가 UTF-8 BOM(`EF BB BF`)인 파일은 "BOM 없는 UTF-8로 저장하세요" 전용 메시지로 실패(Jekyll 4.4는 BOM을 벗기기 전에 front matter 여부를 판정하므로 이런 파일은 front matter 없는 정적 파일로 분류됨 — `Utils.has_yaml_header?`).
+2. **지점 필수 필드 — 원본 front matter 기준:** Jekyll은 `title`이 없으면 파일명으로 자동으로 채우므로(`Document#populate_title`), 필수 키는 **각 파일의 원본 front matter를 다시 읽어** 확인한다. 읽기는 Jekyll과 같은 방식(`site.file_read_opts`, `Jekyll::Document::YAML_FRONT_MATTER_REGEXP`로 추출, `SafeYAML.load`)을 재사용한다(CRLF 파일에서 Jekyll과 판정이 어긋나지 않게). `title`, `short`, `description`, `region`, `address`는 비어 있지 않은 문자열. `thumbnail`, `hero_image`는 이미지 경로. **키 허용 목록:** 원본 front matter의 키는 위 스키마의 키(`title short description order region thumbnail hero_image image address map_url hours transport plans facilities gallery`)만 허용한다. 그 밖의 키는 "알 수 없는 키 — 오타인지 확인하세요(예: hour → hours)"로 실패. Jekyll 동작을 바꾸는 키(`permalink`, `layout`, `published`, `sitemap`, `noindex`, `canonical_url`, `date`, `lang` 등)도 이 규칙으로 막힌다. 목록 항목의 하위 키(`plans[]`, `facilities[]`, `gallery[]`)도 스키마의 키만 허용. 출력 URL이 `/<슬러그>/`인지도 확인.
+3. **`order`:** 정수(원본 기준), 지점끼리 중복 없음.
+4. **목록 필드:** `plans`(목록, 1개 이상, 각 항목은 맵이고 `name`·`price` 문자열), `gallery`(목록, 1개 이상, 각 `src`·`alt`), `facilities`(목록, 각 `label`), `transport`(문자열 목록). 선택 문자열 `hours`는 있으면 문자열.
+5. **이미지 경로:** 지점 `thumbnail`·`hero_image`·`image`·`gallery[].src`, `home.yml` `hero.image`, `defaults`의 `image`는 `/assets/images/`로 시작하고, 확장자가 `.jpg .jpeg .png .webp .svg` 중 하나(공유 미리보기용인 지점 `image`와 defaults `image`는 `.jpg .jpeg .png`만 — 메신저·SNS가 SVG·일부 WebP를 표시하지 않음)이며, **`site.static_files`의 `relative_path`(`\`를 `/`로 바꾼 값)와 대소문자까지 정확히 일치**하는 파일이 있다. (Ruby의 `StaticFile#path`는 OS 절대 경로이므로 쓰지 않는다.) `image` 키가 있으면 빈 값 금지.
+6. **외부 링크:** `map_url`은 비어 있거나, `URI.parse` 결과가 `scheme == "https"`, 호스트가 `map.naver.com`·`m.map.naver.com`·`place.naver.com`·`m.place.naver.com`·`naver.me` 중 하나, 경로가 `/`보다 길고, `userinfo`가 없고, 문자열에 공백·따옴표·`<`·`>`가 없다. 한글 등 비ASCII 문자는 허용하지 않으며, 오류 메시지에 "브라우저 주소창에서 복사한 `%`로 인코딩된 주소를 그대로 붙여 넣으세요"를 안내한다.
+7. **`home.yml`:** 최상위 키는 `hero features faq bottom_cta`만, `hero`는 `title image cta_label`, `bottom_cta`는 `title cta_label`, 항목 하위 키도 스키마 키만(그 밖은 "알 수 없는 키" 실패). 최상위·`hero`·`bottom_cta`는 맵, `features`는 목록(1~6개), `faq`는 없거나 목록. 각 필수 항목은 비어 있지 않은 문자열.
+8. **`site.yml`:** 최상위는 맵이고 키는 스키마 키(`talktalk_url require_talktalk talktalk_icon talktalk_icon_size phone analytics business`)만, `analytics`·`business`의 하위 키도 스키마 키만. `require_talktalk`은 없거나 true/false. `analytics`·`business`는 없거나 맵, 그 안의 값은 없거나 문자열. `talktalk_icon_size`만 목록.
+   - `talktalk_url`: 비어 있으면 통과(버튼 숨김). 비어 있지 않으면 `strip`한 값을 Ruby `URI.parse`로 `scheme == "https"`, `host == "talk.naver.com"`, 경로가 `/`보다 김, 문자열 전체에 공백·따옴표·`<`·`>`가 없음. 쿼리·프래그먼트는 허용.
+   - `analytics.ga4_id`: 비어 있거나 `\AG-[A-Z0-9]+\z`. `analytics.naver_wcs_id`: 비어 있거나 `\A[A-Za-z0-9_]+\z`.
+   - `phone`: 비어 있거나 `\A(?=.*\d)[0-9\-+ ]+\z`(숫자 1개 이상).
+   - `talktalk_icon`(선택): 비어 있으면 "아이콘 없음"(임시 버튼, 경고만)으로 보고 경로 검사를 건너뛴다. 값이 있으면 `strip`하고 앞에 `/`가 없으면 붙인 경로가 규칙 5의 접두어(`/assets/images/`)·확장자 조건에 맞아야 하고 `|`를 포함하면 안 된다(어기면 **실패** — 템플릿과 판정이 갈리지 않게). 그 경로의 파일이 없으면 **경고만**(임시 버튼으로 표시됨을 한국어로 알림). `talktalk_icon_size`는 값이 있으면 아이콘 유무와 관계없이 양의 정수 2개이고, 아이콘 파일이 있으면 필수(키 없음·`nil` 모두 실패). 크기 값이 없으면 템플릿은 아이콘 대신 임시 버튼을 쓴다(아이콘이 있을 때는 이 규칙이 빌드를 실패시키므로 실제 배포에서는 도달하지 않음).
+   - **`require_talktalk: true` + production:** `talktalk_url`이 비면 경고가 아니라 **실패**. 공식 아이콘 누락은 이 플래그와 무관하게 경고만(R2: 아이콘은 나중에 넣어도 됨).
+9. **Markdown 본문 규칙(원문):** 지점 본문(front matter 뒤)을 사이트와 같은 kramdown 설정(`site.config["kramdown"]`, GFM 입력)으로 **파싱한 AST**를 순회해, `:html_element`·`:xml_comment`·`:xml_pi`(원시 HTML), `:raw`(`{::nomarkdown}`), IAL·ALD(`el.options[:ial]`이 있는 노드, ALD 정의 노드 — kramdown은 `:eob` 타입에 값 `:ald`로 넣으므로 구현 시 타입·값을 실측해 판정 — kramdown 속성 문법 `{:`), 숫자 엔티티(`:entity` 중 `el.options[:original]`이 `&#`로 시작)가 있으면 실패하고, 원문에 `{::options`가 있어도 실패(AST에 남지 않으므로 원문 검사. 코드 안에 쓴 경우도 실패하는 알려진 예외 — 일반 본문에 나올 일이 없음). **`attr` 자체로는 판정하지 않는다** — kramdown은 링크(`href`)·이미지(`src`·`alt`)·제목(`id`)·언어 지정 코드 블록(`class`)에 스스로 attr을 채우기 때문. 자동 링크(`<https://…>`, `<http://…>`, `<a@b.com>`)와 코드 블록·코드 스팬 안의 글자는 AST에서 각각 링크·코드로 나오므로 자연히 허용된다(정규식 판정과 실제 해석이 어긋나지 않게). GFM 작업 목록(`- [ ] …`)은 체크박스 HTML 요소가 되어 실패한다(수정 가이드에 명시). 메시지에 규칙 번호와 "순수 Markdown만 쓰세요"를 넣는다. 본문은 **순수 Markdown**만 쓴다(수정 가이드에 명시). 지점 본문은 defaults의 `render_with_liquid: false`로 Liquid가 실행되지 않는다.
+   - 목적은 **실수 방지**다. 본문을 고칠 수 있는 사람은 레이아웃도 고칠 수 있으므로 보안 경계로 보지 않는다. 진짜 경계는 저장소 쓰기 권한이다.
+10. **정적 파일:** 필수 파일 `assets/images/common/og.png`, `assets/images/common/favicon.svg`, R4 결과에 따른 폰트 파일이 있다. `assets/images/` 아래 이미지 파일은 **500KB 이하**(초과 시 실패, 300KB 초과는 경고). front matter 없는 `.html` 정적 파일은 `unlinked_html` 패턴에 맞을 때만 허용(그 외는 메타·noindex 없이 배포되므로 실패).
+
+`:post_render` 훅 (출력 검사):
+11. **메타 존재·중복:** `:site, :post_render` 훅에서(빌드마다 새로 집계 — `jekyll serve` 재빌드 시 누적 금지) `site.pages + site.documents` 중 출력 확장자가 `.html`인 것(404 포함)의 `<title>`·`<meta name="description">`을 모아, 빠졌거나 비었거나 서로 중복이면 해당 페이지 경로를 한국어로 출력하고 실패.
+12. **렌더링된 지점 본문의 링크:** 각 지점 문서의 렌더링된 본문(`doc.content`, 레이아웃 적용 전)에서 `href`·`src` 값을 HTML 엔티티를 풀고 공백·제어문자를 제거한 뒤 검사한다. `http:`·`https:`·`mailto:`·`tel:`·`/`·`#`로 시작하는 것만 허용(그 외 `javascript:`·`data:`·`vbscript:` 등은 실패). 엔티티·제어문자 처리 함수는 플러그인 안의 자체 검사(예시 입력 → 기대 출력 단언, 빌드마다 실행)로 검증한다(링크 URL 안의 엔티티, 예: `[a](jav&#x09;ascript:x)`는 AST에서 `:entity`가 아니라 href 문자열이므로 규칙 9가 아니라 **이 규칙**이 잡는다).
+
+※ front matter의 **YAML 문법 오류**는 이 훅보다 먼저 Jekyll이 `strict_front_matter`로 빌드를 중단시킨다(영문 메시지). 수정 가이드에 메시지 예시와 읽는 법을 적는다.
+
+- **CMS 호환은 목표이지 보장이 아니다.** 데이터가 YAML·front matter에 모여 있어 Pages CMS·Decap CMS 설정으로 편집 폼을 정의할 수 있다. 단 필드 정의·미디어 폴더·인증(Decap CMS는 OAuth 중계 서버 필요)은 별도 설계가 필요하고, CMS가 저장한 파일에도 위 검증이 똑같이 적용된다. CMS를 붙일 때는 문자열 필드를 항상 따옴표로 저장하도록 설정한다(SafeYAML은 YAML 1.1이라 `0311…`을 8진수, `yes`/`no`를 불리언으로 읽음 — 문자열 타입 규칙이 빌드를 실패시킴).
+
+---
+
+## 6. 화면 구성
+
+### 메인 (`/`)
+1. **헤더** — 로고(브랜드명), 지점 메뉴(컬렉션에서 자동 생성, `order` 순). 모바일은 햄버거 메뉴(아래 접근성 규칙).
+2. **히어로** — 파란 그라데이션 + 이미지(어두운 오버레이), 제목, 자동 부제, 상담 버튼(`hero.cta_label`).
+3. **공통 장점** — 아이콘 카드.
+4. **지점 카드** — 모든 지점. 썸네일, 지점명, 지역, 요약. 카드 전체가 링크이고 링크 문구는 "{지점명} 안내 보기"(Lighthouse link-text 감사 대응).
+5. **FAQ** — `<details>` 아코디언. 항목이 없으면 섹션 숨김.
+6. **하단 CTA** — 상담 버튼(`bottom_cta.cta_label`) + `phone`이 있으면 전화 링크. `talktalk-url.html`의 `capture` 결과(preview 포함)와 `phone`이 모두 비면 **섹션 전체를 숨김**.
+7. **푸터** — 사업자 정보·전화(빈 항목 생략), 지점 링크(자동), 저작권.
+
+### 지점 페이지 (`/<slug>/`)
+1. 헤더 (현재 지점 `aria-current="page"`)
+2. **지점 히어로** — 대표 사진(오버레이), 지점명, 요약, "이 지점 상담하기" 버튼
+3. **기본 정보** — 주소, 운영시간(있을 때), 교통편(있을 때), "네이버 지도에서 보기" 버튼(`map_url` 있을 때)
+4. **갤러리** — 모바일: 가로 스크롤(scroll-snap), PC: 그리드. `loading="lazy"`.
+5. **요금표** — 플랜 카드
+6. **시설·서비스** — 있을 때만
+7. **본문** — Markdown (`.prose`)
+8. **다른 지점 보기** — 현재 지점을 제외한 모든 지점 카드. 다른 지점이 없으면 섹션 전체 숨김.
+9. 푸터
+
+### 404 (`/404.html`)
+- `title: 페이지를 찾을 수 없습니다`, 고유 `description`, `sitemap: false`, `noindex: true`.
+- `_includes/head.html`이 `page.noindex`가 참이면 `<meta name="robots" content="noindex">`를 출력한다(jekyll-seo-tag는 이를 만들지 않음).
+- 홈·지점 링크와 플로팅 버튼 포함(`default` 레이아웃).
+
+### 모바일 메뉴 접근성
+- 토글은 `<button type="button" aria-expanded="false" aria-controls="site-nav">`, 접근 가능한 이름 "메뉴 열기/닫기".
+- 열리면 `aria-expanded="true"`, 첫 메뉴 항목으로 포커스 이동. `Escape`로 닫히고 포커스가 토글로 돌아온다. 메뉴 항목을 선택하면 닫힌다.
+- JS가 꺼져 있으면 메뉴가 펼쳐진 상태로 보인다(점진적 향상). 접힘 상태는 `head`의 인라인 한 줄(`document.documentElement.classList.add('js')`)로 첫 페인트 전에 정하고 CSS는 `.js .site-nav`에만 접힘을 적용한다(로딩 중 레이아웃 이동 방지).
+
+### 고정 UI 문구와 콘텐츠의 구분
+- **콘텐츠**(소유자가 바꾸는 문구): `_data/*.yml`과 지점 front matter에 둔다.
+- **고정 UI 문구**(내비게이션·버튼 동사): "이 지점 상담하기", "{지점명} 안내 보기", "네이버 지도에서 보기", "다른 지점 보기", "톡톡 상담", "메뉴 열기/닫기", 404 안내 문구. 템플릿에 두며 수정 가이드에 위치를 적는다.
+
+### 외부 링크 공통 규칙
+- 템플릿이 만드는 외부 링크(톡톡, 네이버 지도)는 `target="_blank" rel="noopener"`, 접근 가능한 이름에 "(새 창)"을 포함한다. 지점 본문 Markdown의 링크는 이 규칙의 대상이 아니며 같은 탭에서 열린다.
+- 전화 링크: 표시는 `phone | strip | escape`, `href`는 `tel:{{ phone | strip | remove: " " | escape }}`.
+
+### 상담 버튼 공통 규칙 (톡톡)
+- `_includes/talktalk-url.html`: 계산한 URL **문자열만 출력**한다. 호출하는 쪽은 `capture`로 받는다(include 안의 `assign`이 호출자에게 보이는지에 의존하지 않음).
+  - `talktalk_url`을 `default: "" | strip` 처리. 비어 있으면 빈 문자열 → **모든 상담 버튼을 렌더링하지 않음**.
+  - `talktalk_preview: true`이고 URL이 비고 production이 아니면 `#talktalk-preview`. 호출 쪽은 이 값이면 preview로 보고 `target`·"새 창" 문구를 뺀다.
+- `_includes/talktalk-button.html`: 히어로·하단 CTA·지점 히어로 버튼. 매개변수 `label`, `location`, `class`.
+- `_includes/talktalk-float.html`: 플로팅 버튼. `default` 레이아웃에 들어가므로 **404 포함 모든 페이지**에 나온다.
+- 모든 상담 버튼에 `data-track="talktalk_click" data-location="<float|hero|cta|branch-hero>"`.
+
+### 톡톡 플로팅 버튼 (모든 페이지)
+- 위치: 우측 하단 고정. `right: 16px; bottom: calc(16px + env(safe-area-inset-bottom))`. viewport 메타에 `viewport-fit=cover`.
+- **공식 아이콘이 있을 때** (`talktalk_icon`을 `strip`하고 앞에 `/`가 없으면 붙인 경로가 `site.static_files`에 있음): 아이콘을 **변형 없이**(마스크·배경·테두리 없음, `object-fit: contain`) `talktalk_icon_size`의 `width`·`height` 속성으로 표시한다. PC(≥1024px)에서는 옆에 "톡톡 상담" 라벨(흰 배경·짙은 글자).
+- **공식 아이콘이 없을 때**: 56×56px 원형 임시 버튼(배경 `#03c75a`, 글자 `#0b1f13` "톡톡").
+- **R3(네이버 아이콘 사용 가이드)가 이 절의 크기·라벨 결합 규칙보다 우선한다.** 가이드가 라벨 결합이나 크기를 제한하면 가이드를 따르고 스펙을 고친다.
+- 접근성: `aria-label="톡톡 상담 (네이버 톡톡, 새 창)"`(preview일 때는 "(새 창)" 제외), `:focus-visible` 포커스 링.
+- 아이콘 판정은 `_includes/talktalk-icon.html` 한 곳에서만 한다: `"경로|가로|세로"` 문자열을 출력(아이콘 없으면 `"|56|56"`)하고, 플로팅 버튼과 `default.html`이 `capture`로 받아 쓴다.
+- 가림 방지: `default.html`이 `talktalk-icon.html`의 세로 값으로 `--tt-size`를 출력하고, 푸터에 `padding-bottom: calc(var(--tt-size) + 40px + env(safe-area-inset-bottom))`.
+
+### 분석 (구조만, 기본 꺼짐)
+- `jekyll.environment == "production"`이고 ID(`strip` 후)가 있을 때만 출력한다. 값은 검증 규칙 8로 형식이 보장되고, 스크립트 안에서는 `| jsonify`로 출력한다.
+- GA4: 표준 스니펫. 상담 버튼 클릭 시 `main.js`가 `gtag('event','talktalk_click',{location})` 호출. `typeof gtag === 'function'` 검사는 ID 미설정 페이지에서의 오류 방지용이다.
+- 네이버 애널리틱스: `body` 끝에 `<script src="https://wcs.naver.net/wcslog.js"></script>`(동기, `async`·`defer` 없음 — 바로 뒤 인라인 스크립트가 `wcs`를 쓰므로)와 `if(!wcs_add) var wcs_add={}; wcs_add["wa"]=ID; if(window.wcs) wcs_do();`. `body` 끝이라 첫 렌더링을 막지 않는다. 페이지뷰만.
+- 실제 수신 확인(GA4 DebugView, 네이버 애널리틱스 실시간)은 **분석을 켜는 시점의 운영 절차**로 수정 가이드에 둔다. 이번 범위의 테스트는 스니펫 출력·이벤트 호출까지만 확인한다.
+- 분석을 켜기 전에 개인정보처리방침 고지 여부를 소유자가 결정한다(범위 밖, 먼저 묻기).
+
+### 아이콘
+- `_includes/icon.html`에 인라인 SVG 세트. 키: `wifi, desk, meeting, lounge, parking, parcel, coffee, lock, clock, printer, phone-booth, shower`.
+- 목록에 없는 키·키 없음은 기본 아이콘(체크). 라벨은 항상 데이터의 `label`/`title`.
+
+### 반응형 기준
+- 모바일 우선. 기준점 **640px**, **1024px**. 콘텐츠 최대 폭 1200px.
+- 320px~1920px에서 가로 스크롤 없음.
+
+### 디자인 토큰 (분위기 참고: 미리캔버스 '파랑의 모던한 공유 오피스')
+```css
+:root {
+  --color-primary: #1f5eff;
+  --color-primary-dark: #0b2f8a;
+  --color-accent: #4fd1ff;        /* 장식 전용. 위에 흰 글자 금지 */
+  --gradient-hero: linear-gradient(135deg, #0b2f8a 0%, #1f5eff 55%, #4fd1ff 100%);
+  --overlay-hero: linear-gradient(rgb(5 20 60 / 0.65), rgb(5 20 60 / 0.65));  /* 흰 배경 위 흰 글자 대비 ≈ 5.7:1 */
+  --color-text: #1a1d26;
+  --color-muted: #5b6275;
+  --color-bg: #ffffff;
+  --color-bg-soft: #f3f6ff;
+  --color-talktalk: #03c75a;      /* 위에는 짙은 글자(#0b1f13)만 */
+  --radius: 16px;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-heading: "GmarketSans", "Pretendard Variable", Pretendard, sans-serif;  /* R4 불허 시 --font-body와 같게 */
+}
+```
+- 모든 텍스트는 WCAG AA 대비(본문 4.5:1, 큰 글자 3:1). 색 값은 이 조건 안에서 조정한다.
+- 미리캔버스 원본 이미지·레이아웃을 복제하지 않는다.
+
+---
+
+## 7. 코드 스타일 (Code Style)
+
+- 들여쓰기 2칸, UTF-8, LF(`.gitattributes`로 강제).
+- CSS 클래스: BEM, `main.css` 한 파일에 섹션 주석.
+- 템플릿의 내부 링크·이미지 경로에 **`| relative_url`**, 절대 URL은 **`| absolute_url`**. `cakel.github.io`를 템플릿·CSS·JS에 직접 쓰지 않는다.
+- **`baseurl`은 항상 빈 값**(루트 배포 전용). 그래서 Markdown 본문은 `/assets/...`를 그대로 쓴다. 하위 경로 배포는 지원하지 않으며, 지원이 필요해지면 본문 이미지 규칙부터 다시 정한다.
+- `<html lang="{{ site.lang | escape }}">` (`ko-KR`).
+- **데이터에서 온 모든 문자열은 텍스트든 속성이든 `| escape`로 출력한다.** 예외는 Markdown 본문(`{{ content }}`)뿐이다. 선택 필드의 존재 판정은 `{% assign x = page.hours | default: "" | strip %}{% if x != "" %}` 형태로 한다(공백만 있는 값은 없는 것으로 봄).
+- 콘텐츠 문자열을 레이아웃·include에 하드코딩하지 않는다(§6 고정 UI 문구 제외).
+- 템플릿 이미지에는 `alt`와 §5 이미지 비율 정책의 `width`·`height` 속성을 지정한다.
+- 지점 목록은 `site.branches | sort: "order"`(검증 플러그인이 정수·중복 없음 보장).
+
+예시 — `_includes/talktalk-url.html` (URL 문자열만 출력):
+```liquid
+{%- assign _u = site.data.site.talktalk_url | default: "" | strip -%}
+{%- if _u == "" and site.talktalk_preview and jekyll.environment != "production" -%}{%- assign _u = "#talktalk-preview" -%}{%- endif -%}
+{{- _u -}}
+```
+
+예시 — `_includes/talktalk-button.html` (`{% include talktalk-button.html label=… location="hero" class="btn btn--primary" %}`):
+```liquid
+{%- capture tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
+{%- assign tt_url = tt_url | strip -%}
+{%- if tt_url != "" -%}
+{%- assign tt_preview = false -%}{%- if tt_url == "#talktalk-preview" -%}{%- assign tt_preview = true -%}{%- endif -%}
+<a class="{{ include.class | escape }}" href="{{ tt_url | escape }}"
+   {%- unless tt_preview %} target="_blank" rel="noopener"{% endunless %}
+   data-track="talktalk_click" data-location="{{ include.location | escape }}"
+   aria-label="{{ include.label | escape }}{% unless tt_preview %} (네이버 톡톡, 새 창){% endunless %}">{{ include.label | escape }}</a>
+{%- endif -%}
+```
+
+예시 — `_includes/talktalk-float.html`:
+```liquid
+{%- capture tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
+{%- assign tt_url = tt_url | strip -%}
+{%- if tt_url != "" -%}
+{%- assign tt_preview = false -%}{%- if tt_url == "#talktalk-preview" -%}{%- assign tt_preview = true -%}{%- endif -%}
+{%- capture tt_icon_info -%}{%- include talktalk-icon.html -%}{%- endcapture -%}
+{%- assign tt_icon = tt_icon_info | strip | split: "|" -%}   {%- comment -%} [경로, 가로, 세로] — 경로가 ""면 임시 버튼 {%- endcomment -%}
+<a class="talktalk-float" href="{{ tt_url | escape }}"
+   {%- unless tt_preview %} target="_blank" rel="noopener"{% endunless %}
+   data-track="talktalk_click" data-location="float"
+   aria-label="톡톡 상담{% unless tt_preview %} (네이버 톡톡, 새 창){% endunless %}">
+  {%- if tt_icon[0] != "" -%}
+  <img class="talktalk-float__icon" src="{{ tt_icon[0] | relative_url | escape }}" alt="" width="{{ tt_icon[1] | escape }}" height="{{ tt_icon[2] | escape }}">
+  {%- else -%}
+  <span class="talktalk-float__fallback" aria-hidden="true">톡톡</span>
+  {%- endif -%}
+  <span class="talktalk-float__label">톡톡 상담</span>
+</a>
+{%- endif -%}
+```
+예시 — `_includes/talktalk-icon.html` (아이콘 판정 단일 출처):
+```liquid
+{%- assign _p = site.data.site.talktalk_icon | default: "" | strip -%}
+{%- assign _f = _p | slice: 0 -%}
+{%- if _p != "" and _f != "/" -%}{%- assign _p = _p | prepend: "/" -%}{%- endif -%}
+{%- assign _sf = site.static_files | where: "path", _p | first -%}
+{%- assign _s = site.data.site.talktalk_icon_size -%}
+{%- if _sf and _s and _s.size == 2 -%}{{- _sf.path -}}|{{- _s[0] -}}|{{- _s[1] -}}{%- else -%}|56|56{%- endif -%}
+```
+(Liquid의 `static_file.path`는 사이트 기준 경로 `/assets/...`다. Ruby 플러그인의 `StaticFile#path`와 다르다. 아이콘이 있는데 크기가 없으면 검증 규칙 8이 빌드를 실패시키므로 임시 버튼 분기는 개발 중에만 쓰인다.)
+
+```css
+.talktalk-float {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.talktalk-float__icon { display: block; object-fit: contain; flex: none; }  /* 크기는 width·height 속성, 변형 없음 */
+.talktalk-float__fallback {
+  width: 56px; height: 56px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--color-talktalk); color: #0b1f13; font-weight: 700;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+.talktalk-float__label { display: none; }
+.talktalk-float:focus-visible { outline: 3px solid var(--color-primary-dark); outline-offset: 4px; border-radius: 32px; }
+@media (min-width: 1024px) {
+  .talktalk-float__label {
+    display: inline-block; order: -1;
+    padding: 8px 14px; border-radius: 999px;
+    background: #fff; color: var(--color-text); font-weight: 600;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+  }
+}
+.media-4x3 { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+/* 히어로: 글자 양에 따라 높이가 늘어나고 사진은 배경으로 꽉 채움 (모바일 16:9 고정 시 글자가 넘치는 문제 방지) */
+.hero { position: relative; isolation: isolate; min-height: clamp(360px, 56.25vw, 640px); display: grid; align-content: center; padding: 48px 20px; }
+.hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.hero::before { content: ""; position: absolute; inset: 0; background: var(--overlay-hero); z-index: -1; }
+.prose img { max-width: 100%; height: auto; }
+```
+
+---
+
+## 8. 테스트 전략 (Testing Strategy)
+
+정적 콘텐츠 사이트이므로 단위 테스트는 두지 않는다. "production 빌드" = `JEKYLL_ENV=production`, `_config.dev.yml` 미포함.
+
+| 수준 | 무엇을 | 도구·방법 | 언제 |
+|---|---|---|---|
+| 빌드·콘텐츠 | production 빌드 성공 = 콘텐츠 검증 통과 | 로컬 + CI | 매 작업 끝 / 매 push |
+| 검증 플러그인 | 규칙별 위반 → 빌드 실패·한국어 메시지(규칙 번호 포함) | 규칙별 임시 위반 → 실패 확인(메시지의 규칙 번호까지) → 원복 | T3(0~10), T4(home), T5(12), T8(11) |
+| 링크 | 깨짐 0 + 모든 페이지 도달 + CSS 검사 | `scripts/check-links.mjs` | 매 작업 끝, 매 push |
+| 링크 검사기 자체 | 깨진 HTML 링크·깨진 CSS `url()`·고립 페이지(어디서도 링크되지 않는 HTML)를 각각 실패로 잡는지 | 임시로 넣은 빌드 → 종료 코드 1 확인 → 원복 | T1(HTML·고립), T2(CSS), T11 |
+| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) | T5 |
+| 본문 규칙 | 검증 규칙 9·12 | 본문에 각각 임시 추가 → 빌드 실패 → 원복: `<script>`, `<b>`, `*x*{: onclick="y"}`, 문단 바로 다음 줄의 `{: onclick="y"}`(블록 IAL), `{::nomarkdown}<b>x</b>{:/}`, `&#106;`, `[a](javascript:alert(1))`, `[a](jav&#x09;ascript:x)`. 본문의 `{{ site.title }}`은 실행되지 않고 글자 그대로 출력됨 | T5 |
+| 톡톡 분기 | URL·아이콘·preview·분석 ID 변형 | 설정 변형별 빌드 HTML grep (계획 T7 표) | T7 |
+| 반응형 | 320/375/639/640/768/1023/1024/1280/1920px(기준점 경계 포함)에서 `document.documentElement.scrollWidth <= document.documentElement.clientWidth` | Chrome JS 측정 + 스크린샷 | 레이아웃 변경 시 |
+| 메뉴 접근성 | §6 키보드 시나리오(열기·포커스·Escape·선택 후 닫힘), `aria-expanded` | Chrome 키보드 조작 | T3, T9 |
+| 긴 콘텐츠·4번째 지점 | 성공 기준 3·7 | 임시 4번째 지점 추가 → 확인 → **삭제** | T9 |
+| 품질 | Lighthouse (아래 판정) | `/`·`/gunpo/` 각 3회 | T9(로컬 기록), CP4(판정) |
+| 도메인 독립성 | ① `url: https://example.test` production 빌드의 `_site`에서 `cakel.github.io` 0건 ② 배포 소스(`_layouts _includes assets _data _branches index.html 404.html`)에서 `cakel.github.io` 0건 (`docs/`, `.github/`, `_config.yml`은 제외) | `grep -r` | T8 |
+| 메타 | title 형식, og:image·canonical이 `url` 기준 HTTPS 절대 URL이고 파일이 있음, 404 noindex. 중복은 검증 규칙 11이 강제 | `_site` grep | T8 |
+| 콘텐츠 수정성 | 성공 기준 6 | 수동 | T4, T5 |
+
+### Lighthouse 판정 (`scripts/lh-median.mjs`)
+- 입력: 페이지별 3회 JSON. 출력: 페이지·카테고리별 점수 중앙값, 실행 환경(Chrome·Lighthouse 버전, `formFactor`·`throttlingMethod`) 표.
+- 설정 고정: Lighthouse 13.7.0 기본(모바일, simulated throttling), 같은 PC, 측정 중 다른 무거운 작업 없음.
+- **점수 합격 기준은 성공 기준 4(카테고리 점수 중앙값)다.** 개별 감사는 진단용으로 기록한다: 페이지마다 **성능 점수가 중앙값인 실행 1회**를 골라 그 실행에서 `typeof score === "number" && score < 1`인 감사 목록(ID·제목)을 출력한다(`score: null`인 정보성 감사 제외). `unsized-images`는 `details.items[].node.selector`도 출력한다.
+- `--local`(T9 기록): 같은 표를 출력하되 `canonical`(로컬 도메인이라 당연히 불일치), `document-latency-insight`(압축 포함), `cache-insight`는 "로컬 제외"로 표시한다(Lighthouse 13.7.0 기본 설정의 감사 ID, cycle 6 확인). 렌더링 차단(`render-blocking-insight`)은 정보로만 기록한다. 로컬 결과로 합격·불합격을 정하지 않는다.
+- `--prod`(CP4 판정): 성공 기준 4를 판정한다. 추가 조건으로 `unsized-images` 대상 중 `.prose` 밖(템플릿 이미지)은 0건이어야 한다(§5 이미지 정책 위반이므로).
+- 배포본 성능이 기준 미달이면 원인을 진단 표로 보고하고 사용자와 대응을 정한다(기준을 임의로 낮추지 않음).
+
+---
+
+## 9. 경계 (Boundaries)
+
+- **항상 (Always)**
+  - 내부 경로에 `relative_url`/`absolute_url`, 데이터 문자열 출력에 `escape`
+  - 템플릿 이미지에 `alt`·`width`·`height`, 업로드 이미지는 가로 1600px 이하·300KB 이하 권장
+  - 개발자 변경은 push 전 로컬 production 빌드 + 링크 검사 + 화면 확인
+  - 검증 산출물은 저장소 밖(`mktemp -d`)에 저장
+  - 테스트용 임시 데이터(긴 문자열, 임시 지점, 설정 변형, 깨진 링크)는 확인 후 즉시 원복
+- **먼저 묻기 (Ask first)**
+  - 모든 push (`master`는 즉시 공개 배포, 다른 브랜치도 public 저장소에 공개)
+  - 새 플러그인·외부 스크립트·폰트 추가, 분석 도구 활성화
+  - 배포 워크플로의 검사 항목 완화·제거, 저장소·Pages 설정 변경
+  - URL 구조(슬러그) 변경
+- **하지 않음 (Never)**
+  - 미리캔버스 원본 이미지·디자인 복제
+  - 비밀 값을 저장소에 커밋
+  - 문의 폼·개인정보 수집·결제 기능 (범위 밖)
+  - 톡톡 URL 없이 첫 배포 (§11 Q7)
+  - T12 전에 `master`에 push
+
+---
+
+## 10. 성공 기준 (Success Criteria)
+
+1. 첫 배포 시 `/`, `/gunpo/`, `/pyeongtaek/`, `/hwaseong-byeongjeom/`(운영 중에는 `_branches/`에 있는 모든 지점 URL)이 `https://cakel.github.io`에서 열리고, `http://` 요청은 301과 `Location: https://cakel.github.io/…`로 넘어간다.
+2. **(실제 톡톡 URL 확보 후 = 첫 배포 조건)** 404를 포함한 모든 페이지에 플로팅 버튼이 있고, 누르면 `talktalk_url`이 새 탭으로 열린다. 히어로·하단 CTA·지점 히어로 버튼도 같은 `href`다. `require_talktalk: false`인 production 빌드에서 URL을 빈 값·공백·키 삭제로 바꾸면 `data-track` 요소가 0개이고, 전화번호도 없으면 하단 CTA 섹션이 없다. `require_talktalk: true`면 같은 변경이 빌드 실패가 된다.
+3. §8 반응형 측정 폭(320~1920px, 기준점 경계 포함)에서 `scrollWidth <= clientWidth`(긴 문자열 임시 지점 포함)이고, 페이지 맨 끝에서 플로팅 버튼이 푸터 마지막 줄을 가리지 않는다. 모바일 메뉴가 §6 키보드 시나리오를 만족한다.
+4. Lighthouse 모바일(배포본, `/`와 `/gunpo/` 각 3회의 카테고리 점수 중앙값): 성능 ≥ 90, 접근성 ≥ 95, SEO ≥ 95, 권장사항 ≥ 90. **첫 배포(CP4)** 에 판정한다. 성능에 영향을 주는 개발자 변경은 push 전 로컬 측정(§3)으로 악화가 없는지 보고, 배포 후 배포본이 기준 미달이면 해당 변경을 `git revert`하는 것이 기본 대응이다. 소유자의 콘텐츠 변경은 이미지 경로·용량 규칙(검증 규칙 5·10)으로 **위험을 줄일 뿐 보장하지는 않는다**(픽셀 크기는 검사하지 않음 — 수정 가이드에 가로 1600px 이하 권장).
+5. `scripts/check-links.mjs`(내부 링크·이미지·CSS `url()`, 외부 링크 제외)가 통과한다: 깨짐 0, 모든 페이지(404 포함) 도달, CSS 검사됨. 일부러 깨뜨린 HTML 링크·CSS `url()`·고립 페이지는 각각 실패로 잡힌다.
+6. `_branches/gunpo.md`만 수정했을 때: 요금 변경은 `/gunpo/`에만, `thumbnail` 변경은 메인과 다른 지점 페이지의 군포 카드에 반영된다.
+7. 4번째 지점은 `_branches/<새슬러그>.md`(검증 규칙의 필수 필드)와 이미지 추가만으로 생성되고, 메인 카드·헤더 메뉴·푸터·히어로 부제·다른 지점 페이지의 "다른 지점 보기"에 자동으로 나타난다. 규칙 위반(필드 누락, 슬러그 형식, front matter 없음, 없는 이미지 경로, 잘못된 타입, description 중복 등)은 빌드 실패와 한국어 메시지로 알려 준다.
+8. 도메인 독립성(§8의 두 grep 0건). 전용 도메인 이전 절차(GitHub 계정에서 도메인 확인 → DNS 설정 → 저장소 Pages 설정 Custom domain 등록 → HTTPS 강제 → `url` 변경)가 수정 가이드에 있다. ※ Actions 배포에서는 `CNAME` 파일로 도메인을 설정할 수 없다(무시됨).
+9. 메인 `<title>` "오피스 밸리 | 경기 남부 공유오피스", 지점 "군포점 | 오피스 밸리" 형식, 404 "페이지를 찾을 수 없습니다 | 오피스 밸리". 모든 페이지의 title·description이 서로 다르다(검증 규칙 11). og:image·canonical은 `url` 기준 HTTPS 절대 URL이고 og:image 파일이 실제로 있다. `<html lang="ko-KR">`. `sitemap.xml`에 4개 페이지, 404 없음. 404에 `noindex`. 데이터에 넣은 HTML은 이스케이프되어 출력된다.
+
+---
+
+## 11. 결정 사항 (2026-12-06)
+
+| # | 질문 | 결정 |
+|---|---|---|
+| Q1 | 로컬 미리보기 방식 | Jekyll + Ruby 로컬 설치. Python 빌드 대안 기각. |
+| Q2 | 제목 폰트 | 무료 폰트: Gmarket Sans Bold(제목, 셀프 호스팅) + Pretendard(본문, CDN). 라이선스는 R4. |
+| Q3 | 방문 분석 | 구조만 준비, 기본 꺼짐. 클릭 이벤트는 GA4만. |
+| Q4 | 톡톡 아이콘 | 네이버 공식 아이콘(소유자 제공). 없으면 임시 버튼. |
+| Q5 | 실제 콘텐츠 | 임시 정보로 제작("(임시)", "OO만원" 표기). |
+| Q6 | CI/CD | GitHub Actions 배포 승인. |
+| Q7 | 첫 배포 시점 | 톡톡 URL을 받은 뒤 첫 배포(T12). |
+| Q8 | 빌드 구성 | Jekyll 4.4 + linkinator. `github-pages` gem·html-proofer 사용 안 함. |
+
+## 12. 남은 확인 사항
+
+| # | 내용 | 처리 |
+|---|---|---|
+| R1 | Pages 배포 전환 | 현재 legacy(`master` `/`), `https_enforced: false`(실측: `http://`가 200). T12에서 `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`로 전환, 배포 후 `-F https_enforced=true`. |
+| R2 | 톡톡 URL·공식 아이콘 | 소유자 제공 대기. **URL은 T12 진입 조건**, 아이콘은 나중에 넣어도 됨(임시 버튼). URL을 받으면 검증 규칙 8을 통과하는지 먼저 확인하고, 통과하지 못하면 URL을 자르지 말고 규칙을 실제 형식에 맞게 고친다. |
+| R3 | 네이버 톡톡 아이콘 사용 가이드 | 파일을 받을 때 함께 확인. §6 플로팅 버튼 규칙보다 우선. 결과로 `talktalk_icon_size`와 라벨 결합 여부 확정. 원본은 표시 크기의 2배 이상 해상도로 받는다(Lighthouse `image-size-responsive`). |
+| R4 | Gmarket Sans 라이선스 | T2에서 제작사 원문으로 **셀프 호스팅·woff2 변환·서브셋** 허용 여부 확인, 라이선스 파일은 `.txt`로 저장(`.html`이면 링크 검사 도달성에 걸림). ① 셀프 호스팅 또는 변환 불허 → Pretendard 단일 폰트. ② 서브셋 허용 → **KS X 1001 한글 2,350자 + ASCII·문장부호**로 서브셋 후 preload. ③ 서브셋 불허 → 전체 woff2를 preload 없이 `font-display: swap`으로만, 성능 기준 미달 시 Pretendard 단일로 전환. |
+| R5 | 롤백 2종 | ① **개별 변경**: `git revert <커밋>`(merge 커밋이면 `-m 1`) → push. ② **전환 자체(To-Do 사이트 복귀)**: 아래 절차. |
+
+### R5 ② 전환 롤백 절차
+```bash
+bash scripts/rollback-todo.sh      # 중간에 실패하면 원인을 고친 뒤 같은 명령을 다시 실행 (끝난 git 단계는 건너뜀)
+```
+`scripts/rollback-todo.sh` 내용(계약). 두 단계로 나뉘고, 어느 지점에서 실패해도 원인을 고친 뒤 다시 실행하면 이어서 진행된다:
+```bash
+#!/usr/bin/env bash
+main() {                                          # 함수로 감싸 bash가 끝까지 읽은 뒤 실행 (실행 중 git switch가 파일을 바꿔도 안전)
+set -euo pipefail
+MSG="롤백: To-Do 사이트 복원"                    # 재전환 때 이 메시지로 커밋을 찾음 (바꾸지 말 것)
+KEEP=(':!docs' ':!.gitignore' ':!scripts/rollback-todo.sh')   # 지우지 않을 경로 (재실행을 위해 이 스크립트도 남김)
+git rev-parse -q --verify 'todo-site-final^{commit}' >/dev/null || { echo "todo-site-final 태그가 없음 — git fetch origin --tags 후 다시 실행"; exit 1; }
+git fetch origin
+# 1단계 완료 판정은 커밋 제목이 아니라 원격 트리 상태로: .nojekyll 있음 + 워크플로 파일 없음
+# rev:path 형식은 Git Bash가 경로 목록으로 오인해 바꾸므로(실측) ls-tree로 확인
+remote_done() { [ -n "$(git ls-tree --name-only origin/master -- .nojekyll)" ] && [ -z "$(git ls-tree --name-only origin/master -- .github/workflows/pages.yml)" ]; }
+# ── 1단계(git)
+if ! remote_done; then
+  git diff --quiet && git diff --cached --quiet || { echo "작업 트리에 변경이 있음 — 커밋하거나 치운 뒤 다시 실행"; exit 1; }
+  git switch master
+  if [ "$(git log -1 --format=%s HEAD)" != "$MSG" ]; then   # 로컬에 롤백 커밋이 이미 있으면(지난번 push 실패) 커밋을 건너뛰고 push만
+    git pull --ff-only
+    RB=rollback/todo-site-$(date +%Y%m%d%H%M%S)
+    git switch -c "$RB"
+    git rm -r -q -- . "${KEEP[@]}"                # 남길 경로 외 전부 제거 (.gitignore가 없으면 _site·node_modules가 커밋될 수 있음)
+    git checkout todo-site-final -- . "${KEEP[@]}"  # To-Do 사이트 파일 복원 (워크플로 파일 없음)
+    touch .nojekyll && git add .nojekyll          # legacy 빌더가 Jekyll을 돌리지 않게 함 (docs의 Liquid 예시로 빌드가 깨지는 것 방지)
+    git commit -m "$MSG"
+    git switch master
+    git merge --ff-only "$RB"
+  fi
+  git push origin master                          # 워크플로가 없으므로 Actions 실행 없음, 직전 배포가 잠시 유지됨
+  git fetch origin
+fi
+remote_done || { echo "원격 master가 롤백 상태가 아님 — Pages 설정을 바꾸지 않고 중단"; exit 1; }
+HEAD_SHA=$(git rev-parse origin/master)
+[ "${SKIP_PAGES:-0}" = 1 ] && { echo "SKIP_PAGES: git 단계 완료($HEAD_SHA), Pages 단계 생략 (리허설 전용)"; exit 0; }
+# ── 2단계(Pages): 같은 요청을 다시 보내도 결과가 같음
+gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=legacy -f "source[branch]=master" -f "source[path]=/"
+gh api -X POST repos/cakel/cakel.github.io/pages/builds   # legacy 빌드 요청
+SITE=$(gh api repos/cakel/cakel.github.io/pages --jq .html_url)   # 전용 도메인으로 옮긴 뒤에도 맞는 주소
+ST=waiting
+for i in $(seq 1 30); do                          # 최대 5분 대기. 이전 빌드의 "built"를 오인하지 않도록 커밋까지 비교
+  ST=$(gh api repos/cakel/cakel.github.io/pages/builds/latest --jq 'if .commit == "'"$HEAD_SHA"'" then .status else "waiting" end') || ST=waiting   # 일시적 오류는 재시도
+  echo "$ST"
+  [ "$ST" = built ] && break; [ "$ST" = errored ] && break
+  sleep 10
+done
+[ "$ST" = built ] || { echo "legacy 빌드가 끝나지 않음($ST) — 원인 확인 후 bash scripts/rollback-todo.sh 다시 실행"; exit 1; }
+OK=no
+for i in $(seq 1 12); do                          # Pages CDN 캐시(최대 약 10분) 때문에 재시도
+  BODY=$(curl -sL "${SITE%/}/?nocache=$(date +%s)") || BODY=""   # 파이프를 쓰지 않음 (pipefail·EPIPE 오판 방지)
+  case "$BODY" in *style.css*) OK=yes; echo "To-Do 사이트 확인"; break ;; esac
+  sleep 60
+done
+[ "$OK" = yes ] || { echo "12분 동안 To-Do 사이트가 보이지 않음 — 원인 확인"; exit 1; }
+}
+main "$@"
+```
+- 리허설: T11에서 임시 저장소(원격은 로컬 bare 저장소)에 `SKIP_PAGES=1`로 실행한다. 2단계 중 읽기 전용 부분(`builds/latest` 대기 루프·`curl` 판정)은 현재 legacy 상태의 실제 사이트를 대상으로 따로 실행해 본다. Pages 설정 PUT은 리허설하지 않는다(§13).
+- 순서 이유: To-Do 소스를 먼저 push한 뒤 legacy로 바꿔야 legacy 빌더가 Jekyll 4 소스를 빌드하는 순간이 없다.
+- **새 사이트로 재전환:** 순서를 반대로 한다. (legacy 상태에서 Jekyll 4 소스를 push하면 legacy 빌더가 빌드하게 되므로)
+  1. 계획 T12 ③과 같이 `build_type=workflow`로 전환(422 대비 `source` 병기)하고 배포 브랜치 정책 확인
+  2. `git log --grep '^롤백: To-Do 사이트 복원' --format=%H -n 1`로 롤백 커밋을 찾아 `git revert --no-edit <커밋>` → master push
+  3. `bash scripts/ci-status.sh`로 deploy 성공 확인, 계획 T12 ⑤와 같이 `https_enforced` 확인
+- `.nojekyll` 때문에 `docs/*.md`가 원문 파일로 사이트에서 열릴 수 있다(저장소가 public이라 내용은 이미 공개 상태). 롤백 직후 사용자에게 이 점을 알린다.
+
+## 13. 검토에서 받아들인 절충 (trade-off)
+
+| 내용 | 받아들인 이유 |
+|---|---|
+| 세 지점의 존재를 강제하지 않음(최소 1개만) | 폐점 등 의도적 삭제를 막지 않기 위해 |
+| Actions `uses:`를 커밋 SHA가 아닌 major 태그로 고정 | GitHub 공식 권장 방식, 1인 운영에서 SHA 갱신 부담이 더 큼 |
+| 배포본 Lighthouse는 네트워크·CDN 변동이 있음 | 같은 환경·버전 기록, 미달 시 진단 후 사용자와 결정(§8) |
+| 검증기·링크 검사기 음성 테스트는 CI가 아닌 작업 단위 수동 실행 | 소유자 push마다 수십 번 빌드하는 비용 대비 이득이 작음. 검증기를 고치는 개발자 변경 시 계획의 해당 음성 테스트를 다시 실행 |
+| Windows 로컬 링크 검사는 대소문자 오류를 못 잡음 | Linux CI가 보장(§3 한계) |
+| Markdown 본문 이미지는 크기 속성 없음 | 소유자 편의 우선, 레이아웃 이동은 감수(§5) |
+| 롤백 스크립트의 Pages 설정 PUT은 사전 리허설하지 않음 | 실제 저장소 설정을 바꾸는 작업이라 리허설 자체가 위험. git 단계·읽기 전용 확인 단계는 T11에서 실행해 보고, PUT 형식은 T12 ③의 같은 엔드포인트 사용으로 확인됨 |
