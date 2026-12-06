@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="평택점 (임시) 대표 사진">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2f8a"/><stop offset=".55" stop-color="#2a4fd6"/><stop offset="1" stop-color="#7fb2ff"/></linearGradient></defs>
+<rect width="800" height="600" fill="url(#g)"/>
+<rect x="64" y="378" width="96" height="150" rx="8" fill="#fff" fill-opacity="0.08"/>
+<rect x="208" y="306" width="96" height="222" rx="8" fill="#fff" fill-opacity="0.12"/>
+<rect x="352" y="234" width="96" height="294" rx="8" fill="#fff" fill-opacity="0.16"/>
+<rect x="496" y="378" width="96" height="150" rx="8" fill="#fff" fill-opacity="0.08"/>
+<rect x="640" y="306" width="96" height="222" rx="8" fill="#fff" fill-opacity="0.12"/>
+<circle cx="624" cy="168" r="108" fill="#7fb2ff" fill-opacity=".35"/>
+<rect x="0" y="528" width="800" height="72" fill="#000" fill-opacity=".12"/>
+<g font-family="'Pretendard Variable', Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif" font-weight="700" fill="#fff" text-anchor="middle">
+<text x="400" y="281" font-size="66">평택점</text>
+<text x="400" y="358" font-size="39" fill-opacity=".9">(임시) 대표 사진</text>
+</g>
+</svg>

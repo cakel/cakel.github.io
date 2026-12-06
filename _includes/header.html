@@ -1,0 +1,21 @@
+{%- comment -%}
+  헤더: 로고 + 지점 메뉴(컬렉션에서 order 순으로 자동 생성). 스펙 §6 "모바일 메뉴 접근성".
+  JS가 없으면 메뉴가 펼쳐진 상태(토글 숨김). 접힘은 .js 클래스(head.html 인라인)가 있을 때만 적용.
+  고정 UI 문구: "메뉴 열기/닫기"(토글 이름, main.js가 상태에 맞게 바꿈), "지점 메뉴"(nav 이름).
+{%- endcomment -%}
+{%- assign nav_branches = site.branches | sort: "order" %}
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-header__logo" href="{{ '/' | relative_url }}">{{ site.title | escape }}</a>
+    <button type="button" class="site-header__toggle" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기">
+      <span class="site-header__toggle-bar" aria-hidden="true"></span>
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="지점 메뉴">
+      <ul class="site-nav__list">
+        {%- for b in nav_branches %}
+        <li class="site-nav__item"><a class="site-nav__link" href="{{ b.url | relative_url }}"{% if page.url == b.url %} aria-current="page"{% endif %}>{{ b.short | escape }}</a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,37 @@
+{%- comment -%}
+  푸터: 사업자 정보·전화(빈 항목 생략), 지점 링크(order 순 자동), 저작권. 스펙 §6.
+  전화: 표시는 phone | strip | escape, href는 tel: + 공백 제거 (스펙 §6 외부 링크 공통 규칙).
+{%- endcomment -%}
+{%- assign biz = site.data.site.business %}
+{%- assign f_name = biz.name | default: "" | strip %}
+{%- assign f_ceo = biz.ceo | default: "" | strip %}
+{%- assign f_reg = biz.registration_no | default: "" | strip %}
+{%- assign f_addr = biz.address | default: "" | strip %}
+{%- assign f_email = biz.email | default: "" | strip %}
+{%- assign f_phone = site.data.site.phone | default: "" | strip %}
+{%- assign f_branches = site.branches | sort: "order" %}
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <div class="site-footer__brand">
+      <p class="site-footer__title">{{ site.title | escape }}</p>
+      {%- if f_name != "" or f_ceo != "" or f_reg != "" or f_addr != "" or f_email != "" or f_phone != "" %}
+      <ul class="site-footer__info">
+        {%- if f_name != "" %}<li>상호 {{ f_name | escape }}</li>{% endif %}
+        {%- if f_ceo != "" %}<li>대표 {{ f_ceo | escape }}</li>{% endif %}
+        {%- if f_reg != "" %}<li>사업자등록번호 {{ f_reg | escape }}</li>{% endif %}
+        {%- if f_addr != "" %}<li>주소 {{ f_addr | escape }}</li>{% endif %}
+        {%- if f_phone != "" %}<li>전화 <a href="tel:{{ f_phone | remove: ' ' | escape }}">{{ f_phone | escape }}</a></li>{% endif %}
+        {%- if f_email != "" %}<li>이메일 {{ f_email | escape }}</li>{% endif %}
+      </ul>
+      {%- endif %}
+    </div>
+    <nav class="site-footer__nav" aria-label="지점 바로가기">
+      <ul class="site-footer__links">
+        {%- for b in f_branches %}
+        <li><a href="{{ b.url | relative_url }}">{{ b.title | escape }}</a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
+    <p class="site-footer__copy">© {{ site.time | date: "%Y" }} {{ site.title | escape }}</p>
+  </div>
+</footer>

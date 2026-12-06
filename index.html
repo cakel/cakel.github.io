@@ -1,7 +1,9 @@
 ---
-layout: default
+layout: home
 ---
-<main>
-  <h1>{{ site.title | escape }}</h1>
-  <p>{{ site.description | escape }}</p>
+<main id="main">
+  <div class="container">
+    <h1>{{ site.data.home.hero.title | escape }}</h1>
+    <p>{{ site.description | escape }}</p>
+  </div>
 </main>
