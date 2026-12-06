@@ -1,4 +1,86 @@
 ---
 layout: default
 ---
-{{ content }}
+{%- comment -%}
+  메인 페이지 (스펙 §6 "메인"). 문구는 _data/home.yml, 지점은 컬렉션(order 순)에서 온다.
+  섹션 제목("모든 지점 공통 혜택", "지점 안내", "자주 묻는 질문")과 "전화"는 고정 UI 문구(스펙 §6).
+  데이터에서 온 문자열은 모두 escape (스펙 §7).
+{%- endcomment -%}
+{%- assign home = site.data.home -%}
+{%- assign home_branches = site.branches | sort: "order" -%}
+<main id="main" class="home">
+
+  {%- comment -%} 1. 히어로: 파란 그라데이션(이미지 로딩 전 바탕) + 이미지 + 어두운 오버레이, 자동 부제(지점 short), 상담 버튼 {%- endcomment %}
+  <section class="hero hero--home" aria-labelledby="hero-title">
+    <img class="hero__bg" src="{{ home.hero.image | relative_url | escape }}" alt="" width="1600" height="900" fetchpriority="high">
+    <div class="container hero__inner">
+      <h1 class="hero__title" id="hero-title">{{ home.hero.title | escape }}</h1>
+      <p class="hero__subtitle">
+        {%- for b in home_branches -%}
+        {{ b.short | escape }}{% unless forloop.last %} · {% endunless %}
+        {%- endfor -%}
+      </p>
+      {%- capture hero_button -%}{%- include talktalk-button.html label=home.hero.cta_label location="hero" class="btn btn--talktalk btn--lg" -%}{%- endcapture -%}
+      {%- assign hero_button = hero_button | strip -%}
+      {%- if hero_button != "" %}
+      <div class="hero__actions">
+        {{ hero_button }}
+      </div>
+      {%- endif %}
+    </div>
+  </section>
+
+  {%- comment -%} 2. 공통 장점 (1~6개, 아이콘 카드) {%- endcomment %}
+  <section class="section features" aria-labelledby="features-title">
+    <div class="container">
+      <h2 class="section__title" id="features-title">모든 지점 공통 혜택</h2>
+      <ul class="features__grid">
+        {%- for f in home.features %}
+        <li class="feature-card">
+          <span class="feature-card__icon">{% include icon.html name=f.icon %}</span>
+          <h3 class="feature-card__title">{{ f.title | escape }}</h3>
+          <p class="feature-card__text">{{ f.text | escape }}</p>
+        </li>
+        {%- endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {%- comment -%} 3. 지점 카드 (전체 지점, order 순) {%- endcomment %}
+  <section class="section section--soft branches" aria-labelledby="branches-title">
+    <div class="container">
+      <h2 class="section__title" id="branches-title">지점 안내</h2>
+      <ul class="branch-grid">
+        {%- for b in home_branches %}
+        <li class="branch-grid__item">{% include branch-card.html branch=b %}</li>
+        {%- endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {%- comment -%} 4. FAQ (항목이 없으면 include가 아무것도 출력하지 않음) {%- endcomment %}
+  {% include faq.html items=home.faq %}
+
+  {%- comment -%}
+    5. 하단 CTA: 상담 버튼 + 전화. 상담 URL(capture, preview 포함)과 phone이 모두 비면 섹션 전체 숨김(스펙 §6).
+    전화: 표시는 phone | strip | escape, href는 공백 제거(스펙 §6 외부 링크 공통 규칙).
+  {%- endcomment -%}
+  {%- capture cta_tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
+  {%- assign cta_tt_url = cta_tt_url | strip -%}
+  {%- assign cta_phone = site.data.site.phone | default: "" | strip -%}
+  {%- if cta_tt_url != "" or cta_phone != "" %}
+  <section class="section cta surface-brand" aria-labelledby="cta-title">
+    <div class="container cta__inner">
+      <h2 class="cta__title" id="cta-title">{{ home.bottom_cta.title | escape }}</h2>
+      <div class="cta__actions">
+        {%- include talktalk-button.html label=home.bottom_cta.cta_label location="cta" class="btn btn--talktalk btn--lg" %}
+        {%- if cta_phone != "" %}
+        <a class="btn btn--light btn--lg" href="tel:{{ cta_phone | remove: ' ' | escape }}">전화 {{ cta_phone | escape }}</a>
+        {%- endif %}
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+
+  {{ content }}
+</main>

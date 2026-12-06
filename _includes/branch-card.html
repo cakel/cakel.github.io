@@ -1,0 +1,16 @@
+{%- comment -%}
+  지점 카드 (메인 "지점 안내", T5의 "다른 지점 보기"에서 재사용). 사용: {% include branch-card.html branch=b %}
+  카드 전체가 링크(.branch-card__link::after가 카드를 덮음). 링크 문구는 고정 UI 문구 "{지점명} 안내 보기"(스펙 §6).
+  썸네일은 4:3 고정 비율 상자 + object-fit: cover, width="800" height="600"(스펙 §5 이미지 비율 정책).
+  썸네일은 바로 아래 지점명이 있으므로 장식으로 처리(alt="").
+{%- endcomment -%}
+{%- assign _b = include.branch -%}
+<article class="branch-card">
+  <img class="branch-card__img media-4x3" src="{{ _b.thumbnail | relative_url | escape }}" alt="" width="800" height="600" loading="lazy" decoding="async">
+  <div class="branch-card__body">
+    <h3 class="branch-card__title">{{ _b.title | escape }}</h3>
+    <p class="branch-card__region">{{ _b.region | escape }}</p>
+    <p class="branch-card__desc">{{ _b.description | escape }}</p>
+    <a class="branch-card__link" href="{{ _b.url | relative_url | escape }}">{{ _b.title | escape }} 안내 보기</a>
+  </div>
+</article>

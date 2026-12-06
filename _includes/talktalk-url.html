@@ -1,0 +1,4 @@
+{%- comment -%} 상담 URL 문자열만 출력(스펙 §7). 호출 쪽은 capture로 받는다. 비면 모든 상담 버튼을 렌더링하지 않음. {%- endcomment -%}
+{%- assign _u = site.data.site.talktalk_url | default: "" | strip -%}
+{%- if _u == "" and site.talktalk_preview and jekyll.environment != "production" -%}{%- assign _u = "#talktalk-preview" -%}{%- endif -%}
+{{- _u -}}

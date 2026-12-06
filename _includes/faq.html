@@ -1,0 +1,21 @@
+{%- comment -%}
+  자주 묻는 질문 (스펙 §6 메인 5). <details> 아코디언. 사용: {% include faq.html items=site.data.home.faq %}
+  항목이 없으면(키 없음·값 비움·[]) 섹션 전체를 출력하지 않는다.
+  섹션 제목 "자주 묻는 질문"은 고정 UI 문구.
+{%- endcomment -%}
+{%- assign _items = include.items -%}
+{%- if _items and _items.size > 0 -%}
+<section class="section faq" aria-labelledby="faq-title">
+  <div class="container">
+    <h2 class="section__title" id="faq-title">자주 묻는 질문</h2>
+    <div class="faq__list">
+      {%- for item in _items %}
+      <details class="faq__item">
+        <summary class="faq__q">{{ item.q | escape }}</summary>
+        <p class="faq__a">{{ item.a | escape }}</p>
+      </details>
+      {%- endfor %}
+    </div>
+  </div>
+</section>
+{%- endif -%}

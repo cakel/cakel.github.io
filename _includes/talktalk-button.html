@@ -1,0 +1,10 @@
+{%- comment -%} 히어로·하단 CTA·지점 히어로 상담 버튼(스펙 §7). 매개변수: label, location, class {%- endcomment -%}
+{%- capture tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
+{%- assign tt_url = tt_url | strip -%}
+{%- if tt_url != "" -%}
+{%- assign tt_preview = false -%}{%- if tt_url == "#talktalk-preview" -%}{%- assign tt_preview = true -%}{%- endif -%}
+<a class="{{ include.class | escape }}" href="{{ tt_url | escape }}"
+   {%- unless tt_preview %} target="_blank" rel="noopener"{% endunless %}
+   data-track="talktalk_click" data-location="{{ include.location | escape }}"
+   aria-label="{{ include.label | escape }}{% unless tt_preview %} (네이버 톡톡, 새 창){% endunless %}">{{ include.label | escape }}</a>
+{%- endif -%}

@@ -1,0 +1,37 @@
+{%- comment -%}
+  인라인 SVG 아이콘 세트 (스펙 §6 "아이콘"). 사용: {% include icon.html name=f.icon %}
+  키: wifi, desk, meeting, lounge, parking, parcel, coffee, lock, clock, printer, phone-booth, shower
+  목록에 없는 키·키 없음은 기본 아이콘(체크). 장식용이라 보조기기에서 숨김 — 라벨은 항상 데이터의 label/title.
+  24×24, 선(stroke) 방식, 색은 currentColor.
+{%- endcomment -%}
+{%- assign _name = include.name | default: "" | strip -%}
+<svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- case _name -%}
+{%- when "wifi" -%}
+<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="0.8" fill="currentColor"/>
+{%- when "desk" -%}
+<path d="M3 9h18"/><path d="M5 9v11"/><path d="M19 9v11"/><path d="M14 9v6h5"/><path d="M8 9V5h5v4"/>
+{%- when "meeting" -%}
+<rect x="6" y="10" width="12" height="5" rx="1.5"/><circle cx="7" cy="5.5" r="1.8"/><circle cx="17" cy="5.5" r="1.8"/><circle cx="7" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/>
+{%- when "lounge" -%}
+<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M3 11a2 2 0 0 1 2 2v2h14v-2a2 2 0 1 1 2 2v3H3v-3a2 2 0 0 1 0-4z"/><path d="M6 18v2"/><path d="M18 18v2"/>
+{%- when "parking" -%}
+<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M10 17V7h3.5a3 3 0 0 1 0 6H10"/>
+{%- when "parcel" -%}
+<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5"/><path d="M12 12v9"/><path d="m7.8 5.3 8.4 4.5"/>
+{%- when "coffee" -%}
+<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v2.5"/><path d="M12 3.5v2.5"/>
+{%- when "lock" -%}
+<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>
+{%- when "clock" -%}
+<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+{%- when "printer" -%}
+<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>
+{%- when "phone-booth" -%}
+<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 6.5h12"/><path d="M10.5 11.5c.6 1.6 1.4 2.4 3 3l.9-1 1.6.8-.5 1.7c-2.8 0-5.5-2.7-5.5-5.5l1.7-.5.8 1.6z"/>
+{%- when "shower" -%}
+<path d="M5 21V7a4 4 0 0 1 4-4h0a4 4 0 0 1 4 4"/><path d="M10 9h6"/><path d="M11 12.5v.5"/><path d="M13 15v.5"/><path d="M15 12.5v.5"/><path d="M11 18v.5"/><path d="M15 18v.5"/>
+{%- else -%}
+<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>
+{%- endcase -%}
+</svg>
