@@ -260,7 +260,7 @@ defaults:
     values: { sitemap: false }
 unlinked_html: ["google*.html", "naver*.html", "admin/"]   # 개발자용. 어디서도 링크되지 않아도 되는 HTML
 ```
-- **`unlinked_html` 문법(glob 아님):** 항목은 두 종류뿐이다. ① `이름*.html` — 사이트 루트에 있고, 파일 이름이 `이름`으로 시작하고 `.html`로 끝나는 파일 ② `폴더/` — 그 폴더 아래의 모든 파일(깊이 무관). 비교 대상은 **앞의 `/`를 뗀 사이트 기준 경로**(예: `google123.html`, `admin/preview/index.html`)이고 **대소문자를 구분**한다. Ruby(검증 규칙 0·10)와 JS(`check-links.mjs`)는 같은 함수를 각자 구현하고 같은 테스트 벡터를 자체 검사로 단언한다: `google123.html`→예, `Google123.html`→아니오, `sub/google1.html`→아니오, `admin/index.html`→예, `admin/a/b.html`→예, `admin-x.html`→아니오, `administrator/x.html`→아니오.
+- **`unlinked_html` 문법(glob 아님):** 항목은 두 종류뿐이다. ① `이름*.html` — 사이트 루트에 있고, 파일 이름이 `이름`으로 시작하고 `.html`로 끝나는 파일 ② `폴더/` — 사이트 루트 바로 아래 한 구간 폴더(`admin/`; `a/b/` 같은 중첩 폴더 항목은 형식 오류)의 아래 모든 파일(깊이 무관). 비교 대상은 **앞의 `/`를 뗀 사이트 기준 경로**(예: `google123.html`, `admin/preview/index.html`)이고 **대소문자를 구분**한다. Ruby(검증 규칙 0·10)와 JS(`check-links.mjs`)는 같은 함수를 각자 구현하고 같은 테스트 벡터를 자체 검사로 단언한다: `google123.html`→예, `Google123.html`→아니오, `sub/google1.html`→아니오, `admin/index.html`→예, `admin/a/b.html`→예, `admin-x.html`→아니오, `administrator/x.html`→아니오.
 ```yaml
 plugins: [jekyll-seo-tag, jekyll-sitemap]
 exclude: [docs/, scripts/, README.md, Gemfile, Gemfile.lock, package.json, package-lock.json, node_modules/, vendor/, .bundle/, _config.dev.yml]

@@ -1,0 +1,11 @@
+{
+  "name": "officevalley-site",
+  "private": true,
+  "description": "오피스 밸리 지점 소개 사이트 — 검사 도구 고정용",
+  "scripts": {
+    "check-links": "node scripts/check-links.mjs --site _site"
+  },
+  "devDependencies": {
+    "linkinator": "8.1.0"
+  }
+}
