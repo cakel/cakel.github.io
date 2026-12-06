@@ -47,7 +47,7 @@
 | 스타일 | 순수 CSS 1개 파일 (CSS 변수, Grid/Flex) | 빌드 단순 |
 | 스크립트 | 바닐라 JS 최소 사용 (모바일 메뉴, 분석 이벤트) | 의존성 없음 |
 | 플러그인 | `jekyll-seo-tag`, `jekyll-sitemap` | 메타 태그·sitemap 자동화 |
-| 폰트 | 본문 **Pretendard** (jsDelivr dynamic-subset, OFL, **정확한 릴리스 태그로 URL 고정** — T2에서 확인해 기록) / 제목 **Gmarket Sans Bold 1종** (셀프 호스팅) — R4 결과에 따라 Pretendard 단일로 대체 | Gmarket Sans는 공식 CDN 없음 |
+| 폰트 | 본문 **Pretendard** (jsDelivr dynamic-subset, OFL, **릴리스 태그 고정:** `https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css` — T2 확인 시점 최신 릴리스 v1.3.9) / 제목 **Gmarket Sans Bold 1종의 서브셋** (셀프 호스팅, OFL 예약 폰트 이름 조건으로 `"OV Heading"`이라는 이름으로 사용 — R4) | Gmarket Sans는 공식 CDN 없음 |
 
 외부 JS 라이브러리, CSS 프레임워크는 쓰지 않는다. 예외: 분석 ID가 설정된 production 빌드의 GA4(`gtag.js`)·네이버 애널리틱스(`wcslog.js`).
 
@@ -141,6 +141,8 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 ### `scripts/check-links.mjs` 동작 (계약)
 - **실행 방식:** linkinator 8.1.0을 `package.json` devDependency(+ `package-lock.json`)로 두고 **라이브러리로 import**해 호출한다(`npm ci` 후 `node scripts/check-links.mjs`). CLI를 셸로 띄우지 않는다 — Windows에서 `npx` 직접 실행은 `ENOENT`, `shell: true`는 cmd.exe가 정규식의 `|`·`^`를 해석해 깨진다(cycle 5 실측).
 - `--site <dir>`: 경로 `.`과 `404.html`, `serverRoot: <dir>`, `recurse: true`, `checkCss: true`, 건너뛰기 `^https?://(?!127\.0\.0\.1|localhost)`.
+  - **시작 경로마다 `check()`를 따로, 차례로 호출하고 결과(`links`)를 합쳐 판정한다**(`--base`도 같음). 두 경로를 한 번의 호출에 넘기지 않는다: linkinator는 시작 경로마다 `rootPath`를 그 URL로 잡고 `rootPath`로 시작하는 URL만 재귀하며, 한 호출 안에서는 같은 URL을 한 번만 검사한다. 그래서 `404.html`이 `main.css`를 먼저 발견한 실행에서는 `main.css`가 재귀 없이 캐시되어 `url()` 자원이 검사되지 않고 통과 조건 3이 실패했다(T2 실측: 150회 중 15회, 비결정적). 따로 부르면 루트(`.`) 호출이 항상 사이트 전체를 재귀하고 `404.html` 호출은 그 페이지의 링크만 확인하므로 결과가 시작 순서에 좌우되지 않는다.
+  - **`--site` 서버 포트는 스크립트가 고른다**(호출마다 빈 포트를 잡아 linkinator `port`로 전달). OS가 주는 임의 포트가 WHATWG fetch "bad port" 목록(5060, 6000, 6665~6669, 10080 등)에 걸리면 Node `fetch`가 접속을 거부해 시작 경로가 상태 0(`fetch failed: bad port`)으로 깨진다. 이 Windows PC의 TCP 동적 포트 범위가 1024~14999라 실제로 생겼다(T2 실측: 1500회 중 5~6회). 목록의 포트는 피한다. 수정 후 같은 프로세스 3000회·스크립트 100회 반복 모두 통과.
   - 경로는 반드시 `serverRoot` 기준 상대 경로로 준다. linkinator는 로컬 경로를 2개 이상 받고 서버 루트가 없으면 현재 폴더를 루트로 잡아 정상 사이트도 실패시킨다(cycle 4 실측).
 - `--base <url>`: `<url>`은 끝을 `/`로 정규화. 경로 `<url>`과 `<url>404.html`, `recurse: true`, `checkCss: true`, 건너뛰기 `^https?://(?!<호스트를 정규식 이스케이프>(?:[/:]|$))`. `sitemap.xml`은 HTTP 200이고 `<loc>`가 1개 이상이어야 하며, 아니면 실패.
 - **URL 정규화** (결과 비교 전에 적용, cycle 5 실측 기반): 결과 URL은 `--site`에서 `.\`(Windows)·`./`(Linux) 루트와 앞에 `/` 없는 상대 경로(`gunpo/`, `assets/css/main.css`)로, `--base`에서 절대 URL로 나온다. ① 쿼리·프래그먼트 제거 ② `\` → `/` ③ `--base`는 `new URL()`로 파싱해 같은 origin이면 `pathname`만 사용 ④ `.`, `./` → `/`, 그 밖에는 앞에 `/` 붙임 ⑤ `/x/index.html`·`/x/`를 `/x/`로 통일(`/index.html` → `/`), 마지막 구간에 확장자(`.`)가 없는 `/x`만 `/x/`로 바꿈(`/404.html`, `/assets/css/main.css`는 그대로). `_site` 파일 경로도 같은 규칙으로 바꿔 비교한다. 정규화 함수는 Windows·Linux 표기 예시를 단언하는 자체 검사(`--self-test`)를 갖는다.
@@ -148,7 +150,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
   1. 깨진 링크(`state: BROKEN`) 0개.
   2. **도달성:** `--site`는 `<dir>` 안의 모든 `.html` 파일(404 포함, 아래 예외 제외), `--base`는 `sitemap.xml`의 모든 URL + `404.html`이 정규화 후 "OK 결과" 목록에 있다. 하나라도 빠지면 실패(skip 패턴이 내부 링크를 삼키는 회귀와 고립 페이지를 잡음).
      - 예외: `_config.yml`의 `unlinked_html` 목록(§5의 단순 문법, 기본 `google*.html`, `naver*.html`, `admin/` — 검색 엔진 소유 확인 파일, 향후 CMS 관리 화면). 같은 항목은 defaults로 `sitemap: false`, 검증 규칙 10에서도 허용. 매칭 함수는 Ruby·JS가 같은 테스트 벡터(§5)를 자체 검사로 단언한다.
-  3. **CSS 검사 증명:** `parent`가 정규화 후 `/assets/css/main.css`인 OK 결과가 1개 이상(CSS에서만 참조하는 자원, 예: `@font-face`의 woff2 또는 CSS 전용 장식 SVG). `main.css` 자체가 OK인 것만으로는 `checkCss`가 꺼진 회귀를 못 잡는다(cycle 5 실측).
+  3. **CSS 검사 증명:** `parent`가 정규화 후 `/assets/css/main.css`인 OK 결과가 1개 이상(CSS에서만 참조하는 자원, 예: `@font-face`의 woff2 또는 CSS 전용 장식 SVG). `main.css` 자체가 OK인 것만으로는 `checkCss`가 꺼진 회귀를 못 잡는다(cycle 5 실측). **preload하는 폰트는 근거가 되지 못한다:** linkinator는 같은 URL을 한 번만 검사하므로 HTML의 `<link rel="preload">`에서 먼저 발견된 woff2는 `parent`가 HTML 페이지가 된다(T2 실측). 그래서 근거 자원은 CSS 전용 장식 SVG `/assets/images/common/pattern-grid.svg`(`main.css`의 `--pattern-grid`)다.
 - 실패 시 깨진 링크와 누락 페이지를 한국어로 출력하고 종료 코드 1.
 - **한계:** Windows 로컬 서버는 대소문자가 틀린 경로도 200으로 응답한다(cycle 5 실측). 대소문자 일치는 front matter 경로는 검증 규칙 5가, 나머지(템플릿·CSS·본문)는 **Linux CI의 링크 검사**가 보장한다.
 
@@ -194,7 +196,7 @@ cakel.github.io/
 ├── assets/
 │   ├── css/main.css
 │   ├── js/main.js
-│   ├── fonts/                  # (R4 허용 시) GmarketSansBold.woff2 + 라이선스 파일
+│   ├── fonts/                  # (R4 ②) OVHeading-Bold.woff2(Gmarket Sans Bold 서브셋) + OFL-GmarketSans.txt
 │   └── images/
 │       ├── common/             # hero, og.png, favicon.svg, talktalk.png(소유자 제공)
 │       └── branches/<slug>/    # 지점별 사진
@@ -470,7 +472,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   --color-talktalk: #03c75a;      /* 위에는 짙은 글자(#0b1f13)만 */
   --radius: 16px;
   --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-heading: "GmarketSans", "Pretendard Variable", Pretendard, sans-serif;  /* R4 불허 시 --font-body와 같게 */
+  --font-heading: "OV Heading", "Pretendard Variable", Pretendard, sans-serif;  /* Gmarket Sans Bold 서브셋(R4 ②). R4 ①이면 --font-body와 같게 */
 }
 ```
 - 모든 텍스트는 WCAG AA 대비(본문 4.5:1, 큰 글자 3:1). 색 값은 이 조건 안에서 조정한다.
@@ -666,7 +668,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 | R1 | Pages 배포 전환 | 현재 legacy(`master` `/`), `https_enforced: false`(실측: `http://`가 200). T12에서 `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`로 전환, 배포 후 `-F https_enforced=true`. |
 | R2 | 톡톡 URL·공식 아이콘 | 소유자 제공 대기. **URL은 T12 진입 조건**, 아이콘은 나중에 넣어도 됨(임시 버튼). URL을 받으면 검증 규칙 8을 통과하는지 먼저 확인하고, 통과하지 못하면 URL을 자르지 말고 규칙을 실제 형식에 맞게 고친다. |
 | R3 | 네이버 톡톡 아이콘 사용 가이드 | 파일을 받을 때 함께 확인. §6 플로팅 버튼 규칙보다 우선. 결과로 `talktalk_icon_size`와 라벨 결합 여부 확정. 원본은 표시 크기의 2배 이상 해상도로 받는다(Lighthouse `image-size-responsive`). |
-| R4 | Gmarket Sans 라이선스 | T2에서 제작사 원문으로 **셀프 호스팅·woff2 변환·서브셋** 허용 여부 확인, 라이선스 파일은 `.txt`로 저장(`.html`이면 링크 검사 도달성에 걸림). ① 셀프 호스팅 또는 변환 불허 → Pretendard 단일 폰트. ② 서브셋 허용 → **KS X 1001 한글 2,350자 + ASCII·문장부호**로 서브셋 후 preload. ③ 서브셋 불허 → 전체 woff2를 preload 없이 `font-display: swap`으로만, 성능 기준 미달 시 Pretendard 단일로 전환. |
+| R4 | Gmarket Sans 라이선스 | T2에서 제작사 원문으로 **셀프 호스팅·woff2 변환·서브셋** 허용 여부 확인, 라이선스 파일은 `.txt`로 저장(`.html`이면 링크 검사 도달성에 걸림). ① 셀프 호스팅 또는 변환 불허 → Pretendard 단일 폰트. ② 서브셋 허용 → **KS X 1001 한글 2,350자 + ASCII·문장부호**로 서브셋 후 preload. ③ 서브셋 불허 → 전체 woff2를 preload 없이 `font-display: swap`으로만, 성능 기준 미달 시 Pretendard 단일로 전환.<br>**T2 결정 (2026-12-07): 분기 ②.** 근거: 제작사 페이지(https://corp.gmarket.com/fonts/)가 "SIL Open Font License에 따라 개인 또는 기업이 영리적, 비영리적 목적으로 자유롭게 사용"이라고 밝히고, 배포 TTF(`GmarketSansTTF.zip`)의 name 테이블 라이선스 원문이 OFL 1.1 + **예약 폰트 이름(RFN) "Gmarket Sans Font"** 다. OFL은 수정(서브셋·형식 변환 포함 — OFL FAQ 2.2·2.6)과 재배포·셀프 호스팅(FAQ 2.1)을 허용하지만, 조건 3에 따라 **수정본은 예약 이름을 쓸 수 없다**(한국어 요약도 "수정 시 'G마켓산스 폰트'라는 명칭은 사용할 수 없습니다"). 그래서 서브셋 woff2의 name 테이블과 CSS `font-family`를 **`"OV Heading"`** 으로 바꿨다(계획의 `"GmarketSans"`에서 변경 — 예약 이름과 겹치는 이름을 피함). 결과물: `assets/fonts/OVHeading-Bold.woff2`(GmarketSansTTFBold.ttf → KS X 1001 한글 2,350자 + ASCII + 문장부호 일부, hinting 제거, 약 111KB), `assets/fonts/OFL-GmarketSans.txt`(수정 내역 + 원 저작권 표시 + OFL 원문). 만드는 방법: `uv run --with fonttools --with brotli`로 fontTools `subset`(flavor woff2, name ID 전체 유지 후 1·3·4·6 교체(3은 `1.000;OVHeading-Bold`로 원본 이름 없이), 10은 수정 고지 문구로 교체, 원본에서 RFN이 들어간 16·17·7 제거, 원본에 있던 ko-KR(1042) ID 2 `Regular`는 영문 `Bold`와 어긋나 제거, OS/2 fsSelection·head macStyle을 Bold로 맞춤 — 렌더링에는 영향 없음). `head.html`에서 preload, `@font-face`는 `font-weight: 700`, `font-display: swap`. 검증 규칙 10의 "R4 결과에 따른 폰트 파일" = 위 두 파일. |
 | R5 | 롤백 2종 | ① **개별 변경**: `git revert <커밋>`(merge 커밋이면 `-m 1`) → push. ② **전환 자체(To-Do 사이트 복귀)**: 아래 절차. |
 
 ### R5 ② 전환 롤백 절차

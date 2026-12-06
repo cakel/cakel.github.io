@@ -87,9 +87,9 @@ T0 Ruby 환경
   - Files: `Gemfile`, `Gemfile.lock`, `_config.yml`, `_config.dev.yml`, `.gitignore`, `.gitattributes`, `_layouts/default.html`, `index.html`, `404.html`, `assets/css/main.css`, `scripts/check-links.mjs`, `package.json`, `package-lock.json` (뼈대라 5개 초과 허용)
 
 - [ ] **T2: 디자인 토큰·폰트·head**
-  - Acceptance: R4 라이선스 확인 후 분기(①②③) 결정을 스펙 R4에 기록. 허용 시 woff2 변환(`uv run --with fonttools --with brotli`)·`@font-face`(`font-family: "GmarketSans"`, `font-display: swap`)·(분기 ②일 때만) `<link rel="preload" as="font" type="font/woff2" crossorigin>`. 불허 시 `--font-heading`을 본문 폰트로. Pretendard dynamic-subset CDN. viewport `viewport-fit=cover`. 디자인 토큰. 사용하지 않는 폰트는 preload하지 않음. CSS에서만 참조하는 자원 1개 이상(셀프 호스팅 폰트, 또는 R4 ①이면 히어로 장식 패턴 SVG) — 링크 검사 통과 조건 3의 근거. `check-links.mjs`의 `--no-css-proof` 제거. `head.html`에 `document.documentElement.classList.add('js')` 인라인 한 줄. Pretendard CDN URL은 정확한 릴리스 태그로 고정해 스펙 §2에 기록
+  - Acceptance: R4 라이선스 확인 후 분기(①②③) 결정을 스펙 R4에 기록. 허용 시 woff2 변환(`uv run --with fonttools --with brotli`)·`@font-face`(`font-family: "OV Heading"`, `font-display: swap` — 원래 `"GmarketSans"`였으나 OFL 예약 폰트 이름 "Gmarket Sans Font" 때문에 변경, 스펙 R4 결정이 우선)·(분기 ②일 때만) `<link rel="preload" as="font" type="font/woff2" crossorigin>`. 불허 시 `--font-heading`을 본문 폰트로. Pretendard dynamic-subset CDN. viewport `viewport-fit=cover`. 디자인 토큰. 사용하지 않는 폰트는 preload하지 않음. CSS에서만 참조하는 자원 1개 이상(셀프 호스팅 폰트, 또는 R4 ①이면 히어로 장식 패턴 SVG) — 링크 검사 통과 조건 3의 근거. `check-links.mjs`의 `--no-css-proof` 제거. `head.html`에 `document.documentElement.classList.add('js')` 인라인 한 줄. Pretendard CDN URL은 정확한 릴리스 태그로 고정해 스펙 §2에 기록
   - Verify: DevTools Computed에서 제목·본문 폰트 확인. **CSS 음성 테스트:** ① `main.css`에 `url(/assets/missing.woff2)` 임시 추가 → `check-links.mjs` 종료 코드 1 → 원복 ② 스크립트의 `checkCss`를 임시로 끔 → 통과 조건 3으로 종료 코드 1 → 원복 → 통과
-  - Files: `_includes/head.html`, `assets/css/main.css`, `assets/fonts/*` 또는 장식 SVG, `_layouts/default.html`, `scripts/check-links.mjs`
+  - Files: `_includes/head.html`, `assets/css/main.css`, `assets/fonts/*`(R4 ② 결과: `OVHeading-Bold.woff2`, `OFL-GmarketSans.txt`), `assets/images/common/pattern-grid.svg`(CSS에서만 참조하는 장식 패턴), `_layouts/default.html`, `scripts/check-links.mjs`
 
 - [ ] **T3: 지점 컬렉션 + 콘텐츠 검증 + 최소 레이아웃·home.yml + 임시 이미지 + 헤더·푸터·메뉴**
   - Acceptance:

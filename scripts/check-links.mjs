@@ -8,16 +8,16 @@
 //   node scripts/check-links.mjs --self-test       # 정규화·unlinked_html 매칭 자체 검사
 // 옵션:
 //   --config <file>   unlinked_html을 읽을 설정 파일 (기본: _config.yml)
-//   --no-css-proof    통과 조건 3(CSS 검사 증명)을 끔. T1 전용 — T2에서 제거한다.
 //
 // 종료 코드: 0 통과, 1 실패 (검사 실패·사용법 오류 모두, 스펙 §3)
 
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import {check} from 'linkinator';
 
 const CSS_PATH = '/assets/css/main.css';
-const USAGE = '사용법: node scripts/check-links.mjs --site <폴더> | --base <URL> | --self-test  [--config _config.yml] [--no-css-proof]';
+const USAGE = '사용법: node scripts/check-links.mjs --site <폴더> | --base <URL> | --self-test  [--config _config.yml]';
 
 // ── URL 정규화 ────────────────────────────────────────────────
 // ① 쿼리·프래그먼트 제거 ② \ → / ③ (base) 같은 origin이면 pathname만
@@ -244,7 +244,7 @@ function hostOf(u) {
   }
 }
 
-function report({links, expected, baseOrigin, siteHost, cssProof}) {
+function report({links, expected, baseOrigin, siteHost}) {
   const errors = [];
   const norm = u => normalizeUrl(u, baseOrigin);
 
@@ -263,7 +263,7 @@ function report({links, expected, baseOrigin, siteHost, cssProof}) {
 
   // 3. CSS 검사 증명
   const cssChecked = links.filter(l => l.state === 'OK' && l.parent && norm(l.parent) === CSS_PATH);
-  if (cssProof && cssChecked.length === 0) {
+  if (cssChecked.length === 0) {
     errors.push(`CSS 검사 증명 실패: ${CSS_PATH} 안의 url() 자원이 하나도 검사되지 않았습니다 (checkCss가 꺼졌거나 CSS 전용 자원이 없음)`);
   }
 
@@ -272,7 +272,7 @@ function report({links, expected, baseOrigin, siteHost, cssProof}) {
   const skippedLinks = links.filter(l => l.state === 'SKIPPED');
   const sameHost = skippedLinks.filter(l => siteHost && hostOf(l.url) === siteHost).length;
   const skipped = `${skippedLinks.length}개 (사이트 자기 주소 ${sameHost}개, 다른 호스트 ${skippedLinks.length - sameHost}개)`;
-  console.log(`검사 결과: 정상 ${okCount}개, 깨짐 ${broken.length}개, 건너뜀(절대 URL) ${skipped}, 도달 확인 대상 ${expected.length}쪽, CSS 안 자원 ${cssChecked.length}개${cssProof ? '' : ' (CSS 검사 증명 꺼짐: --no-css-proof)'}`);
+  console.log(`검사 결과: 정상 ${okCount}개, 깨짐 ${broken.length}개, 건너뜀(절대 URL) ${skipped}, 도달 확인 대상 ${expected.length}쪽, CSS 안 자원 ${cssChecked.length}개`);
   if (errors.length) {
     console.error(`링크 검사 실패 ${errors.length}건:`);
     for (const e of errors) console.error(`  - ${e}`);
@@ -282,7 +282,53 @@ function report({links, expected, baseOrigin, siteHost, cssProof}) {
   return 0;
 }
 
-async function runSite(dir, configFile, cssProof) {
+// 시작 경로마다 check()를 따로, 차례로 부르고 결과를 합친다.
+// linkinator는 시작 경로마다 rootPath를 그 URL로 잡고 rootPath로 시작하는 URL만 재귀하며,
+// 한 번의 호출 안에서는 같은 URL을 한 번만 검사한다(캐시 공유). 그래서 ['.', '404.html']을
+// 한 번에 주면 404.html 쪽이 main.css를 먼저 발견한 실행에서는 main.css가 crawl:false로
+// 캐시되어 그 안의 url() 자원이 검사되지 않는다(T2 실측: 150회 중 15회 실패, 비결정적).
+// 따로 부르면 '.'(루트) 호출이 항상 사이트 전체를 재귀하므로 결과가 시작 순서에 좌우되지 않는다.
+async function checkEach(paths, options, {localServer = false} = {}) {
+  const links = [];
+  for (const p of paths) {
+    const extra = localServer ? {port: await safePort()} : {};
+    const result = await check({...options, ...extra, path: p});
+    links.push(...result.links);
+  }
+  return links;
+}
+
+// linkinator --site 서버 포트를 직접 고른다. 포트를 주지 않으면 OS가 임의 포트를 주는데,
+// Node의 fetch(undici)는 WHATWG "bad port" 목록의 포트 접속을 막는다("fetch failed: bad port").
+// 이 PC의 동적 포트 범위(1024~14999)에는 그런 포트(5060, 6000, 6665~6669, 10080 등)가 들어 있어
+// 시작 경로가 상태 0으로 깨지는 일이 가끔 생겼다(T2 실측: 1500회 중 5~6회). 목록의 포트는 피한다.
+const FETCH_BAD_PORTS = new Set([
+  0, 1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103,
+  104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514,
+  515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723,
+  2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+]);
+
+function probePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const {port} = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+async function safePort() {
+  for (let i = 0; i < 50; i++) {
+    const port = await probePort();
+    if (!FETCH_BAD_PORTS.has(port)) return port;
+  }
+  throw new Error('fetch가 허용하는 빈 포트를 찾지 못했습니다');
+}
+
+async function runSite(dir, configFile) {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
     console.error(`사이트 폴더가 없습니다: ${dir} (먼저 JEKYLL_ENV=production bundle exec jekyll build)`);
     return 1;
@@ -312,17 +358,16 @@ async function runSite(dir, configFile, cssProof) {
     console.error(`${dir}에 index.html 또는 404.html이 없습니다`);
     return 1;
   }
-  const result = await check({
-    path: ['.', '404.html'],
+  const links = await checkEach(['.', '404.html'], {
     serverRoot: dir,
     recurse: true,
     checkCss: true,
     linksToSkip: ['^https?://(?!127\\.0\\.0\\.1|localhost)'],
-  });
-  return report({links: result.links, expected, baseOrigin: null, siteHost, cssProof});
+  }, {localServer: true});
+  return report({links, expected, baseOrigin: null, siteHost});
 }
 
-async function runBase(rawBase, cssProof) {
+async function runBase(rawBase) {
   let base;
   try {
     base = new URL(rawBase.endsWith('/') ? rawBase : rawBase + '/');
@@ -354,21 +399,19 @@ async function runBase(rawBase, cssProof) {
   }
   const expected = [...new Set([...locs.map(u => normalizeUrl(u, origin)), '/404.html'])];
 
-  const result = await check({
-    path: [baseStr, new URL('404.html', baseStr).href],
+  const links = await checkEach([baseStr, new URL('404.html', baseStr).href], {
     recurse: true,
     checkCss: true,
     linksToSkip: [`^https?://(?!${escapeRegex(base.host)}(?:[/:]|$))`],
   });
-  return report({links: result.links, expected, baseOrigin: origin, siteHost: base.host, cssProof});
+  return report({links, expected, baseOrigin: origin, siteHost: base.host});
 }
 
 async function main(argv) {
-  const args = {cssProof: true, config: '_config.yml'};
+  const args = {config: '_config.yml'};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--self-test') args.selfTest = true;
-    else if (a === '--no-css-proof') args.cssProof = false;
     else if (a === '--site' || a === '--base' || a === '--config') {
       const v = argv[++i];
       if (v === undefined || v === '' || v.startsWith('--')) {
@@ -386,8 +429,8 @@ async function main(argv) {
   if (args.selfTest) return selfTest();
   // 실제 검사 전에도 자체 검사를 돌려, 정규화가 깨진 상태로 녹색이 나오지 않게 한다
   if (selfTest() !== 0) return 1;
-  if (args.site && !args.base) return runSite(args.site, args.config, args.cssProof);
-  if (args.base && !args.site) return runBase(args.base, args.cssProof);
+  if (args.site && !args.base) return runSite(args.site, args.config);
+  if (args.base && !args.site) return runBase(args.base);
   console.error(USAGE);
   return 1;
 }

@@ -1,0 +1,18 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>document.documentElement.classList.add('js')</script>
+{%- if page.noindex %}
+<meta name="robots" content="noindex">
+{%- endif %}
+{% seo %}
+{%- comment -%}
+  폰트 (스펙 R4 분기 ②): 제목 = OV Heading(Gmarket Sans Bold 서브셋, 셀프 호스팅, preload)
+  본문 = Pretendard Variable dynamic-subset (jsDelivr, 릴리스 태그 v1.3.9 고정 — 스펙 §2)
+  preload 경로는 main.css의 @font-face url()과 정확히 같아야 다시 받지 않는다.
+  Pretendard 스타일시트에도 crossorigin: preconnect(crossorigin)로 연 익명 연결을 같이 쓰게 한다(jsDelivr는 ACAO *).
+  integrity(SRI)는 넣지 않는다: .min.css는 jsDelivr가 즉석에서 최소화한 파일이고, 파일 머리말이 SRI를 쓰지 말라고 한다.
+{%- endcomment %}
+<link rel="preload" href="{{ '/assets/fonts/OVHeading-Bold.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
+<link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">

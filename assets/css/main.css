@@ -1,0 +1,146 @@
+/* ==========================================================================
+   오피스 밸리 — main.css
+   한 파일, 섹션 주석으로 구분. 클래스 이름은 BEM.
+   분위기 참고: 미리캔버스 '파랑의 모던한 공유 오피스'(색 톤·그라데이션·제목 글꼴의 경쾌함만 참고, 레이아웃·이미지 복제 없음)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 폰트
+   제목: OV Heading = Gmarket Sans TTF Bold의 서브셋(KS X 1001 한글 2,350자 + ASCII·문장부호).
+   SIL OFL 1.1의 예약 폰트 이름("Gmarket Sans Font") 조건 때문에 수정본은 이름을 바꿔 쓴다.
+   라이선스: /assets/fonts/OFL-GmarketSans.txt (스펙 R4)
+   본문: Pretendard Variable — head.html의 jsDelivr CDN 스타일시트
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: "OV Heading";
+  src: url("/assets/fonts/OVHeading-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --------------------------------------------------------------------------
+   2. 디자인 토큰 (스펙 §6)
+   -------------------------------------------------------------------------- */
+:root {
+  --color-primary: #1f5eff;
+  --color-primary-dark: #0b2f8a;
+  --color-accent: #4fd1ff;        /* 장식 전용. 위에 흰 글자 금지 */
+  --gradient-hero: linear-gradient(135deg, #0b2f8a 0%, #1f5eff 55%, #4fd1ff 100%);
+  --overlay-hero: linear-gradient(rgb(5 20 60 / 0.65), rgb(5 20 60 / 0.65));  /* 흰 배경 위 흰 글자 대비 ≈ 5.7:1 */
+  --color-text: #1a1d26;
+  --color-muted: #5b6275;
+  --color-bg: #ffffff;
+  --color-bg-soft: #f3f6ff;
+  --color-talktalk: #03c75a;      /* 위에는 짙은 글자(#0b1f13)만 */
+  --radius: 16px;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-heading: "OV Heading", "Pretendard Variable", Pretendard, sans-serif;  /* R4 ①이면 --font-body와 같게 */
+
+  /* 레이아웃 */
+  --container: 1200px;
+  --gutter: 20px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --shadow-card: 0 6px 24px rgb(11 47 138 / 0.10);
+
+  /* 장식 패턴 (CSS에서만 참조하는 자원 — 링크 검사 통과 조건 3의 근거, 스펙 §3).
+     폰트 woff2는 head.html에서 preload로도 링크되어 linkinator가 HTML 쪽에서 먼저 검사하므로 근거가 되지 못한다. */
+  --pattern-grid: url("/assets/images/common/pattern-grid.svg");
+}
+
+/* --------------------------------------------------------------------------
+   3. 기본 요소
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-text);
+  background: var(--color-bg);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-4);
+}
+
+h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem); }
+h2 { font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2rem); }
+h3 { font-size: 1.25rem; }
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--color-primary-dark);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. 레이아웃 도우미
+   -------------------------------------------------------------------------- */
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 짙은 파랑 면 + 장식 패턴 (하단 CTA 등 흰 글자 영역, T4에서 사용). 흰 글자 대비 ≈ 11.7:1 */
+.surface-brand {
+  color: #fff;
+  background-color: var(--color-primary-dark);
+  background-image: var(--pattern-grid);
+  background-size: 32px 32px;
+}
