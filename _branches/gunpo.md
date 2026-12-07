@@ -8,6 +8,7 @@ thumbnail: /assets/images/branches/gunpo/thumb.svg
 hero_image: /assets/images/branches/gunpo/hero.svg
 address: "(임시) 경기도 군포시 금정동 OO빌딩 O층"
 map_url: "https://map.naver.com/p/search/%EA%B8%88%EC%A0%95%EC%97%AD"
+talktalk_url: "https://talk.naver.com/ct/wcst7v"   # 이 지점의 네이버 톡톡 상담 링크 그대로 (2026-12-08 사용자 제공)
 hours: "(임시) 24시간 (상주 매니저 평일 09:00–18:00)"
 transport:
   - "(임시) 1·4호선 금정역 3번 출구 도보 5분"

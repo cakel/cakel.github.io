@@ -62,18 +62,21 @@ layout: default
   {% include faq.html items=home.faq %}
 
   {%- comment -%}
-    5. 하단 CTA: 상담 버튼 + 전화. 상담 URL(capture, preview 포함)과 phone이 모두 비면 섹션 전체 숨김(스펙 §6).
+    5. 하단 CTA: 상담 버튼 + 전화. 상담 버튼(유효 URL이 있는 지점이 0개면 빈 출력, preview 포함)과 phone이
+    모두 비면 섹션 전체 숨김(스펙 §6). 상담 버튼은 히어로와 같이 capture 결과로 판정한다(URL 판정은 talktalk-url.html 한 곳).
     전화: 표시는 phone | strip | escape, href는 공백 제거(스펙 §6 외부 링크 공통 규칙).
   {%- endcomment -%}
-  {%- capture cta_tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
-  {%- assign cta_tt_url = cta_tt_url | strip -%}
+  {%- capture cta_button -%}{%- include talktalk-button.html label=home.bottom_cta.cta_label location="cta" class="btn btn--talktalk btn--lg" -%}{%- endcapture -%}
+  {%- assign cta_button = cta_button | strip -%}
   {%- assign cta_phone = site.data.site.phone | default: "" | strip -%}
-  {%- if cta_tt_url != "" or cta_phone != "" %}
+  {%- if cta_button != "" or cta_phone != "" %}
   <section class="section cta surface-brand" aria-labelledby="cta-title">
     <div class="container cta__inner">
       <h2 class="cta__title" id="cta-title">{{ home.bottom_cta.title | escape }}</h2>
       <div class="cta__actions">
-        {%- include talktalk-button.html label=home.bottom_cta.cta_label location="cta" class="btn btn--talktalk btn--lg" %}
+        {%- if cta_button != "" %}
+        {{ cta_button }}
+        {%- endif %}
         {%- if cta_phone != "" %}
         <a class="btn btn--light btn--lg" href="tel:{{ cta_phone | remove: ' ' | escape }}">전화 {{ cta_phone | escape }}</a>
         {%- endif %}

@@ -1061,3 +1061,142 @@ img {
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
   }
 }
+
+/* --------------------------------------------------------------------------
+   16. 톡톡 지점 선택 (스펙 §6 "상담 버튼 공통 규칙" — 2026-12-08 사용자 결정: 지점마다 톡톡 계정)
+   메인·404 등 지점 페이지가 아닌 곳의 플로팅·히어로·하단 버튼은 유효 URL이 있는 지점이 2개 이상이면
+   <details> 지점 선택 상자가 된다(_includes/talktalk-picker.html). JS 없이도 열고 닫힌다.
+   - 플로팅: <details>가 .talktalk-float(고정 위치), 안쪽 <summary>가 아이콘·임시 버튼(15절 그대로).
+     목록은 버튼 위로 펼쳐지고 오른쪽을 버튼에 맞추며 화면 폭 - 32px를 넘지 않는다.
+   - 히어로·하단: 목록이 버튼 아래 문서 흐름 안에 펼쳐진다(겹침·잘림·가로 스크롤 없음).
+   항목은 톡톡 초록 + 짙은 글자(#0b1f13, 대비 ≈ 8.6:1), 패널은 흰 바탕 + 본문 글자.
+   -------------------------------------------------------------------------- */
+.tt-picker > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.tt-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.talktalk-float {
+  display: block;
+}
+
+.talktalk-float__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 32px;
+  color: var(--color-text);
+}
+
+.talktalk-float__trigger:focus-visible {
+  outline: 3px solid var(--color-primary-dark);
+  outline-offset: 4px;
+}
+
+/* 폭은 글자에 맞추고 20rem을 넘지 않게. 고정 폭(width: 20rem)이면 그 값이 최소 폭이 되어
+   좁은 화면(320px)에서 히어로(grid + overflow: hidden) 안의 내용 폭을 밀어내고 잘린다(실측). */
+.tt-picker__panel {
+  max-width: min(20rem, 100%);
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--color-text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+  text-align: left;
+}
+
+.tt-picker--float .tt-picker__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: max-content;
+  min-width: 14rem;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - var(--tt-size, 56px) - 64px);
+  margin: 0;
+  overflow-y: auto;
+}
+
+/* 플로팅 상자가 열려 있는 동안에도 페이지 끝에서 푸터 마지막 줄을 가리지 않게(스펙 §6 가림 방지 — 열린 상태도 포함,
+   2026-12-08), 열린 목록 높이 + 목록과 버튼 사이 12px만큼 푸터 아래 여백을 더 둔다.
+   --tt-panel-h는 main.js가 상자를 열 때·창 크기가 바뀔 때 실제 목록 높이로 <body>에 넣는다.
+   JS가 없으면 목록이 가질 수 있는 최대 높이(아래 .tt-picker--float .tt-picker__panel의 max-height와 같은 식)를 써서
+   지점 수·이름 길이와 관계없이 가리지 않게 한다(여백이 실제보다 클 뿐). 6절의 닫힌 상태 여백보다 뒤에 둔다. */
+body:has(details.talktalk-float[open]) .site-footer {
+  padding-bottom: calc(var(--tt-size, 56px) + 40px + 12px + var(--tt-panel-h, calc(100vh - var(--tt-size, 56px) - 64px)) + env(safe-area-inset-bottom));
+}
+
+.tt-picker--inline {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 상자를 열면 <details>가 목록만큼 길어지므로, 같은 줄의 다른 버튼(하단 전화 버튼 등)이
+   함께 늘어나지 않게 위쪽으로 맞춘다(기본값 stretch이면 56px → 298px, 640px 이상에서 실측).
+   닫혀 있을 때는 모두 btn--lg라 높이가 같아 보이는 모양은 그대로다. */
+.hero__actions,
+.cta__actions {
+  align-items: flex-start;
+}
+
+.cta .tt-picker--inline .tt-picker__panel {
+  margin-inline: auto;
+}
+
+/* 펼침 표시(히어로·하단 버튼만 — 플로팅 아이콘은 15절 그대로 둔다) */
+.tt-picker--inline > summary::after {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: var(--space-1);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+
+.tt-picker--inline[open] > summary::after {
+  transform: translateY(0.15em) rotate(-135deg);
+}
+
+.tt-picker__title {
+  margin: 0 0 var(--space-3);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.tt-picker__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-picker__link,
+.tt-picker__link:hover {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 12px;
+  background: var(--color-talktalk);
+  color: #0b1f13;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tt-picker__link:hover {
+  box-shadow: inset 0 0 0 2px #0b1f13;
+}
+
+.tt-picker__link:focus-visible {
+  outline: 3px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}

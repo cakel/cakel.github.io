@@ -1,6 +1,6 @@
 # Spec: 오피스 밸리 지점 소개 사이트
 
-- 상태: **v12 — 적대적 검토 10회 완료(cycle 10 반영), 구현 기준판**
+- 상태: **v13 — v12(적대적 검토 10회) + 2026-12-08 사용자 결정(지점별 톡톡 계정) 반영, 구현 기준판**
 - 작성일: 2026-12-06
 - 근거: [확정된 의도](../intent/officevalley.md)
 - 변경 이력
@@ -15,12 +15,13 @@
   - v10: cycle 8 반영. 롤백 서브셸 `set -euo pipefail`·사전 점검·push 확인 후에만 Pages 전환, `unlinked_html`을 단순 문법(파일 접두어·폴더 접두어, 앞 `/` 없는 경로, 대소문자 구분)으로, 문자열 필드는 String 타입 필수(따옴표 없는 0으로 시작하는 전화번호가 8진수로 읽히는 문제), 본문 규칙 9를 kramdown AST 기반으로, og 이미지는 jpg/png만, 아이콘 판정을 `talktalk-icon.html` 하나로
   - v11: cycle 9 반영. 규칙 9의 IAL 판정을 `options[:ial]`·`:ald`로(링크·이미지·제목의 자체 attr은 허용), `{::nomarkdown}`·`{::options}` 금지, 롤백을 재실행 가능한 `scripts/rollback-todo.sh`(2단계, DRY_RUN 리허설)로, `unlinked_html` 접두어 1글자 이상·permalink 금지, 톡톡 아이콘 경로 규칙 통일
   - v12: cycle 10 반영. 롤백 1단계 완료 판정을 원격 트리 상태로(push 실패 후 재실행 가능), 태그 사전 확인, `DRY_RUN`→`SKIP_PAGES`, 확인 URL을 Pages API `html_url`에서, 함수로 감싼 스크립트, 빈 `talktalk_icon` 허용, 블록 IAL·`{::nomarkdown}` 음성 사례
+  - v13: **2026-12-08 사용자 결정** — 지점마다 네이버 톡톡 계정이 따로 있음(지점 선택 방식). 지점 front matter에 `talktalk_url`(선택), `_data/site.yml`의 `talktalk_url`은 자기 주소가 없는 지점이 쓰는 공통 예비 주소, 지점 페이지의 플로팅·히어로 버튼은 그 지점 톡톡으로 바로, 메인·404의 플로팅·히어로·하단 버튼은 지점 선택 상자(`<details>`, 유효 URL이 있는 지점이 1개면 바로 가는 링크), 분석 이벤트에 `branch`, `require_talktalk`은 지점마다 유효 URL을 강제(§5 규칙 2·8, §6, §7, §8, §10 성공 기준 2, §11 Q9, §12 R2)
 
 ---
 
 ## 1. 목표 (Objective)
 
-일반 고객(B2C)이 오피스 밸리의 군포·평택·화성병점 지점 정보를 PC와 모바일에서 확인하고, **어느 페이지에서든 네이버 톡톡으로 바로 상담을 시작**하게 만든다.
+일반 고객(B2C)이 오피스 밸리의 군포·평택·화성병점 지점 정보를 PC와 모바일에서 확인하고, **어느 페이지에서든 네이버 톡톡으로 바로 상담을 시작**하게 만든다. 톡톡 계정은 지점마다 따로 있다(2026-12-08 사용자 결정): 지점 페이지에서는 그 지점 톡톡으로 바로 가고, 메인·404에서는 지점을 골라 그 지점 톡톡으로 간다.
 
 ### 사용자 스토리
 
@@ -183,15 +184,15 @@ cakel.github.io/
 ├── index.html                  # 메인 (layout: home, title 없음 — §5)
 ├── 404.html                    # 404 (고유 title·description, sitemap 제외, noindex)
 ├── _data/
-│   ├── site.yml                # ★ 톡톡 URL·아이콘, 연락처, 사업자 정보, 분석 ID
+│   ├── site.yml                # ★ 톡톡 공통 예비 URL·require_talktalk·아이콘, 연락처, 사업자 정보, 분석 ID
 │   └── home.yml                # ★ 메인 문구 (히어로, 장점, FAQ, 하단 CTA)
-├── _branches/                  # ★ 지점 컬렉션 — 파일 1개 = 지점 페이지 1개 (하위 폴더 금지)
+├── _branches/                  # ★ 지점 컬렉션 — 파일 1개 = 지점 페이지 1개 (하위 폴더 금지), 지점별 톡톡 URL 포함
 │   ├── gunpo.md
 │   ├── pyeongtaek.md
 │   └── hwaseong-byeongjeom.md
 ├── _layouts/  default.html · home.html · branch.html
 ├── _includes/ head.html · header.html · footer.html · analytics.html · icon.html
-│              talktalk-url.html · talktalk-icon.html · talktalk-button.html · talktalk-float.html
+│              talktalk-url.html · talktalk-link.html · talktalk-picker.html · talktalk-icon.html · talktalk-button.html · talktalk-float.html
 │              branch-card.html · price-table.html · gallery.html · faq.html
 ├── assets/
 │   ├── css/main.css
@@ -275,10 +276,11 @@ exclude: [docs/, scripts/, README.md, Gemfile, Gemfile.lock, package.json, packa
 
 ### `_data/site.yml`
 ```yaml
-talktalk_url: ""          # 네이버가 준 상담 링크 그대로. 예: https://talk.naver.com/ct/xxxxxx (?frm=… 같은 쿼리 허용)
-                          # strip 후 비어 있으면 모든 상담 버튼 숨김
-require_talktalk: false   # T12(첫 배포)에서 true로. true + production 빌드에서 talktalk_url이 비면 빌드 실패
-                          # (첫 배포 이후 상담 버튼이 조용히 사라지는 것 방지). 공식 아이콘 누락은 항상 경고만
+talktalk_url: ""          # 선택. 공통 예비 주소 — 자기 talktalk_url이 없는 지점이 대신 쓴다(2026-12-08 사용자 결정). 지금은 빈 값
+                          # 형식: 네이버가 준 상담 링크 그대로 https://talk.naver.com/ct/xxxxxx (?frm=… 같은 쿼리 허용)
+require_talktalk: true    # true + production 빌드에서 유효 URL(지점 talktalk_url, 없으면 위 공통 주소)이 없는 지점이 있으면 빌드 실패
+                          # (상담 버튼이 조용히 사라지는 것 방지). 2026-12-08에 true로 바꿈(지점별 URL 입력과 함께, 첫 배포 조건)
+                          # false면 유효 URL이 없는 지점만 상담 버튼이 빠진다. 공식 아이콘 누락은 항상 경고만
 talktalk_icon: /assets/images/common/talktalk.png   # 네이버 공식 아이콘. 파일이 없으면 임시 버튼(경고만 출력)
 talktalk_icon_size: [56, 56]                        # 공식 아이콘의 표시 크기 [가로, 세로] (원본 비율, R3 가이드 우선)
 phone: ""                 # 선택. 있으면 푸터·하단 CTA에 tel: 링크로 표시 (예: 031-123-4567)
@@ -325,6 +327,7 @@ hero_image: /assets/images/branches/gunpo/hero.svg    # 필수. 지점 페이지
 # image: /assets/images/branches/gunpo/og.png         # 선택. 공유 미리보기(1200×630 권장). 쓰지 않을 때는 키를 아예 지움(빈 값 금지)
 address: "(임시) 경기도 군포시 ..."   # 필수
 map_url: "https://map.naver.com/p/search/..."   # 선택. https://map.naver.com/ 또는 https://naver.me/ 로 시작. 없으면 지도 버튼 숨김
+talktalk_url: "https://talk.naver.com/ct/wcst7v"   # 선택(require_talktalk: true면 이 값 또는 site.yml 공통 주소 필수). 이 지점의 네이버 톡톡 상담 링크 그대로
 hours: "24시간 (상주 매니저 평일 09:00–18:00)"    # 선택
 transport:                        # 선택. 문자열 목록. 비면 섹션 숨김
   - "1·4호선 금정역 3번 출구 도보 5분"
@@ -343,6 +346,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 ```
 
 - `layout`은 `defaults`로 자동 지정되므로 파일에 쓰지 않는다.
+- **지점의 유효 톡톡 URL**(2026-12-08 사용자 결정) = 이 지점 `talktalk_url`(`strip`) → 비면 `_data/site.yml`의 `talktalk_url`(`strip`) → 비면 없음. 판정은 `_includes/talktalk-url.html` 한 곳에서만 한다(§6 "상담 버튼 공통 규칙"). 현재 세 지점 모두 자기 주소가 있다: 군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`.
 - 임시 이미지는 `.svg`다. 실제 사진(`.jpg`/`.webp`)으로 바꿀 때는 **front matter 경로의 확장자도 함께** 바꾼다(수정 가이드에 명시). 경로는 **대소문자까지 정확히** 일치해야 한다(Linux CI 기준).
 
 ### 이미지 비율 정책
@@ -363,18 +367,18 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 `:post_read` 훅 (데이터 검사):
 0. **사이트 설정(`_config.yml`):** `title`·`tagline`·`description`은 비어 있지 않은 문자열, `baseurl == ""`. `url`은 **`Jekyll.env == "production"`일 때만** 검사한다: `https://`로 시작, 호스트가 있고, 경로가 비어 있음(끝의 `/`나 하위 경로 금지 — `baseurl` 빈 값 계약). (`jekyll serve`는 개발 모드에서 `url`을 `http://localhost:4000`으로 덮어쓰므로.) `unlinked_html`은 위 문법의 문자열 목록이고(파일 항목의 접두어는 1글자 이상 — `*.html`은 모든 루트 HTML을 도달성 검사에서 빼므로 금지), 이 항목에 맞는 소스 파일은 `permalink`를 쓸 수 없으며(defaults는 소스 경로, 링크 검사는 출력 경로로 비교하므로 둘이 같아야 함), 각 항목마다 같은 `path`(폴더 항목은 끝 `/` 포함)를 가진 `sitemap: false` defaults가 있어야 한다(설정 문자열끼리 대조).
 1. **지점 폴더 구성:** `_branches/`의 항목(`Dir.children`) 중 `.`으로 시작하거나 `~`로 끝나는 것(숨김·편집기 임시 파일)과 OS 잡파일(`desktop.ini`, `Thumbs.db` — `.gitignore`와 같은 목록)은 무시한다. 나머지는 모두 `^[a-z0-9]+(-[a-z0-9]+)*\.md$` 형식의 파일이고 예약어가 아니다. 하위 폴더 금지. front matter가 없어 문서로 인식되지 않은 파일(컬렉션의 `files`)이 0개. 유효한 파일 수 == 출력되는 지점 문서 수(`published: false` 등으로 조용히 빠지는 문서 방지), 1개 이상. `_branches/` 폴더 자체가 없으면(git은 빈 폴더를 추적하지 않음) "지점 문서 0개" 위반. 첫 3바이트가 UTF-8 BOM(`EF BB BF`)인 파일은 "BOM 없는 UTF-8로 저장하세요" 전용 메시지로 실패(Jekyll 4.4는 BOM을 벗기기 전에 front matter 여부를 판정하므로 이런 파일은 front matter 없는 정적 파일로 분류됨 — `Utils.has_yaml_header?`).
-2. **지점 필수 필드 — 원본 front matter 기준:** Jekyll은 `title`이 없으면 파일명으로 자동으로 채우므로(`Document#populate_title`), 필수 키는 **각 파일의 원본 front matter를 다시 읽어** 확인한다. 읽기는 Jekyll과 같은 방식(`site.file_read_opts`, `Jekyll::Document::YAML_FRONT_MATTER_REGEXP`로 추출, `SafeYAML.load`)을 재사용한다(CRLF 파일에서 Jekyll과 판정이 어긋나지 않게). `title`, `short`, `description`, `region`, `address`는 비어 있지 않은 문자열. `thumbnail`, `hero_image`는 이미지 경로. **키 허용 목록:** 원본 front matter의 키는 위 스키마의 키(`title short description order region thumbnail hero_image image address map_url hours transport plans facilities gallery`)만 허용한다. 그 밖의 키는 "알 수 없는 키 — 오타인지 확인하세요(예: hour → hours)"로 실패. Jekyll 동작을 바꾸는 키(`permalink`, `layout`, `published`, `sitemap`, `noindex`, `canonical_url`, `date`, `lang` 등)도 이 규칙으로 막힌다. 목록 항목의 하위 키(`plans[]`, `facilities[]`, `gallery[]`)도 스키마의 키만 허용. 출력 URL이 `/<슬러그>/`인지도 확인.
+2. **지점 필수 필드 — 원본 front matter 기준:** Jekyll은 `title`이 없으면 파일명으로 자동으로 채우므로(`Document#populate_title`), 필수 키는 **각 파일의 원본 front matter를 다시 읽어** 확인한다. 읽기는 Jekyll과 같은 방식(`site.file_read_opts`, `Jekyll::Document::YAML_FRONT_MATTER_REGEXP`로 추출, `SafeYAML.load`)을 재사용한다(CRLF 파일에서 Jekyll과 판정이 어긋나지 않게). `title`, `short`, `description`, `region`, `address`는 비어 있지 않은 문자열. `thumbnail`, `hero_image`는 이미지 경로. **키 허용 목록:** 원본 front matter의 키는 위 스키마의 키(`title short description order region thumbnail hero_image image address map_url talktalk_url hours transport plans facilities gallery`)만 허용한다(`talktalk_url`은 2026-12-08 사용자 결정으로 추가, 형식은 규칙 8). 그 밖의 키는 "알 수 없는 키 — 오타인지 확인하세요(예: hour → hours)"로 실패. Jekyll 동작을 바꾸는 키(`permalink`, `layout`, `published`, `sitemap`, `noindex`, `canonical_url`, `date`, `lang` 등)도 이 규칙으로 막힌다. 목록 항목의 하위 키(`plans[]`, `facilities[]`, `gallery[]`)도 스키마의 키만 허용. 출력 URL이 `/<슬러그>/`인지도 확인.
 3. **`order`:** 정수(원본 기준), 지점끼리 중복 없음.
 4. **목록 필드:** `plans`(목록, 1개 이상, 각 항목은 맵이고 `name`·`price` 문자열), `gallery`(목록, 1개 이상, 각 `src`·`alt`), `facilities`(목록, 각 `label`), `transport`(문자열 목록). 선택 문자열 `hours`는 있으면 문자열.
 5. **이미지 경로:** 지점 `thumbnail`·`hero_image`·`image`·`gallery[].src`, `home.yml` `hero.image`, `defaults`의 `image`는 `/assets/images/`로 시작하고, 확장자가 `.jpg .jpeg .png .webp .svg` 중 하나(공유 미리보기용인 지점 `image`와 defaults `image`는 `.jpg .jpeg .png`만 — 메신저·SNS가 SVG·일부 WebP를 표시하지 않음)이며, **`site.static_files`의 `relative_path`(`\`를 `/`로 바꾼 값)와 대소문자까지 정확히 일치**하는 파일이 있다. (Ruby의 `StaticFile#path`는 OS 절대 경로이므로 쓰지 않는다.) `image` 키가 있으면 빈 값 금지.
 6. **외부 링크:** `map_url`은 비어 있거나, `URI.parse` 결과가 `scheme == "https"`, 호스트가 `map.naver.com`·`m.map.naver.com`·`place.naver.com`·`m.place.naver.com`·`naver.me` 중 하나, 경로가 `/`보다 길고, `userinfo`가 없고, 문자열에 공백·따옴표·`<`·`>`가 없다. 한글 등 비ASCII 문자는 허용하지 않으며, 오류 메시지에 "브라우저 주소창에서 복사한 `%`로 인코딩된 주소를 그대로 붙여 넣으세요"를 안내한다.
 7. **`home.yml`:** 최상위 키는 `hero features faq bottom_cta`만, `hero`는 `title image cta_label`, `bottom_cta`는 `title cta_label`, 항목 하위 키도 스키마 키만(그 밖은 "알 수 없는 키" 실패). 최상위·`hero`·`bottom_cta`는 맵, `features`는 목록(1~6개), `faq`는 없거나 목록. 각 필수 항목은 비어 있지 않은 문자열.
 8. **`site.yml`:** 최상위는 맵이고 키는 스키마 키(`talktalk_url require_talktalk talktalk_icon talktalk_icon_size phone analytics business`)만, `analytics`·`business`의 하위 키도 스키마 키만. `require_talktalk`은 없거나 true/false. `analytics`·`business`는 없거나 맵, 그 안의 값은 없거나 문자열. `talktalk_icon_size`만 목록.
-   - `talktalk_url`: 비어 있으면 통과(버튼 숨김). 비어 있지 않으면 `strip`한 값을 Ruby `URI.parse`로 `scheme == "https"`, `host == "talk.naver.com"`, 경로가 `/`보다 김, 문자열 전체에 공백·따옴표·`<`·`>`가 없음. 쿼리·프래그먼트는 허용.
+   - `talktalk_url`(`site.yml`의 공통 예비 주소와 **지점 front matter의 `talktalk_url`** — 2026-12-08 사용자 결정, 둘 다 이 규칙으로 같은 함수가 검사하고 위반은 `[규칙 8] <파일>:`로 보고): 비어 있으면 통과("없음"). 비어 있지 않으면 문자열이어야 하고, `strip`한 값을 Ruby `URI.parse`로 `scheme == "https"`, `host == "talk.naver.com"`, 경로가 `/`보다 김, 문자열 전체에 공백·따옴표·`<`·`>`가 없음. 쿼리·프래그먼트는 허용.
    - `analytics.ga4_id`: 비어 있거나 `\AG-[A-Z0-9]+\z`. `analytics.naver_wcs_id`: 비어 있거나 `\A[A-Za-z0-9_]+\z`.
    - `phone`: 비어 있거나 `\A(?=.*\d)[0-9\-+ ]+\z`(숫자 1개 이상).
    - `talktalk_icon`(선택): 비어 있으면 "아이콘 없음"(임시 버튼, 경고만)으로 보고 경로 검사를 건너뛴다. 값이 있으면 `strip`하고 앞에 `/`가 없으면 붙인 경로가 규칙 5의 접두어(`/assets/images/`)·확장자 조건에 맞아야 하고 `|`를 포함하면 안 된다(어기면 **실패** — 템플릿과 판정이 갈리지 않게). 그 경로의 파일이 없으면 **경고만**(임시 버튼으로 표시됨을 한국어로 알림). `talktalk_icon_size`는 값이 있으면 아이콘 유무와 관계없이 양의 정수 2개이고, 아이콘 파일이 있으면 필수(키 없음·`nil` 모두 실패). "값이 있음"은 위의 `to_s.strip` 기준이므로 `[]`·`{}`도 값이 있는 것으로 보고 형식 위반으로 실패(T3 검토에서 명시). 크기 값이 없으면 템플릿은 아이콘 대신 임시 버튼을 쓴다(아이콘이 있을 때는 이 규칙이 빌드를 실패시키므로 실제 배포에서는 도달하지 않음).
-   - **`require_talktalk: true` + production:** `talktalk_url`이 비면 경고가 아니라 **실패**. 공식 아이콘 누락은 이 플래그와 무관하게 경고만(R2: 아이콘은 나중에 넣어도 됨).
+   - **`require_talktalk: true` + production:** 유효 URL이 없는 지점(지점 `talktalk_url`과 공통 `talktalk_url`이 모두 비어 있음)마다 경고가 아니라 **실패**하고, 메시지에 그 지점 파일과 이름을 적는다(2026-12-08 사용자 결정 — 전에는 공통 `talktalk_url`만 봤음). 예: `[규칙 8] _branches/pyeongtaek.md: 평택점의 톡톡 상담 주소(talktalk_url)가 없습니다 — _data/site.yml이 require_talktalk: true라서 …`. 값이 있지만 형식이 틀린 주소는 위 형식 검사가 실패시키므로 이 검사는 "비어 있음"만 본다. 지점 정보가 필요하므로 지점 검사 뒤에 판정한다. `false`면 유효 URL이 없는 지점은 상담 버튼만 빠진다. 공식 아이콘 누락은 이 플래그와 무관하게 경고만(R2: 아이콘은 나중에 넣어도 됨).
 9. **Markdown 본문 규칙(원문):** 지점 본문(front matter 뒤)을 사이트와 같은 kramdown 설정(`site.config["kramdown"]`, GFM 입력)으로 **파싱한 AST**를 순회해, `:html_element`·`:xml_comment`·`:xml_pi`(원시 HTML), `:raw`(`{::nomarkdown}`), `:comment`(`{::comment}` — kramdown이 내용을 이스케이프 없이 `<!-- … -->`로 출력해 `-->`로 닫고 HTML을 넣을 수 있음, T3 검토에서 추가), IAL·ALD(`el.options[:ial]`이 있는 노드, ALD 정의 노드 — kramdown은 `:eob` 타입에 값 `:ald`로 넣으므로 구현 시 타입·값을 실측해 판정. **T3 실측(kramdown 2.6.1 + GFM): ALD 정의와 붙을 블록이 없는 블록 IAL은 파싱이 끝나면 AST에서 사라지고(`:eob` 노드가 남지 않음) ALD는 파서의 `@alds`에만 남는다 → 파서 인스턴스를 직접 만들어 `@alds`가 비어 있지 않으면 실패** — kramdown 속성 문법 `{:`), 숫자 엔티티(`:entity` 중 `el.options[:original]`이 `&#`로 시작)가 있으면 실패하고, 원문에 `{::options`가 있어도 실패(AST에 남지 않으므로 원문 검사. 코드 안에 쓴 경우도 실패하는 알려진 예외 — 일반 본문에 나올 일이 없음). **`attr` 자체로는 판정하지 않는다** — kramdown은 링크(`href`)·이미지(`src`·`alt`)·제목(`id`)·언어 지정 코드 블록(`class`)에 스스로 attr을 채우기 때문. 자동 링크(`<https://…>`, `<http://…>`, `<a@b.com>`)와 코드 블록·코드 스팬 안의 글자는 AST에서 각각 링크·코드로 나오므로 자연히 허용된다(정규식 판정과 실제 해석이 어긋나지 않게). GFM 작업 목록(`- [ ] …`)은 체크박스 HTML 요소가 되어 실패한다(수정 가이드에 명시). **GFM 취소선(`~~x~~`)은 허용**(T3 결정 — 예: 할인 전 가격): kramdown은 이것을 `:html_element` `del`로 만들지만 옵션이 `:category`·`:line`뿐이고, 원시 HTML `<del>`은 `:content_model`·`:is_closed`가 붙으므로(T3 실측, kramdown 2.6.1 + GFM) 값 `del`·`:category` `:span`·`:content_model`/`:is_closed` 없음인 노드만 통과시키고 그 안쪽은 계속 검사한다(안쪽의 원시 HTML·IAL은 여전히 실패, `~~x~~{: …}`도 `options[:ial]`로 실패). 원시 `<del>`은 실패. 메시지에 규칙 번호와 "순수 Markdown만 쓰세요"를 넣는다. **본문 표의 칸 수**(가장 긴 줄의 칸 수 기준, 코드 블록 안의 표 모양 글자는 제외)는 10칸 이하를 권장한다. **11칸이면 경고**(빌드는 성공, 10칸 이하로 나누라고 안내), **12칸 이상이면 실패**한다(메시지에 `[규칙 9]`·칸 수·"표를 10칸 이하로 나누세요"). 12칸부터는 320px에서 한글 표도 가로 스크롤이 생기기 때문(T9 실측, §8 "긴 콘텐츠" 참고). 경고였던 12칸 이상을 실패로 바꾼 것은 **사용자 결정(2026-12-08)**. 본문은 **순수 Markdown**만 쓴다(수정 가이드에 명시). 지점 본문은 defaults의 `render_with_liquid: false`로 Liquid가 실행되지 않는다.
    - 목적은 **실수 방지**다. 본문을 고칠 수 있는 사람은 레이아웃도 고칠 수 있으므로 보안 경계로 보지 않는다. 진짜 경계는 저장소 쓰기 권한이다.
 10. **정적 파일:** 필수 파일 `assets/images/common/og.png`, `assets/images/common/favicon.svg`, R4 결과에 따른 폰트 파일이 있다. `assets/images/` 아래 이미지 파일은 **500KB 이하**(초과 시 실패, 300KB 초과는 경고). front matter 없는 `.html` 정적 파일은 `unlinked_html` 패턴에 맞을 때만 허용(그 외는 메타·noindex 없이 배포되므로 실패).
@@ -393,16 +397,16 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 
 ### 메인 (`/`)
 1. **헤더** — 로고(브랜드명), 지점 메뉴(컬렉션에서 자동 생성, `order` 순). 모바일은 햄버거 메뉴(아래 접근성 규칙).
-2. **히어로** — 파란 그라데이션 + 이미지(어두운 오버레이), 제목, 자동 부제, 상담 버튼(`hero.cta_label`).
+2. **히어로** — 파란 그라데이션 + 이미지(어두운 오버레이), 제목, 자동 부제, 상담 버튼(`hero.cta_label`, 지점 선택 — 아래 "상담 버튼 공통 규칙").
 3. **공통 장점** — 아이콘 카드.
 4. **지점 카드** — 모든 지점. 썸네일, 지점명, 지역, 요약. 카드 전체가 링크이고 링크 문구는 "{지점명} 안내 보기"(Lighthouse link-text 감사 대응).
 5. **FAQ** — `<details>` 아코디언. 항목이 없으면 섹션 숨김.
-6. **하단 CTA** — 상담 버튼(`bottom_cta.cta_label`) + `phone`이 있으면 전화 링크. `talktalk-url.html`의 `capture` 결과(preview 포함)와 `phone`이 모두 비면 **섹션 전체를 숨김**.
+6. **하단 CTA** — 상담 버튼(`bottom_cta.cta_label`, 지점 선택) + `phone`이 있으면 전화 링크. 상담 버튼의 `capture` 결과(유효 URL이 있는 지점이 0개면 빈 값, preview 포함)와 `phone`이 모두 비면 **섹션 전체를 숨김**.
 7. **푸터** — 사업자 정보·전화(빈 항목 생략), 지점 링크(자동), 저작권.
 
 ### 지점 페이지 (`/<slug>/`)
 1. 헤더 (현재 지점 `aria-current="page"`)
-2. **지점 히어로** — 대표 사진(오버레이), 지점명, 요약, "이 지점 상담하기" 버튼
+2. **지점 히어로** — 대표 사진(오버레이), 지점명, 요약, "이 지점 상담하기" 버튼(이 지점의 유효 톡톡 URL로 바로, 없으면 버튼 없음)
 3. **기본 정보** — 주소, 운영시간(있을 때), 교통편(있을 때), "네이버 지도에서 보기" 버튼(`map_url` 있을 때)
 4. **갤러리** — 모바일: 가로 스크롤(scroll-snap), PC: 그리드. `loading="lazy"`.
 5. **요금표** — 플랜 카드
@@ -414,7 +418,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 ### 404 (`/404.html`)
 - `title: 페이지를 찾을 수 없습니다`, 고유 `description`, `sitemap: false`, `noindex: true`.
 - `_includes/head.html`이 `page.noindex`가 참이면 `<meta name="robots" content="noindex">`를 출력한다(jekyll-seo-tag는 이를 만들지 않음).
-- 홈·지점 링크와 플로팅 버튼 포함(`default` 레이아웃).
+- 홈·지점 링크와 플로팅 버튼 포함(`default` 레이아웃). 플로팅 버튼은 메인과 같은 지점 선택.
 
 ### 모바일 메뉴 접근성
 - 토글은 `<button type="button" aria-expanded="false" aria-controls="site-nav">`, 접근 가능한 이름 "메뉴 열기/닫기".
@@ -423,32 +427,47 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 
 ### 고정 UI 문구와 콘텐츠의 구분
 - **콘텐츠**(소유자가 바꾸는 문구): `_data/*.yml`과 지점 front matter에 둔다.
-- **고정 UI 문구**(내비게이션·버튼 동사): "이 지점 상담하기", "{지점명} 안내 보기", "네이버 지도에서 보기", "다른 지점 보기", "톡톡 상담", "메뉴 열기/닫기", 404 안내 문구, 메인 섹션 제목("모든 지점 공통 혜택", "지점 안내", "자주 묻는 질문" — T4 결정: `home.yml` 스키마에 섹션 제목 키가 없음), 지점 페이지 섹션 제목·표지("기본 정보", "주소", "운영시간", "교통편", "공간 사진", "요금 안내", "시설·서비스", "지점 소개" — T5 결정: 지점 스키마에 섹션 제목 키가 없음), 전화 링크·푸터 항목 앞 표지("전화", "상호" 등). 템플릿에 두며 수정 가이드에 위치를 적는다.
+- **고정 UI 문구**(내비게이션·버튼 동사): "이 지점 상담하기", "{지점명} 안내 보기", "네이버 지도에서 보기", "다른 지점 보기", "톡톡 상담", 지점 선택 상자의 "상담할 지점을 고르세요"·"{지점명} 톡톡 상담"·화면 밖 "(지점 선택)", "메뉴 열기/닫기", 404 안내 문구, 메인 섹션 제목("모든 지점 공통 혜택", "지점 안내", "자주 묻는 질문" — T4 결정: `home.yml` 스키마에 섹션 제목 키가 없음), 지점 페이지 섹션 제목·표지("기본 정보", "주소", "운영시간", "교통편", "공간 사진", "요금 안내", "시설·서비스", "지점 소개" — T5 결정: 지점 스키마에 섹션 제목 키가 없음), 전화 링크·푸터 항목 앞 표지("전화", "상호" 등). 템플릿에 두며 수정 가이드에 위치를 적는다.
 
 ### 외부 링크 공통 규칙
 - 템플릿이 만드는 외부 링크(톡톡, 네이버 지도)는 `target="_blank" rel="noopener"`, 접근 가능한 이름에 "(새 창)"을 포함한다. 지점 본문 Markdown의 링크는 이 규칙의 대상이 아니며 같은 탭에서 열린다.
 - 전화 링크: 표시는 `phone | strip | escape`, `href`는 `tel:{{ phone | strip | remove: " " | escape }}`.
 
 ### 상담 버튼 공통 규칙 (톡톡)
-- `_includes/talktalk-url.html`: 계산한 URL **문자열만 출력**한다. 호출하는 쪽은 `capture`로 받는다(include 안의 `assign`이 호출자에게 보이는지에 의존하지 않음).
-  - `talktalk_url`을 `default: "" | strip` 처리. 비어 있으면 빈 문자열 → **모든 상담 버튼을 렌더링하지 않음**.
-  - `talktalk_preview: true`이고 URL이 비고 production이 아니면 `#talktalk-preview`. 호출 쪽은 이 값이면 preview로 보고 `target`·"새 창" 문구를 뺀다.
-- `_includes/talktalk-button.html`: 히어로·하단 CTA·지점 히어로 버튼. 매개변수 `label`, `location`, `class`.
-- `_includes/talktalk-float.html`: 플로팅 버튼. `default` 레이아웃에 들어가므로 **404 포함 모든 페이지**에 나온다.
-- 모든 상담 버튼에 `data-track="talktalk_click" data-location="<float|hero|cta|branch-hero>"`.
+**2026-12-08 사용자 결정:** 지점마다 네이버 톡톡 계정이 따로 있다. 사용자는 "지점 선택" 방식을 골랐다.
+
+- `_includes/talktalk-url.html`(매개변수 `branch` = 지점 문서): 그 지점의 **유효 URL 문자열만 출력**한다 — URL 판정의 **단일 출처**. 호출하는 쪽은 `capture`로 받는다(include 안의 `assign`이 호출자에게 보이는지에 의존하지 않음).
+  - 지점 `talktalk_url` → 비면 `site.yml`의 `talktalk_url` → 비면 빈 문자열(둘 다 `default: "" | strip`). 빈 문자열이면 그 지점의 상담 버튼을 렌더링하지 않는다.
+  - 둘 다 비고 `talktalk_preview: true`이고 production이 아니면 `#talktalk-preview`(로컬 미리보기에서 버튼 모양 확인용). 이 값이면 링크에서 `target`·"새 창" 문구를 뺀다.
+- `_includes/talktalk-link.html`: 상담 링크 `<a>`의 속성만 출력한다(`href`, `target="_blank" rel="noopener"`, `data-track="talktalk_click"`, `data-location`, `data-branch="<슬러그>"`, `aria-label="<보이는 글자> (네이버 톡톡, 새 창)"`). 모든 상담 링크가 이 include를 쓴다. 값은 모두 여기서 `escape`.
+- **지점 페이지**(`page.collection == "branches"`): 플로팅 버튼(`talktalk-float.html`)과 지점 히어로 버튼(`talktalk-button.html branch=page`)이 **그 지점의 유효 URL로 바로** 간다. 유효 URL이 없으면 두 버튼 모두 없다.
+- **그 밖의 페이지**(메인·404·그 밖의 페이지): 플로팅 버튼·메인 히어로·하단 CTA 버튼은 `_includes/talktalk-picker.html`을 쓴다. 유효 URL이 있는 지점(`order` 순)이
+  - **0개** → 아무것도 출력하지 않음(`data-track` 0개, 전화도 없으면 하단 CTA 섹션 없음)
+  - **1개** → 그 지점 톡톡으로 바로 가는 링크(`data-branch` 포함)
+  - **2개 이상** → **지점 선택 상자**: `<details class="tt-picker" data-tt-picker>` + `<summary>`(여는 버튼) + 목록. 각 항목은 그 지점 톡톡으로 바로 가는 링크(보이는 글자 "{지점명} 톡톡 상담", `aria-label`에 "(네이버 톡톡, 새 창)", `data-location`은 상자를 연 버튼의 위치, `data-branch`). 목록 제목 "상담할 지점을 고르세요"(`aria-labelledby`).
+  - `data-track`은 **항목 링크에만** 둔다. 여는 버튼(`<summary>`)·`<details>`에는 없으므로 여는 클릭은 `talktalk_click`으로 집계되지 않는다.
+- 지점 선택 상자 동작:
+  - **JS 없이도** 네이티브 `<details>`로 열고 닫힌다(클릭·Enter·Space). 키보드 Tab으로 모든 항목에 간다.
+  - `main.js`가 더하는 것: `<summary>`에 `aria-expanded` 동기화(클릭 순간과 `toggle` 이벤트 때), 하나를 열면 다른 상자는 닫음, `Escape`로 닫음(포커스가 그 상자 안에 있었거나 아무 곳에도 없었으면 여는 버튼으로 포커스 복귀, 다른 곳에 있었으면 그대로 둠 — 모바일 메뉴의 `Escape` 처리와 겹치지 않게 상자 처리가 먼저 돌고, 상자 안 포커스를 처리했으면 메뉴 처리는 건너뜀), 상자 바깥 클릭·항목 선택 시 닫음, 상자를 열면 모바일 메뉴를 닫음(둘이 함께 열려 있지 않게), 열린 플로팅 목록의 실제 높이를 `<body>`의 `--tt-panel-h`로 넣음(아래 가림 방지).
+  - 여는 버튼의 접근 가능한 이름: 메인 히어로·하단은 보이는 글자 + 화면 밖 "(지점 선택)", 플로팅은 화면 밖 "톡톡 상담 (지점 선택)"(보이는 라벨은 `aria-hidden`). Chrome 접근성 트리에서 `DisclosureTriangle` 역할, 펼침 상태가 열고 닫힘에 따라 바뀐다(실측, §8 기록).
+  - 플로팅: 목록이 버튼 **위로** 펼쳐지고 오른쪽을 버튼에 맞춘다(`max-width: calc(100vw - 32px)`, 높이가 화면보다 크면 목록 안에서 스크롤). 히어로·하단: 목록이 버튼 **아래 문서 흐름 안에** 펼쳐진다(겹침·잘림 없음, 폭 `min(20rem, 100%)`).
+  - 항목은 톡톡 초록 바탕 + 짙은 글자(`#0b1f13`), 패널은 흰 바탕. 포커스 링은 `:focus-visible`.
+- `_includes/talktalk-button.html`: 히어로·하단 CTA·지점 히어로 버튼. 매개변수 `label`, `location`, `class`, `branch`(지점 페이지만). `branch`가 있으면 바로 가는 링크, 없으면 `talktalk-picker.html`.
+- `_includes/talktalk-float.html`: 플로팅 버튼. `default` 레이아웃에 들어가므로 **404 포함 모든 페이지**에 나온다. 버튼 안쪽(아이콘·임시 버튼·라벨)은 이 파일에서 한 번만 만들어 링크와 지점 선택 상자가 같이 쓴다.
+- 모든 상담 링크에 `data-track="talktalk_click" data-location="<float|hero|cta|branch-hero>" data-branch="<지점 슬러그>"`.
 
 ### 톡톡 플로팅 버튼 (모든 페이지)
 - 위치: 우측 하단 고정. `right: 16px; bottom: calc(16px + env(safe-area-inset-bottom))`. viewport 메타에 `viewport-fit=cover`.
 - **공식 아이콘이 있을 때** (`talktalk_icon`을 `strip`하고 앞에 `/`가 없으면 붙인 경로가 `site.static_files`에 있음): 아이콘을 **변형 없이**(마스크·배경·테두리 없음, `object-fit: contain`) `talktalk_icon_size`의 `width`·`height` 속성으로 표시한다. 단 전역 `img { height: auto }`를 되돌리기 위해 CSS가 세로를 `--tt-size`로 고정하므로 실제 세로는 CSS가 정한다. `--tt-size`와 `height` 속성은 둘 다 `talktalk-icon.html`의 세로 값에서 나오므로 늘 같다. 한쪽 출처만 바꾸지 않는다. PC(≥1024px)에서는 옆에 "톡톡 상담" 라벨(흰 배경·짙은 글자).
 - **공식 아이콘이 없을 때**: 56×56px 원형 임시 버튼(배경 `#03c75a`, 글자 `#0b1f13` "톡톡").
 - **R3(네이버 아이콘 사용 가이드)가 이 절의 크기·라벨 결합 규칙보다 우선한다.** 가이드가 라벨 결합이나 크기를 제한하면 가이드를 따르고 스펙을 고친다.
-- 접근성: `aria-label="톡톡 상담 (네이버 톡톡, 새 창)"`(preview일 때는 "(새 창)" 제외), `:focus-visible` 포커스 링.
+- 접근성: 링크일 때(지점 페이지, 또는 유효 URL이 있는 지점이 1개) `aria-label="톡톡 상담 (네이버 톡톡, 새 창)"`(preview일 때는 "(네이버 톡톡, 새 창)" 제외), 지점 선택 상자일 때 여는 버튼의 이름 "톡톡 상담 (지점 선택)". 둘 다 `:focus-visible` 포커스 링. 아이콘·임시 버튼의 모양과 크기(R3 포함)는 링크·상자 모두 같다.
 - 아이콘 판정은 `_includes/talktalk-icon.html` 한 곳에서만 한다: `"경로|가로|세로"` 문자열을 출력(아이콘 없으면 `"|56|56"`)하고, 플로팅 버튼과 `default.html`이 `capture`로 받아 쓴다.
-- 가림 방지: `default.html`이 `talktalk-icon.html`의 세로 값으로 `--tt-size`를 출력하고, 푸터에 `padding-bottom: calc(var(--tt-size) + 40px + env(safe-area-inset-bottom))`.
+- 가림 방지: `default.html`이 `talktalk-icon.html`의 세로 값으로 `--tt-size`를 출력하고, 푸터에 `padding-bottom: calc(var(--tt-size) + 40px + env(safe-area-inset-bottom))`. **플로팅 지점 선택 상자를 연 동안에도** 페이지 끝에서 푸터 마지막 줄을 가리지 않는다(요구사항 그대로 — 열린 상태 예외 없음, 2026-12-08): `body:has(details.talktalk-float[open]) .site-footer`의 `padding-bottom`을 `calc(var(--tt-size) + 40px + 12px + var(--tt-panel-h, calc(100vh - var(--tt-size) - 64px)) + env(safe-area-inset-bottom))`로 늘린다. 12px는 목록과 버튼 사이 간격, `--tt-panel-h`는 `main.js`가 상자를 열 때·창 크기가 바뀔 때 잰 목록 높이다. JS가 없으면 목록의 최대 높이(`max-height`와 같은 식)를 써서 지점 수·이름 길이와 관계없이 가리지 않는다(여백만 더 큼). 목록은 위에 떠 있으므로 연 순간 그 자리의 글자는 덮일 수 있지만, 그 상태로 페이지 끝까지 내리면 마지막 줄은 목록 위에 보인다. 바깥을 누르거나 `Escape`로 닫힌다.
 
 ### 분석 (구조만, 기본 꺼짐)
 - `jekyll.environment == "production"`이고 ID(`strip` 후)가 있을 때만 출력한다. 값은 검증 규칙 8로 형식이 보장되고, 스크립트 안에서는 `| jsonify`로 출력한다.
-- GA4: 표준 스니펫. 상담 버튼 클릭 시 `main.js`가 `gtag('event','talktalk_click',{location})` 호출. `typeof gtag === 'function'` 검사는 ID 미설정 페이지에서의 오류 방지용이다.
+- GA4: 표준 스니펫. 상담 링크 클릭 시 `main.js`가 `gtag('event','talktalk_click',{location, branch})` 호출(`branch`는 `data-branch`, 2026-12-08 추가). 지점 선택 상자를 여는 클릭은 집계하지 않는다(여는 버튼에 `data-track` 없음). `typeof gtag === 'function'` 검사는 ID 미설정 페이지에서의 오류 방지용이다.
 - 네이버 애널리틱스: `body` 끝에 `<script src="https://wcs.naver.net/wcslog.js"></script>`(동기, `async`·`defer` 없음 — 바로 뒤 인라인 스크립트가 `wcs`를 쓰므로)와 `if(!wcs_add) var wcs_add={}; wcs_add["wa"]=ID; if(window.wcs) wcs_do();`. `body` 끝이라 첫 렌더링을 막지 않는다. 페이지뷰만.
 - 실제 수신 확인(GA4 DebugView, 네이버 애널리틱스 실시간)은 **분석을 켜는 시점의 운영 절차**로 수정 가이드에 둔다. 이번 범위의 테스트는 스니펫 출력·이벤트 호출까지만 확인한다.
 - 분석을 켜기 전에 개인정보처리방침 고지 여부를 소유자가 결정한다(범위 밖, 먼저 묻기).
@@ -496,45 +515,77 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 - 템플릿 이미지에는 `alt`와 §5 이미지 비율 정책의 `width`·`height` 속성을 지정한다.
 - 지점 목록은 `site.branches | sort: "order"`(검증 플러그인이 정수·중복 없음 보장).
 
-예시 — `_includes/talktalk-url.html` (URL 문자열만 출력):
+예시 — `_includes/talktalk-url.html` (한 지점의 유효 URL 문자열만 출력, 판정의 단일 출처 — 2026-12-08):
 ```liquid
-{%- assign _u = site.data.site.talktalk_url | default: "" | strip -%}
-{%- if _u == "" and site.talktalk_preview and jekyll.environment != "production" -%}{%- assign _u = "#talktalk-preview" -%}{%- endif -%}
-{{- _u -}}
+{%- assign _ttu = include.branch.talktalk_url | default: "" | strip -%}
+{%- if _ttu == "" -%}{%- assign _ttu = site.data.site.talktalk_url | default: "" | strip -%}{%- endif -%}
+{%- if _ttu == "" and site.talktalk_preview and jekyll.environment != "production" -%}{%- assign _ttu = "#talktalk-preview" -%}{%- endif -%}
+{{- _ttu -}}
 ```
 
-예시 — `_includes/talktalk-button.html` (`{% include talktalk-button.html label=… location="hero" class="btn btn--primary" %}`):
+예시 — `_includes/talktalk-link.html` (상담 링크 속성만 출력. 파일 끝 줄바꿈 없음, 호출 쪽이 앞에 공백을 둔다):
 ```liquid
-{%- capture tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
-{%- assign tt_url = tt_url | strip -%}
-{%- if tt_url != "" -%}
-{%- assign tt_preview = false -%}{%- if tt_url == "#talktalk-preview" -%}{%- assign tt_preview = true -%}{%- endif -%}
-<a class="{{ include.class | escape }}" href="{{ tt_url | escape }}"
-   {%- unless tt_preview %} target="_blank" rel="noopener"{% endunless %}
-   data-track="talktalk_click" data-location="{{ include.location | escape }}"
-   aria-label="{{ include.label | escape }}{% unless tt_preview %} (네이버 톡톡, 새 창){% endunless %}">{{ include.label | escape }}</a>
+{%- assign _ttl_preview = false -%}{%- if include.url == "#talktalk-preview" -%}{%- assign _ttl_preview = true -%}{%- endif -%}
+href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="noopener"{% endunless %} data-track="talktalk_click" data-location="{{ include.location | escape }}" data-branch="{{ include.branch | escape }}" aria-label="{{ include.label | escape }}{% unless _ttl_preview %} (네이버 톡톡, 새 창){% endunless %}"
+```
+
+예시 — `_includes/talktalk-button.html` (`{% include talktalk-button.html label=… location="branch-hero" class="btn btn--talktalk btn--lg" branch=page %}`, 메인은 `branch` 없이):
+```liquid
+{%- if include.branch -%}
+{%- capture _ttb_url -%}{%- include talktalk-url.html branch=include.branch -%}{%- endcapture -%}
+{%- assign _ttb_url = _ttb_url | strip -%}
+{%- if _ttb_url != "" -%}
+<a class="{{ include.class | escape }}" {% include talktalk-link.html url=_ttb_url location=include.location branch=include.branch.slug label=include.label %}>{{ include.label | escape }}</a>
+{%- endif -%}
+{%- else -%}
+{%- include talktalk-picker.html label=include.label location=include.location class=include.class variant="inline" -%}
 {%- endif -%}
 ```
 
+예시 — `_includes/talktalk-picker.html` (요지. 지점마다 `talktalk-url.html`을 capture해 유효 URL이 있는 지점을 센다):
+```liquid
+{%- assign _tp_branches = site.branches | sort: "order" -%}
+{%- assign _tp_count = 0 -%}
+{%- for _tp_b in _tp_branches -%}
+{%- capture _tp_u -%}{%- include talktalk-url.html branch=_tp_b -%}{%- endcapture -%}
+{%- assign _tp_u = _tp_u | strip -%}
+{%- if _tp_u != "" -%}{%- assign _tp_count = _tp_count | plus: 1 -%}{%- assign _tp_one = _tp_b -%}{%- assign _tp_one_url = _tp_u -%}{%- endif -%}
+{%- endfor -%}
+{%- if _tp_count == 1 -%}  … 그 지점으로 바로 가는 <a> (talktalk-link.html, 플로팅이면 안쪽은 include.inner)
+{%- elsif _tp_count > 1 -%}
+<details class="tt-picker tt-picker--{{ include.variant | escape }}…" data-tt-picker>
+  <summary class="tt-picker__trigger …">…<span class="visually-hidden"> (지점 선택)</span></summary>
+  <div class="tt-picker__panel">
+    <p class="tt-picker__title" id="tt-picker-<location>-title">상담할 지점을 고르세요</p>
+    <ul class="tt-picker__list" aria-labelledby="tt-picker-<location>-title">
+      <li><a class="tt-picker__link" {% include talktalk-link.html url=_tp_u location=include.location branch=_tp_b.slug label=_tp_label %}>{{ _tp_label | escape }}</a></li>  … 유효 URL이 있는 지점마다
+    </ul>
+  </div>
+</details>
+{%- endif -%}
+```
+(`_tp_label`은 `{{ _tp_b.title }} 톡톡 상담`을 capture한 원문이고 출력할 때 한 번만 `escape`한다. `_tp_b.slug`는 Jekyll이 파일 이름에서 채우는 슬러그 — 규칙 2가 주소 `/<슬러그>/`를 보장. Liquid의 `assign`은 include 밖으로 새므로 include마다 접두어가 다른 변수 이름을 쓴다.)
+
 예시 — `_includes/talktalk-float.html`:
 ```liquid
-{%- capture tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
-{%- assign tt_url = tt_url | strip -%}
-{%- if tt_url != "" -%}
-{%- assign tt_preview = false -%}{%- if tt_url == "#talktalk-preview" -%}{%- assign tt_preview = true -%}{%- endif -%}
 {%- capture tt_icon_info -%}{%- include talktalk-icon.html -%}{%- endcapture -%}
 {%- assign tt_icon = tt_icon_info | strip | split: "|" -%}   {%- comment -%} [경로, 가로, 세로] — 경로가 ""면 임시 버튼 {%- endcomment -%}
-<a class="talktalk-float" href="{{ tt_url | escape }}"
-   {%- unless tt_preview %} target="_blank" rel="noopener"{% endunless %}
-   data-track="talktalk_click" data-location="float"
-   aria-label="톡톡 상담{% unless tt_preview %} (네이버 톡톡, 새 창){% endunless %}">
-  {%- if tt_icon[0] != "" -%}
+{%- capture tt_float_inner -%}
+  {%- if tt_icon[0] != "" %}
   <img class="talktalk-float__icon" src="{{ tt_icon[0] | relative_url | escape }}" alt="" width="{{ tt_icon[1] | escape }}" height="{{ tt_icon[2] | escape }}">
-  {%- else -%}
+  {%- else %}
   <span class="talktalk-float__fallback" aria-hidden="true">톡톡</span>
-  {%- endif -%}
-  <span class="talktalk-float__label">톡톡 상담</span>
-</a>
+  {%- endif %}
+  <span class="talktalk-float__label" aria-hidden="true">톡톡 상담</span>
+{% endcapture -%}
+{%- if page.collection == "branches" -%}
+{%- capture tt_url -%}{%- include talktalk-url.html branch=page -%}{%- endcapture -%}
+{%- assign tt_url = tt_url | strip -%}
+{%- if tt_url != "" -%}
+<a class="talktalk-float" {% include talktalk-link.html url=tt_url location="float" branch=page.slug label="톡톡 상담" %}>{{ tt_float_inner }}</a>
+{%- endif -%}
+{%- else -%}
+{%- include talktalk-picker.html label="톡톡 상담" location="float" class="talktalk-float" variant="float" inner=tt_float_inner -%}
 {%- endif -%}
 ```
 예시 — `_includes/talktalk-icon.html` (아이콘 판정 단일 출처):
@@ -582,6 +633,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 .hero::before { content: ""; position: absolute; inset: 0; background: var(--overlay-hero); z-index: -1; }
 .prose img { max-width: 100%; height: auto; }
 ```
+지점 선택 상자(2026-12-08)의 CSS는 `main.css` 16절(`.tt-picker*`, `.talktalk-float__trigger`)에 있다. 목록 폭은 `max-width: min(20rem, 100%)`로 글자에 맞춘다 — 고정 폭 `width: 20rem`은 320px 화면에서 히어로(grid + `overflow: hidden`)의 내용 폭을 320px로 밀어내 목록 오른쪽 20px가 잘렸다(실측, 페이지 `scrollWidth`에는 드러나지 않음). `.hero__actions`·`.cta__actions`는 `align-items: flex-start` — 기본값 `stretch`에서는 하단 상자를 열면 같은 줄의 전화 버튼이 56px → 298px로 늘어났다(640px 이상, 실측).
 
 ---
 
@@ -595,9 +647,10 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 | 검증 플러그인 | 규칙별 위반 → 빌드 실패·한국어 메시지(규칙 번호 포함) | 규칙별 임시 위반 → 실패 확인(메시지의 규칙 번호까지) → 원복 | T3(0~10), T4(home), T5(12), T8(11), T9(규칙 9 표 칸 수: 10칸 → 메시지 없음, 11칸 → 경고·빌드 성공, 12칸 → 빌드 실패(exit 1, `[규칙 9]`·12칸 메시지), 코드 블록 안 12칸 → 메시지 없음 — 2026-12-08 사용자 결정 반영) |
 | 링크 | 깨짐 0 + 모든 페이지 도달 + CSS 검사 | `scripts/check-links.mjs` | 매 작업 끝, 매 push |
 | 링크 검사기 자체 | 깨진 HTML 링크·깨진 CSS `url()`·고립 페이지(어디서도 링크되지 않는 HTML)를 각각 실패로 잡는지 | 임시로 넣은 빌드 → 종료 코드 1 확인 → 원복 | T1(HTML·고립), T2(CSS), T11 |
-| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) (T5 실측: jekyll-seo-tag 2.9.1은 이 `title`을 `<title>`·`og:title`에 `&lt;img …&gt;`로 **이스케이프해** 출력했고 태그를 지우지는 않았다 — 어느 쪽이든 `<img src=x` 0건 조건은 같음. `description`의 `"`는 seo-tag가 둥근 따옴표 `”`로 바꿔 출력) | T5 |
+| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) (T5 실측: jekyll-seo-tag 2.9.1은 이 `title`을 `<title>`·`og:title`에 `&lt;img …&gt;`로 **이스케이프해** 출력했고 태그를 지우지는 않았다 — 어느 쪽이든 `<img src=x` 0건 조건은 같음. `description`의 `"`는 seo-tag가 둥근 따옴표 `”`로 바꿔 출력) (2026-12-08: 지점 선택 상자의 항목 글자·`aria-label`에도 지점명이 들어가므로 같은 검사 대상. `require_talktalk: true`라 임시 지점에도 `talktalk_url`을 넣어야 빌드된다) | T5, T9, 2026-12-08 |
 | 본문 규칙 | 검증 규칙 9·12 | 본문에 각각 임시 추가 → 빌드 실패 → 원복: `<script>`, `<b>`, `*x*{: onclick="y"}`, 문단 바로 다음 줄의 `{: onclick="y"}`(블록 IAL), `{::nomarkdown}<b>x</b>{:/}`, `{::comment}`(내용 `--><script>…</script><!--`), `&#106;`, `[a](javascript:alert(1))`, `[a](jav&#x09;ascript:x)`. 본문의 `{{ site.title }}`은 실행되지 않고 글자 그대로 출력됨 | T5 |
-| 톡톡 분기 | URL·아이콘·preview·분석 ID 변형 | 설정 변형별 빌드 HTML grep (계획 T7 표) | T7 |
+| 톡톡 분기 | URL(지점별·공통 예비)·아이콘·preview·분석 ID 변형 | 설정 변형별 빌드 HTML grep (계획 T7 표, 2026-12-08 지점별 톡톡 표 — 계획 "지점별 톡톡") | T7, 2026-12-08 |
+| 톡톡 지점 선택 | 메인·404·지점 페이지, 320/375/639/640/768/1023/1024/1280/1920px에서 상자를 닫았을 때와 각 상자를 열었을 때 `scrollWidth <= clientWidth`, 열린 목록이 화면 안(320px 포함)·잘리는 조상 없음·항목이 눌림, 페이지 끝 푸터 마지막 줄 안 가림(닫힌 상태, 플로팅 상자를 연 상태 — JS 켬·끔 모두), 모바일 메뉴와 `Escape`(플로팅 상자를 열면 메뉴가 닫힘, 상자 안 포커스면 상자만 닫고 포커스는 여는 버튼, 메뉴만 열려 있으면 메뉴가 닫히고 포커스는 토글, 상자 밖에 포커스가 있으면 상자는 닫히고 포커스는 그대로), 키보드(Tab으로 여는 버튼 → Enter로 열림·`aria-expanded="true"` → Tab으로 항목마다 → Escape로 닫힘·포커스 복귀, Space로 열고 닫기), 바깥 클릭·항목 선택 시 닫힘, JS 끔에서 클릭·Enter로 열리고 링크가 눌림, axe(wcag2a·2aa·21aa) 열림·닫힘 0건, 분석 ID 빌드에서 여는 클릭은 미집계·항목 클릭은 `talktalk_click`(location·branch) | puppeteer-core + 설치된 Chrome, 자체 정적 서버, 외부 요청 차단 | 2026-12-08, 상자 변경 시 |
 | 반응형 | 320/375/639/640/768/1023/1024/1280/1920px(기준점 경계 포함)에서 `document.documentElement.scrollWidth <= document.documentElement.clientWidth` | Chrome JS 측정 + 스크린샷 | 레이아웃 변경 시 |
 | 메뉴 접근성 | §6 키보드 시나리오(열기·포커스·Escape·선택 후 닫힘), `aria-expanded` | Chrome 키보드 조작 | T3, T9 |
 | 긴 콘텐츠·4번째 지점 | 성공 기준 3·7 | 임시 4번째 지점 추가 → 확인 → **삭제** (T9 결정: 지점 본문의 코드 블록 `<pre>`는 가로 스크롤 대신 줄바꿈(`white-space: pre-wrap`) — 스크롤 영역이 되면 키보드 포커스를 받을 수 없어 axe `scrollable-region-focusable` 위반이었고, 순수 Markdown 본문에는 `tabindex`를 붙일 수 없음. 본문 표는 `display: table` 유지(칸 안에서 `overflow-wrap: anywhere`로 줄바꿈)라 칸마다 글자 1개 + 여백보다 좁아질 수 없어 칸이 많으면 가로 스크롤이 생김 — 640px 미만에서 칸 여백 `4px 6px`·글자 `0.875rem`으로 줄인 뒤 실측: 320px에서 한글 표 11칸까지 넘치지 않고 12칸부터 넘침(줄이기 전에는 8칸부터 넘침). 영문·넓은 글자는 11칸이면 페이지 가로 스크롤은 없지만 본문 폭(280px)을 넘어 좌우 여백으로 삐져나옴 → 한도는 10칸. 수정 가이드에 "본문 표는 10칸 이하"로 적고, 검증 규칙 9가 11칸 표는 **경고**, 12칸 이상 표는 **빌드 실패**로 처리한다(**사용자 결정 2026-12-08** — 처음 T9에서는 10칸 초과를 경고만 하고 12칸 이상도 빌드가 통과하는 것을 알려진 예외로 두었으나, 320px에서 §6의 "가로 스크롤 없음"이 깨지므로 실패로 바꿈)) | T9 |
@@ -618,6 +671,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   - `unminified-css`(약 9KiB), `unused-css-rules`(약 13~15KiB): `main.css` 한 파일을 모든 페이지가 공유하고 최소화하지 않는 구성(§2 "순수 CSS 1개 파일, 빌드 단순")의 결과. 전송은 Pages의 gzip으로 줄고 성능 점수에 영향 없음 → 유지.
   - `mainthread-work-breakdown`(`/` 2.1초·2차 `/gunpo/` 2.3초 — 대부분 Style & Layout, 4배 CPU 감속 시뮬레이션), `max-potential-fid`(80~170ms), `total-blocking-time`(2차 `/gunpo/` 중앙값 실행 130ms, 점수 0.96), `first-contentful-paint`(1.4초, 점수 0.97): 위 폰트·CSS 연쇄와 같은 원인의 시뮬레이션 수치. 성능 점수 97~100이라(성공 기준 4는 90) 수정하지 않음.
 - **T9 최종 HTML 이스케이프·본문 안전 재실행 (2026-12-07, 최종 템플릿·`main.css`·검증 플러그인, production 빌드):** ① 출력 이스케이프: 위 표의 임시 지점(`title`·`description` 공격 문자열) + 톡톡 URL·GA4·네이버 분석 ID를 채운 설정으로 빌드 → 모든 HTML에서 `<img src=x` 0건(`&lt;img` 있음), `on*` 속성 0건, `<title>`·`<meta>`·JSON-LD(파싱 성공) 모두 이스케이프, 톡톡 `href` 페이지마다 하나로 일치. `xml`·`json`에도 `<img src=x` 0건. ② 본문 규칙: 위 표의 9가지 입력이 모두 빌드 실패(`<script>`·`<b>`·`*x*{: …}`·블록 IAL·`{::nomarkdown}`·`{::comment}`·`&#106;` → `[규칙 9]`, `javascript:`·`jav&#x09;ascript:` 링크 → `[규칙 12]`), 본문의 `{{ site.title }}`은 글자 그대로 출력.
+- **지점별 톡톡 기록 (2026-12-08 사용자 결정, Jekyll production 빌드, Chrome 158.0.8127.108 headless, puppeteer-core 24.43.1, axe-core 4.14.1):** ① 실제 트리(세 지점에 각자 URL, 공통 URL 빈 값, `require_talktalk: true`): 빌드 통과(경고는 아이콘 없음 1건), `check-links.mjs --self-test` 통과, `--site _site` 10회 모두 통과(정상 37·깨짐 0). `/gunpo/`·`/pyeongtaek/`·`/hwaseong-byeongjeom/`의 `data-track` 링크는 각 2개(float·branch-hero)이고 모두 자기 지점 URL, `target="_blank" rel="noopener"`, `data-branch`가 자기 슬러그. `/`는 상자 3개(hero·cta·float)에 링크 9개, `/404.html`은 상자 1개(float)에 링크 3개 — 상자마다 군포·평택·화성병점 순서로 세 URL. 여는 버튼(`<summary>`)·`<details>`에 `data-track` 0개. ② 변형(저장소 복사본): 한 지점 URL 삭제 + `true` → 빌드 실패 `[규칙 8] _branches/pyeongtaek.md: 평택점의 톡톡 상담 주소(talktalk_url)가 없습니다 — …`; 같은 삭제 + `false` → 그 지점 페이지 `data-track` 0개, 상자 항목 2개; 한 지점만 URL + `false` → 메인 히어로·하단·플로팅과 404 플로팅이 그 지점으로 바로 가는 링크(상자 없음); URL 전혀 없음 + `false` → 사이트 전체 `data-track` 0개, 하단 CTA 섹션 없음; 공통 URL(`?frm=a&x=1`) + 한 지점 URL 없음 + `true` → 빌드 통과, 그 지점은 공통 URL을 씀(`&amp;`로 출력), 앞뒤 공백이 있는 지점 URL은 `strip`되어 출력; 지점 URL `http://…`·다른 호스트·공백·작은따옴표·큰따옴표·경로 `/`뿐·따옴표 없는 숫자 → 모두 `[규칙 8] _branches/gunpo.md:` 실패, 키 오타 `talktalk_ur` → `[규칙 2]`(+ `true`면 `[규칙 8]` 주소 없음); dev 빌드(`_config.dev.yml`, URL 없음) → 모든 링크 `#talktalk-preview`, `target` 없음, "(네이버 톡톡, 새 창)" 없음, 상자는 그대로 동작; 같은 설정 + production → `data-track` 0개. ③ 브라우저(위 표 "톡톡 지점 선택"): 1차 실행: 가로 넘침 63회·화면 안 36회·푸터(닫힌 상태) 30회·키보드 12회·닫힘 2회·JS 끔 8회 모두 통과, axe 21회 0건. Chrome 접근성 트리에서 여는 버튼은 `DisclosureTriangle`, 이름 "톡톡 상담 (지점 선택)", 펼침 상태 false/true. 320px에서 플로팅 목록 x 80~304·y 487~716, 히어로 목록 x 20~246, 하단 목록 x 44~276(모두 화면·내용 폭 안). **열린 플로팅 목록과 푸터(2차 수정, 같은 날 재측정):** 처음 구현은 열린 플로팅 목록이 320·375px 페이지 끝에서 저작권 줄을 덮었다(메인·404, `elementFromPoint`가 목록에 맞음). 요구사항에 열린 상태 예외가 없으므로 위 §6 가림 방지처럼 상자가 열린 동안 푸터 아래 여백을 늘렸다. 재측정: 푸터 41회 모두 통과 — 닫힌 상태 21회(3페이지 × 320/375/639/768/1024/1280/1920px), 플로팅 상자를 연 상태 14회(메인·404 × 같은 7개 폭, 연 뒤 페이지 끝까지 내림), JS 끔 + 연 상태 6회(메인·404 × 320/375/1280px). 푸터 아래 여백은 닫힘 96px, 연 상태 338px(목록 높이 230px, 320·375px), JS 끔 788px(높이 800px 화면). T9 긴 문자열 임시 4번째 지점을 넣은 변형도 같은 41회 통과(연 상태 471px, JS 끔 788px). Chrome 158은 상자를 연 직후 같은 작업 안에서 읽은 `getComputedStyle`에 `:has([open])` 규칙이 아직 반영되지 않았고 다음 프레임에 반영됐다(화면에는 영향 없음, 검사는 연 뒤 기다렸다가 잼). 모바일 메뉴와 `Escape` 4회 통과(375px: 메뉴를 연 채 플로팅 상자를 열면 메뉴 닫힘 → `Escape`로 상자만 닫히고 포커스는 여는 버튼 → 메뉴를 다시 열고 `Escape` → 메뉴 닫힘·포커스 토글. 1280px: 상자를 연 채 메뉴 링크에 포커스 → `Escape`로 상자 닫힘·포커스는 메뉴 링크 그대로). 같은 재실행에서 가로 넘침 63회·화면 안 36회·키보드 12회·닫힘 2회·JS 끔 8회 통과, axe 21회 0건, 분석 6회 통과, 빌드 변형·출력 이스케이프·본문 규칙도 아래와 같이 다시 통과. 분석(`G-TEST123`): 상자를 여는 클릭은 `dataLayer` 이벤트 0건, 항목 클릭은 `talktalk_click` `{location: float|hero|cta, branch: pyeongtaek}`, 지점 페이지 링크는 `{location: branch-hero|float, branch: gunpo}`. 전화번호(`031-123-4567`)가 있는 변형: 하단 상자를 열어도 전화 버튼 높이 56px 그대로(9개 폭, 위 `align-items` 수정 후), 같은 브라우저 검사 모두 통과, axe 0건. 전화만 있고 URL이 없으면(`false`) 하단 CTA에 전화 링크만, `data-track` 0개. T9의 긴 문자열 임시 4번째 지점(`talktalk_url` 포함)을 넣은 변형: 상자 항목 4개, 같은 브라우저 검사 모두 통과(320px 히어로 목록 x 20~300, 플로팅 목록 x 16~304). ④ 출력 이스케이프 재실행: 공격 문자열 임시 지점(`talktalk_url` 포함) + 분석 ID → 모든 HTML·XML에서 `<img src=x` 0건, `on*` 속성 0건, JSON-LD 파싱 성공, 상자 항목 글자·`aria-label`은 `&lt;img …&gt;`로 출력. 본문 규칙 9가지 입력은 이전과 같이 모두 실패(`[규칙 9]` 7건, `[규칙 12]` 2건), `{{ site.title }}`은 글자 그대로.
 
 ---
 
@@ -646,8 +700,8 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 ## 10. 성공 기준 (Success Criteria)
 
 1. 첫 배포 시 `/`, `/gunpo/`, `/pyeongtaek/`, `/hwaseong-byeongjeom/`(운영 중에는 `_branches/`에 있는 모든 지점 URL)이 `https://cakel.github.io`에서 열리고, `http://` 요청은 301과 `Location: https://cakel.github.io/…`로 넘어간다.
-2. **(실제 톡톡 URL 확보 후 = 첫 배포 조건)** 404를 포함한 모든 페이지에 플로팅 버튼이 있고, 누르면 `talktalk_url`이 새 탭으로 열린다. 히어로·하단 CTA·지점 히어로 버튼도 같은 `href`다. `require_talktalk: false`인 production 빌드에서 URL을 빈 값·공백·키 삭제로 바꾸면 `data-track` 요소가 0개이고, 전화번호도 없으면 하단 CTA 섹션이 없다. `require_talktalk: true`면 같은 변경이 빌드 실패가 된다.
-3. §8 반응형 측정 폭(320~1920px, 기준점 경계 포함)에서 `scrollWidth <= clientWidth`(긴 문자열 임시 지점 포함)이고, 페이지 맨 끝에서 플로팅 버튼이 푸터 마지막 줄을 가리지 않는다. 모바일 메뉴가 §6 키보드 시나리오를 만족한다.
+2. **(실제 톡톡 URL 확보 후 = 첫 배포 조건)** 404를 포함한 모든 페이지에 플로팅 버튼이 있다. 톡톡 계정은 지점마다 따로 있다(2026-12-08 사용자 결정). **지점 페이지**에서는 플로팅 버튼과 지점 히어로 버튼이 같은 `href`(그 지점의 유효 URL — 지점 `talktalk_url`, 없으면 공통 `talktalk_url`)이고 새 탭으로 열린다. **메인·404**에서는 플로팅·메인 히어로·하단 CTA 버튼이 지점 선택 상자를 열고, 상자에는 유효 URL이 있는 모든 지점이 `order` 순으로 나오며 각 항목이 그 지점 URL을 새 탭으로 연다(유효 URL이 있는 지점이 1개면 상자 없이 그 지점으로 바로 가는 링크). `require_talktalk: false`인 production 빌드에서 한 지점의 유효 URL을 없애면(지점 값과 공통 값을 빈 값·공백·키 삭제로) 그 지점 페이지의 `data-track` 요소가 0개이고 상자에서 그 지점이 빠진다. 모든 지점의 유효 URL이 없으면 사이트 전체 `data-track` 요소가 0개이고, 전화번호도 없으면 하단 CTA 섹션이 없다. `require_talktalk: true`면 유효 URL이 없는 지점이 하나라도 있을 때 빌드 실패(메시지에 그 지점 파일·이름).
+3. §8 반응형 측정 폭(320~1920px, 기준점 경계 포함)에서 `scrollWidth <= clientWidth`(긴 문자열 임시 지점 포함)이고, 페이지 맨 끝에서 플로팅 버튼이 푸터 마지막 줄을 가리지 않는다(플로팅 지점 선택 상자를 연 상태 포함). 모바일 메뉴가 §6 키보드 시나리오를 만족한다.
 4. Lighthouse 모바일(배포본, `/`와 `/gunpo/` 각 3회의 카테고리 점수 중앙값): 성능 ≥ 90, 접근성 ≥ 95, SEO ≥ 95, 권장사항 ≥ 90. **첫 배포(CP4)** 에 판정한다. 성능에 영향을 주는 개발자 변경은 push 전 로컬 측정(§3)으로 악화가 없는지 보고, 배포 후 배포본이 기준 미달이면 해당 변경을 `git revert`하는 것이 기본 대응이다. 소유자의 콘텐츠 변경은 이미지 경로·용량 규칙(검증 규칙 5·10)으로 **위험을 줄일 뿐 보장하지는 않는다**(픽셀 크기는 검사하지 않음 — 수정 가이드에 가로 1600px 이하 권장).
 5. `scripts/check-links.mjs`(내부 링크·이미지·CSS `url()`, 외부 링크 제외)가 통과한다: 깨짐 0, 모든 페이지(404 포함) 도달, CSS 검사됨. 일부러 깨뜨린 HTML 링크·CSS `url()`·고립 페이지는 각각 실패로 잡힌다.
 6. `_branches/gunpo.md`만 수정했을 때: 요금 변경은 `/gunpo/`에만, `thumbnail` 변경은 메인과 다른 지점 페이지의 군포 카드에 반영된다.
@@ -669,13 +723,14 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 | Q6 | CI/CD | GitHub Actions 배포 승인. |
 | Q7 | 첫 배포 시점 | 톡톡 URL을 받은 뒤 첫 배포(T12). |
 | Q8 | 빌드 구성 | Jekyll 4.4 + linkinator. `github-pages` gem·html-proofer 사용 안 함. |
+| Q9 | 톡톡 계정 (2026-12-08 사용자 결정) | 지점마다 따로(군포 `wcst7v`, 평택 `wcea5e`, 화성병점 `wgm3vua`). 지점 front matter `talktalk_url`, 공통 `talktalk_url`은 예비 주소. 메인·404는 **지점 선택**, 지점 페이지는 그 지점으로 바로. `require_talktalk: true`(첫 배포 조건, 지점마다 유효 URL). |
 
 ## 12. 남은 확인 사항
 
 | # | 내용 | 처리 |
 |---|---|---|
 | R1 | Pages 배포 전환 | 현재 legacy(`master` `/`), `https_enforced: false`(실측: `http://`가 200). T12에서 `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`로 전환, 배포 후 `-F https_enforced=true`. |
-| R2 | 톡톡 URL·공식 아이콘 | 소유자 제공 대기. **URL은 T12 진입 조건**, 아이콘은 나중에 넣어도 됨(임시 버튼). URL을 받으면 검증 규칙 8을 통과하는지 먼저 확인하고, 통과하지 못하면 URL을 자르지 말고 규칙을 실제 형식에 맞게 고친다. |
+| R2 | 톡톡 URL·공식 아이콘 | **URL: 2026-12-08 소유자 제공 — 지점마다 하나씩**(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`). 세 지점 front matter에 넣었고 검증 규칙 8을 그대로 통과했다(production 빌드, 규칙 수정 불필요). **T12 ①에서 할 일: 세 URL을 브라우저에서 하나씩 열어 각각 상담 대화 화면이 뜨는지 확인**(링크 검사는 외부 URL을 검사하지 않음). URL을 새로 받거나 바꿀 때도 검증 규칙 8을 통과하는지 먼저 보고, 통과하지 못하면 URL을 자르지 말고 규칙을 실제 형식에 맞게 고친다. 아이콘은 나중에 넣어도 됨(임시 버튼). |
 | R3 | 네이버 톡톡 아이콘 사용 가이드 | 파일을 받을 때 함께 확인. §6 플로팅 버튼 규칙보다 우선. 결과로 `talktalk_icon_size`와 라벨 결합 여부 확정. 원본은 표시 크기의 2배 이상 해상도로 받는다(Lighthouse `image-size-responsive`). |
 | R4 | Gmarket Sans 라이선스 | T2에서 제작사 원문으로 **셀프 호스팅·woff2 변환·서브셋** 허용 여부 확인, 라이선스 파일은 `.txt`로 저장(`.html`이면 링크 검사 도달성에 걸림). ① 셀프 호스팅 또는 변환 불허 → Pretendard 단일 폰트. ② 서브셋 허용 → **KS X 1001 한글 2,350자 + ASCII·문장부호**로 서브셋 후 preload. ③ 서브셋 불허 → 전체 woff2를 preload 없이 `font-display: swap`으로만, 성능 기준 미달 시 Pretendard 단일로 전환.<br>**T2 결정 (2026-12-07): 분기 ②.** 근거: 제작사 페이지(https://corp.gmarket.com/fonts/)가 "SIL Open Font License에 따라 개인 또는 기업이 영리적, 비영리적 목적으로 자유롭게 사용"이라고 밝히고, 배포 TTF(`GmarketSansTTF.zip`)의 name 테이블 라이선스 원문이 OFL 1.1 + **예약 폰트 이름(RFN) "Gmarket Sans Font"** 다. OFL은 수정(서브셋·형식 변환 포함 — OFL FAQ 2.2·2.6)과 재배포·셀프 호스팅(FAQ 2.1)을 허용하지만, 조건 3에 따라 **수정본은 예약 이름을 쓸 수 없다**(한국어 요약도 "수정 시 'G마켓산스 폰트'라는 명칭은 사용할 수 없습니다"). 그래서 서브셋 woff2의 name 테이블과 CSS `font-family`를 **`"OV Heading"`** 으로 바꿨다(계획의 `"GmarketSans"`에서 변경 — 예약 이름과 겹치는 이름을 피함). 결과물: `assets/fonts/OVHeading-Bold.woff2`(GmarketSansTTFBold.ttf → KS X 1001 한글 2,350자 + ASCII + 문장부호 일부, hinting 제거, 약 111KB), `assets/fonts/OFL-GmarketSans.txt`(수정 내역 + 원 저작권 표시 + OFL 원문). 만드는 방법: `uv run --with fonttools --with brotli`로 fontTools `subset`(flavor woff2, name ID 전체 유지 후 1·3·4·6 교체(3은 `1.000;OVHeading-Bold`로 원본 이름 없이), 10은 수정 고지 문구로 교체, 원본에서 RFN이 들어간 16·17·7 제거, 원본에 있던 ko-KR(1042) ID 2 `Regular`는 영문 `Bold`와 어긋나 제거, OS/2 fsSelection·head macStyle을 Bold로 맞춤 — 렌더링에는 영향 없음). `head.html`에서 preload, `@font-face`는 `font-weight: 700`, `font-display: swap`. 검증 규칙 10의 "R4 결과에 따른 폰트 파일" = 위 두 파일. |
 | R5 | 롤백 2종 | ① **개별 변경**: `git revert <커밋>`(merge 커밋이면 `-m 1`) → push. ② **전환 자체(To-Do 사이트 복귀)**: 아래 절차. |

@@ -1,6 +1,7 @@
 # Plan & Tasks: 오피스 밸리 지점 소개 사이트
 
-- 상태: **v12 — 적대적 검토 10회 완료, 구현 기준판**
+- 상태: **v13 — v12(적대적 검토 10회 완료) + 2026-12-08 사용자 결정(지점별 톡톡 계정) 반영, 구현 기준판**
+- 변경 이력: v13(2026-12-08) — 지점별 톡톡 작업 추가(아래 "지점별 톡톡"), T12 ①을 "지점별 URL 3개를 각각 열어 상담 화면 확인"으로, §1 접근 방식 5·위험 표에 URL 입력·규칙 8 통과 기록
 - 작성일: 2026-12-06
 - 근거: [스펙](officevalley-site.md) · [의도](../intent/officevalley.md)
 
@@ -12,7 +13,7 @@
 2. **검사기부터 증명:** 링크 검사(`scripts/check-links.mjs`)와 콘텐츠 검증 플러그인은 "깨진 입력을 실제로 실패시키는지"(음성 테스트)를 먼저 확인한 뒤에야 녹색 결과를 믿는다.
 3. **매 작업 끝 = 녹색:** 각 작업이 끝날 때마다 production 빌드와 링크 검사가 통과해야 한다. 그래서 검사·참조 대상이 되는 파일(`404.html`, 레이아웃, `home.yml`, 임시 이미지)은 그것을 쓰는 작업보다 먼저 최소 형태로 만든다.
 4. **브랜치 작업, master 동결:** 모든 작업은 `feature/officevalley`에서 한다. T12 전까지 `master`는 건드리지 않는다.
-5. **배포는 한 번:** T12는 **톡톡 URL 확보 + 사용자 승인** 후에만 한다. 그전에 같은 브랜치를 push해 CI build job을 먼저 통과시킨다.
+5. **배포는 한 번:** T12는 **톡톡 URL 확보 + 사용자 승인** 후에만 한다(톡톡 URL은 2026-12-08 지점별로 받아 입력함 — 아래 "지점별 톡톡"). 그전에 같은 브랜치를 push해 CI build job을 먼저 통과시킨다.
 
 ## 2. 의존 관계
 
@@ -49,7 +50,7 @@ T0 Ruby 환경
 | 배포 후 문제 | 개별 변경은 `git revert`. 전환 자체는 스펙 R5 ②(To-Do 복원 + `.nojekyll` push → legacy 전환 → 빌드 요청 → 상태 확인) |
 | 한글 웹폰트로 모바일 성능 < 90 | 스펙 R4 분기 |
 | 임시 정보·테스트 데이터가 공개됨 | "(임시)" 표기. 테스트 데이터는 즉시 원복, T12 진입 체크리스트에 포함 |
-| 실제 톡톡 URL이 검증 규칙과 맞지 않음 | 스펙 R2: URL을 받으면 먼저 검증, 맞지 않으면 규칙을 고침 |
+| 실제 톡톡 URL이 검증 규칙과 맞지 않음 | 스펙 R2: URL을 받으면 먼저 검증, 맞지 않으면 규칙을 고침 (2026-12-08: 세 지점 URL 모두 규칙 8 통과) |
 
 ## 4. 검증 체크포인트
 
@@ -152,6 +153,7 @@ T0 Ruby 환경
 
     - 브라우저: ⑨ 빌드를 정적 서버로 열고 상담 버튼 클릭 시 `dataLayer`에 `talktalk_click`(location 포함) 기록 확인
     - 변형 실험 후 `site.yml` 원복(URL `""`, ID `""`, 임시 아이콘 삭제)
+    - ※ **2026-12-08 이후(지점별 톡톡, 아래 "지점별 톡톡")** 이 표의 "URL"은 `site.yml`의 공통 예비 주소다. 같은 결과를 보려면 지점 `talktalk_url`도 함께 비운다. ④처럼 모든 지점이 같은 공통 URL을 쓰면 페이지별 `data-track` 수는 메인 9(상자 3개 × 지점 3), 지점 2, 404 3이고 모든 `href`가 같다. ⑮의 실패 메시지는 지점마다 `[규칙 8] _branches/<슬러그>.md: …톡톡 상담 주소(talktalk_url)가 없습니다`로 바뀌었다. ⑨의 클릭은 상자 항목(여는 클릭은 집계 안 함).
   - Files: `_includes/talktalk-float.html`, `_includes/talktalk-icon.html`, `_includes/analytics.html`, `_layouts/default.html`, `assets/js/main.js`, `assets/css/main.css`
 
 - [ ] **T8: SEO·404 마감·도메인 독립성·메타 중복 검사**
@@ -187,18 +189,39 @@ T0 Ruby 환경
   - Verify: actionlint로 문법 검사(설치: `winget search actionlint`로 패키지 확인 후 설치, 없으면 GitHub Releases의 Windows 바이너리를 scratchpad에 받아 실행). build job 명령을 로컬에서 순서대로 실행해 통과. **음성 테스트:** 깨진 링크를 넣은 상태로 같은 명령 → 링크 단계 종료 코드 1 → 원복. 실제 실행은 T12 ②. **롤백 리허설**(scratchpad에 로컬 bare 저장소를 원격으로 둔 새 임시 clone, `todo-site-final` 태그 포함, 모두 `SKIP_PAGES=1`, 이 순서로): ① 작업 트리를 더럽힌 상태로 실행 → 종료 코드 1·원격 변화 없음 → 원복 ② bare 저장소에 push 거부 hook을 넣고 실행 → 종료 코드 1 → hook 제거 후 다시 실행 → 커밋 없이 push만 되어 완료 ③ 원격 master가 롤백 커밋·`.nojekyll`·`docs/`·`.gitignore`·스크립트 보존 확인 ④ 한 번 더 실행 → git 단계 건너뜀 ⑤ 태그를 지운 clone에서 실행 → 종료 코드 1. 2단계의 읽기 전용 부분(`builds/latest` 대기·`curl -sL` 판정)은 현재 legacy 사이트를 대상으로 따로 실행
   - Files: `.github/workflows/pages.yml`, `scripts/ci-status.sh`, `scripts/rollback-todo.sh`(스펙 §3·§12 계약)
 
+- [ ] **지점별 톡톡 (2026-12-08 사용자 결정, T12 전 추가 작업)**
+  - 결정: 지점마다 네이버 톡톡 계정이 따로 있다. 사용자는 "지점 선택" 방식을 골랐다. 군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`
+  - Acceptance: 스펙 §5(지점 `talktalk_url`, 공통 예비 주소, 규칙 2·8), §6 "상담 버튼 공통 규칙"(지점 페이지는 바로, 메인·404는 지점 선택 상자), §7 예시, §10 성공 기준 2. `_data/site.yml`의 `require_talktalk: true`
+  - Verify — 저장소 복사본에서 변형 빌드 후 `_site` grep (결과 기록: 스펙 §8 "지점별 톡톡 기록"):
+
+    | # | 설정 | 기대 결과 |
+    |---|---|---|
+    | ⓐ | 실제 트리(세 지점 URL, 공통 `""`, `true`), production | 빌드 통과(아이콘 경고만). 지점 페이지마다 `data-track` 2개(float·branch-hero)가 모두 자기 URL, `target="_blank" rel="noopener"`, `data-branch`=자기 슬러그. `/`는 상자 3개·링크 9개, `/404.html`은 상자 1개·링크 3개, 상자마다 order 순 세 URL. `<summary>`·`<details>`에 `data-track` 없음. 링크 검사 10회 통과 |
+    | ⓑ | 한 지점 `talktalk_url` 삭제, `true` | 빌드 실패, `[규칙 8] _branches/<슬러그>.md: <지점명>의 톡톡 상담 주소(talktalk_url)가 없습니다 …` |
+    | ⓒ | ⓑ + `false` | 빌드 통과, 그 지점 페이지 `data-track` 0개, 상자 항목 2개 |
+    | ⓓ | 한 지점만 URL, `false` | 메인 히어로·하단·플로팅과 404 플로팅이 그 지점으로 바로 가는 링크(상자 없음) |
+    | ⓔ | URL 전혀 없음, `false`, 전화 없음 | 사이트 전체 `data-track` 0개, 하단 CTA 섹션 없음 |
+    | ⓕ | 공통 URL `…?frm=a&x=1` + 한 지점 URL 없음, `true` | 빌드 통과, 그 지점은 공통 URL(`&amp;`로 출력). 지점 URL 앞뒤 공백은 `strip` |
+    | ⓖ | 지점 URL `http://…`, 다른 호스트, 공백, 작은·큰따옴표, 경로 `/`뿐, 따옴표 없는 숫자 | 각각 `[규칙 8] _branches/<슬러그>.md:` 빌드 실패. 키 오타 `talktalk_ur` → `[규칙 2]` |
+    | ⓗ | URL 없음 + `_config.dev.yml`(dev) | 모든 상담 링크 `#talktalk-preview`, `target`·"(네이버 톡톡, 새 창)" 없음, 상자 동작. 같은 설정 + production → `data-track` 0개 |
+    | ⓘ | ⓐ + `ga4_id: G-TEST123`, production | 브라우저: 상자를 여는 클릭은 `dataLayer` 이벤트 0건, 항목 클릭은 `talktalk_click` `{location, branch}` |
+
+    - 브라우저(puppeteer-core + 설치된 Chrome, 자체 정적 서버, 외부 요청 차단): `/`·`/404.html`·지점 페이지 하나에서 스펙 §8 "톡톡 지점 선택" 행의 항목 전부. 스크린샷(상자 열림, 375·1280, 메인·404)
+    - 출력 이스케이프(스펙 §8, 임시 지점에도 `talktalk_url`)와 본문 규칙 9가지 재실행
+  - Files: `_branches/*.md`, `_data/site.yml`, `_includes/talktalk-url.html`·`talktalk-link.html`(새)·`talktalk-picker.html`(새)·`talktalk-button.html`·`talktalk-float.html`, `_layouts/home.html`·`branch.html`, `assets/css/main.css`(16절), `assets/js/main.js`, `_plugins/validate_content.rb`, 문서(스펙·계획·의도·`docs/EDITING.md`)
+
 - [ ] **T12: 배포 (진입 조건: 톡톡 URL 확보 + 사용자 승인)**
-  - 진입 체크리스트: 임시 4번째 지점·긴 문자열·깨진 링크 없음, T7 변형 실험 원복, 실제 URL이 검증 규칙 8 통과(스펙 R2), 실제 URL로 성공 기준 2의 빌드 부분 통과(grep은 `escape`된 형태, 예: `&` → `&amp;`), `todo-site-final` 태그 존재
+  - 진입 체크리스트: 임시 4번째 지점·긴 문자열·깨진 링크 없음, T7·지점별 톡톡 변형 실험 원복, 실제 URL(지점별 3개)이 검증 규칙 8 통과(스펙 R2 — 2026-12-08 통과 확인), 실제 URL로 성공 기준 2의 빌드 부분 통과(grep은 `escape`된 형태, 예: `&` → `&amp;`), `require_talktalk: true`, `todo-site-final` 태그 존재
   - 순서:
-    1. 실제 톡톡 URL을 브라우저에서 열어 **상담 대화 화면이 뜨는지** 확인(링크 검사는 외부 URL을 검사하지 않으므로) → `_data/site.yml`에 URL 입력과 `require_talktalk: true`(아이콘은 없어도 됨 — 임시 버튼, 경고만) → production 빌드·링크 검사 → 커밋
+    1. 지점별 톡톡 URL 3개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`)를 브라우저에서 **하나씩 열어 각각 상담 대화 화면이 뜨는지** 확인(링크 검사는 외부 URL을 검사하지 않으므로). URL은 이미 세 지점 front matter에 들어 있고 `require_talktalk: true`도 켜져 있다(2026-12-08, 아이콘은 없어도 됨 — 임시 버튼, 경고만). 화면이 뜨지 않는 URL이 있으면 멈추고 소유자에게 올바른 URL을 받는다 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
     2. (승인 후) `git push origin todo-site-final`(롤백 기준점을 새 사이트 배포 전에 원격에 확보) → `git push -u origin feature/officevalley` → `bash scripts/ci-status.sh`로 **build job 통과** 확인(deploy job은 건너뜀)
     3. `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`(422면 `-f "source[branch]=master" -f "source[path]=/"`를 함께 보냄) → `gh api repos/cakel/cakel.github.io/environments/github-pages --jq .deployment_branch_policy`: `null`이면 제한 없음, `custom_branch_policies: true`면 `gh api repos/cakel/cakel.github.io/environments/github-pages/deployment-branch-policies`에 `master`가 있는지 확인(없으면 사용자 승인 후 추가). 환경이 404면 첫 deploy에서 생성되므로 진행
     4. `git switch master && git merge --ff-only feature/officevalley && git push origin master` → `bash scripts/ci-status.sh`(현재 브랜치 master·push 이벤트로 feature 실행과 구분)로 **deploy job `conclusion: success`** 확인
     5. `gh api -X PUT repos/cakel/cakel.github.io/pages -F https_enforced=true` → `gh api repos/cakel/cakel.github.io/pages --jq .https_enforced`가 `true`인지 확인. 인증서 발급 전이라 거절되면 몇 분 간격으로 재시도하고, 30분 넘게 실패하면 사용자에게 보고
   - Acceptance: 성공 기준 1, 2, 4, 5를 실사이트에서 통과
-  - Verify: `curl -sI http://cakel.github.io/ | grep -iE '^(HTTP/|location:)'`, `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정, 5개 페이지에서 톡톡 버튼 클릭 → **CP4**
+  - Verify: `curl -sI http://cakel.github.io/ | grep -iE '^(HTTP/|location:)'`, `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정, 5개 페이지에서 톡톡 버튼 클릭(지점 페이지는 그 지점 톡톡이 열림, 메인·404는 지점 선택 상자의 세 항목이 각 지점 톡톡을 엶) → **CP4**
   - 실패 시: ④ build/deploy 실패 → 직전 사이트 유지, 원인 수정 후 재push. 배포 후 심각한 문제 → 스펙 R5
-  - Files: `_data/site.yml` (+ 설정 변경, push)
+  - Files: (URL·`require_talktalk`은 2026-12-08 입력됨 — ①에서 바뀌는 것이 있을 때만 `_branches/*.md`·`_data/site.yml`) (+ 설정 변경, push)
 
 ## 6. 커밋·브랜치 방식
 

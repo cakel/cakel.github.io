@@ -1,0 +1,10 @@
+{%- comment -%}
+  톡톡 상담 링크(<a>)의 속성만 출력한다(스펙 §6 "상담 버튼 공통 규칙", §7). 호출 예:
+    <a class="btn" {% include talktalk-link.html url=u location="hero" branch=b.slug label="군포점 톡톡 상담" %}>…</a>
+  매개변수: url(talktalk-url.html의 결과, 빈 값이면 부르지 않음), location(float|hero|cta|branch-hero), branch(지점 슬러그),
+           label(접근 가능한 이름의 앞부분, 화면 글자와 같게). 모든 값은 여기서 escape한다.
+  앞뒤 공백 없이 속성만 출력하므로(파일 끝 줄바꿈 없음) 호출 쪽이 앞에 공백을 둔다.
+  "#talktalk-preview"(로컬 미리보기)면 새 창 속성과 "(네이버 톡톡, 새 창)"을 뺀다.
+{%- endcomment -%}
+{%- assign _ttl_preview = false -%}{%- if include.url == "#talktalk-preview" -%}{%- assign _ttl_preview = true -%}{%- endif -%}
+href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="noopener"{% endunless %} data-track="talktalk_click" data-location="{{ include.location | escape }}" data-branch="{{ include.branch | escape }}" aria-label="{{ include.label | escape }}{% unless _ttl_preview %} (네이버 톡톡, 새 창){% endunless %}"

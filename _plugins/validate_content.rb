@@ -5,7 +5,7 @@
 # 소유자가 YAML·Markdown을 고치다 생기는 실수(필드 누락, 타입, 슬러그·경로·대소문자, front matter 누락 등)를
 # 빌드 실패 + 한국어 메시지로 바꾼다. 위반을 모두 모아 출력한 뒤 빌드를 멈춘다(로컬·CI 공통).
 #
-# 구현 범위: :post_read 규칙 0~10 (T3), :post_render 규칙 11(메타 존재·중복, T8)·12(렌더링된 본문 링크, T5).
+# 구현 범위: :post_read 규칙 0~10 (T3, 지점별 톡톡 주소는 2026-12-08), :post_render 규칙 11(메타 존재·중복, T8)·12(렌더링된 본문 링크, T5).
 #
 # 원칙
 # - 타입부터 검사한 뒤 값에 접근한다(예상과 다른 타입도 Ruby 예외 대신 한국어 위반으로 보고).
@@ -28,7 +28,7 @@ module OfficeValley
     BOM = "\xEF\xBB\xBF".b.freeze
 
     BRANCH_KEYS = %w[title short description order region thumbnail hero_image image address
-                     map_url hours transport plans facilities gallery].freeze
+                     map_url talktalk_url hours transport plans facilities gallery].freeze
     PLAN_KEYS = %w[name price note].freeze
     FACILITY_KEYS = %w[label icon].freeze
     GALLERY_KEYS = %w[src alt].freeze
@@ -179,12 +179,12 @@ module OfficeValley
       link_self_test!
       r = Report.new
       static_paths = site.static_files.map { |f| f.relative_path.to_s.tr("\\", "/").delete_prefix("/") }
-      ctx = { site: site, report: r, static: static_paths.to_h { |p| [p, true] } }
+      ctx = { site: site, report: r, static: static_paths.to_h { |p| [p, true] }, talktalk_branches: [] }
 
       check_config(ctx)          # 규칙 0
-      check_branches(ctx)        # 규칙 1~6, 9
+      check_branches(ctx)        # 규칙 1~6, 8(지점 talktalk_url 형식), 9
       check_home(ctx)            # 규칙 5, 7
-      check_site_data(ctx)       # 규칙 8
+      check_site_data(ctx)       # 규칙 8 (지점 정보를 쓰는 require_talktalk 판정 포함 — check_branches 뒤에 둠)
       check_static_files(ctx)    # 규칙 10
 
       r.warnings.each { |w| Jekyll.logger.warn "콘텐츠 검증 경고:", w }
@@ -391,6 +391,12 @@ module OfficeValley
 
       # 규칙 6: 지도 링크
       check_map_url(ctx, rel, d["map_url"])
+
+      # 규칙 8: 지점 톡톡 주소(선택, 2026-12-08 사용자 결정). site.yml의 talktalk_url과 같은 형식 규칙(같은 함수).
+      # require_talktalk 판정(유효 URL = 지점 주소, 없으면 공통 주소)은 site.yml을 읽은 뒤 check_site_data에서 한다.
+      tt = r.string(8, rel, "talktalk_url", d["talktalk_url"], required: false)
+      check_talktalk_url(r, rel, tt.strip) if tt
+      ctx[:talktalk_branches] << { rel: rel, title: d["title"], blank: blank?(d["talktalk_url"]) }
 
       # 규칙 4: 목록 필드
       r.string(4, rel, "hours", d["hours"], required: false)
@@ -635,10 +641,16 @@ module OfficeValley
       end
 
       url = r.string(8, where, "talktalk_url", data["talktalk_url"], required: false)
-      if url
-        check_talktalk_url(r, where, url.strip)
-      elsif req == true && Jekyll.env == "production" && blank?(data["talktalk_url"])
-        r.error(8, where, "require_talktalk: true인데 talktalk_url이 비어 있습니다 — 상담 버튼이 모두 사라지므로 배포하지 않습니다")
+      check_talktalk_url(r, where, url.strip) if url
+      # require_talktalk: true + production이면 유효 URL(지점 talktalk_url, 없으면 이 파일의 공통 talktalk_url)이 없는
+      # 지점마다 실패. 값이 있지만 형식이 틀린 주소는 위 형식 검사가 이미 실패시키므로 여기서는 "비어 있음"만 본다.
+      if req == true && Jekyll.env == "production" && blank?(data["talktalk_url"])
+        ctx[:talktalk_branches].select { |b| b[:blank] }.each do |b|
+          name = b[:title].is_a?(String) && !b[:title].strip.empty? ? "#{b[:title].strip}의 " : ""
+          r.error(8, b[:rel], "#{name}톡톡 상담 주소(talktalk_url)가 없습니다 — _data/site.yml이 require_talktalk: true라서 " \
+                              "상담 버튼이 없는 지점이 배포되지 않도록 빌드를 멈춥니다. 이 파일에 talktalk_url: \"https://talk.naver.com/…\"을 넣거나 " \
+                              "_data/site.yml의 공통 talktalk_url을 채우세요(일부러 뺀 것이면 require_talktalk: false)")
+        end
       end
 
       { "analytics" => ANALYTICS_KEYS, "business" => BUSINESS_KEYS }.each do |key, keys|

@@ -1,0 +1,46 @@
+{%- comment -%}
+  메인·404 등 지점 페이지가 아닌 곳의 상담 버튼(스펙 §6 "상담 버튼 공통 규칙" — 지점 선택, 2026-12-08 사용자 결정).
+  매개변수: location(float|hero|cta), label(버튼 글자), class(버튼 class), variant("float"|"inline"),
+           inner(variant="float"일 때 버튼 안쪽 마크업 — talktalk-float.html이 만든 아이콘·임시 버튼·라벨).
+  유효 URL이 있는 지점(talktalk-url.html, order 순)이
+    0개 → 아무것도 출력하지 않음
+    1개 → 그 지점 톡톡으로 바로 가는 링크
+    2개 이상 → <details> 지점 선택 상자. 각 항목이 그 지점 톡톡으로 바로 가는 링크(data-track은 항목에만 — 여는 동작은 집계하지 않음).
+  JS 없이도 <details>로 열리고 닫힌다. main.js가 aria-expanded, Escape, 바깥 클릭·항목 선택 시 닫기를 더한다.
+{%- endcomment -%}
+{%- assign _tp_branches = site.branches | sort: "order" -%}
+{%- assign _tp_count = 0 -%}
+{%- for _tp_b in _tp_branches -%}
+{%- capture _tp_u -%}{%- include talktalk-url.html branch=_tp_b -%}{%- endcapture -%}
+{%- assign _tp_u = _tp_u | strip -%}
+{%- if _tp_u != "" -%}{%- assign _tp_count = _tp_count | plus: 1 -%}{%- assign _tp_one = _tp_b -%}{%- assign _tp_one_url = _tp_u -%}{%- endif -%}
+{%- endfor -%}
+{%- if _tp_count == 1 -%}
+{%- if include.variant == "float" -%}
+<a class="{{ include.class | escape }}" {% include talktalk-link.html url=_tp_one_url location=include.location branch=_tp_one.slug label=include.label %}>{{ include.inner }}</a>
+{%- else -%}
+<a class="{{ include.class | escape }}" {% include talktalk-link.html url=_tp_one_url location=include.location branch=_tp_one.slug label=include.label %}>{{ include.label | escape }}</a>
+{%- endif -%}
+{%- elsif _tp_count > 1 -%}
+{%- assign _tp_id = include.location | prepend: "tt-picker-" | append: "-title" -%}
+<details class="tt-picker tt-picker--{{ include.variant | escape }}{% if include.variant == "float" %} {{ include.class | escape }}{% endif %}" data-tt-picker>
+  {%- if include.variant == "float" %}
+  <summary class="tt-picker__trigger talktalk-float__trigger">{{ include.inner }}<span class="visually-hidden">{{ include.label | escape }} (지점 선택)</span></summary>
+  {%- else %}
+  <summary class="tt-picker__trigger {{ include.class | escape }}">{{ include.label | escape }}<span class="visually-hidden"> (지점 선택)</span></summary>
+  {%- endif %}
+  <div class="tt-picker__panel">
+    <p class="tt-picker__title" id="{{ _tp_id | escape }}">상담할 지점을 고르세요</p>
+    <ul class="tt-picker__list" aria-labelledby="{{ _tp_id | escape }}">
+      {%- for _tp_b in _tp_branches -%}
+      {%- capture _tp_u -%}{%- include talktalk-url.html branch=_tp_b -%}{%- endcapture -%}
+      {%- assign _tp_u = _tp_u | strip -%}
+      {%- if _tp_u != "" -%}
+      {%- capture _tp_label -%}{{ _tp_b.title }} 톡톡 상담{%- endcapture %}
+      <li><a class="tt-picker__link" {% include talktalk-link.html url=_tp_u location=include.location branch=_tp_b.slug label=_tp_label %}>{{ _tp_label | escape }}</a></li>
+      {%- endif -%}
+      {%- endfor %}
+    </ul>
+  </div>
+</details>
+{%- endif -%}

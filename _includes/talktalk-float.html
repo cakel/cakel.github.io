@@ -1,24 +1,27 @@
 {%- comment -%}
   톡톡 플로팅 버튼(스펙 §6 "톡톡 플로팅 버튼", §7 예시). default 레이아웃에 들어가므로 404 포함 모든 페이지에 나온다.
-  - URL은 talktalk-url.html을 capture로 받는다. 비면 버튼을 렌더링하지 않음. "#talktalk-preview"면 새 창 속성·문구를 뺀다.
+  - 지점 페이지(page.collection == "branches"): 그 지점의 유효 URL(talktalk-url.html)로 바로 가는 링크. 비면 버튼 없음.
+  - 그 밖의 페이지(메인·404 등): talktalk-picker.html(variant="float") — 지점 선택 상자, 지점이 1개면 바로 가는 링크, 0개면 없음.
   - 아이콘은 talktalk-icon.html("경로|가로|세로")에서 받는다. 경로가 비면 56×56 원형 임시 버튼.
   - 공식 아이콘은 변형 없이(마스크·배경·테두리 없음) width·height 속성으로만 크기를 정한다.
+  - 버튼 안쪽 마크업(아이콘·임시 버튼·라벨)은 여기서 한 번만 만들고 링크·지점 선택 상자가 같이 쓴다.
 {%- endcomment -%}
-{%- capture tt_url -%}{%- include talktalk-url.html -%}{%- endcapture -%}
-{%- assign tt_url = tt_url | strip -%}
-{%- if tt_url != "" -%}
-{%- assign tt_preview = false -%}{%- if tt_url == "#talktalk-preview" -%}{%- assign tt_preview = true -%}{%- endif -%}
 {%- capture tt_icon_info -%}{%- include talktalk-icon.html -%}{%- endcapture -%}
 {%- assign tt_icon = tt_icon_info | strip | split: "|" -%}
-<a class="talktalk-float" href="{{ tt_url | escape }}"
-   {%- unless tt_preview %} target="_blank" rel="noopener"{% endunless %}
-   data-track="talktalk_click" data-location="float"
-   aria-label="톡톡 상담{% unless tt_preview %} (네이버 톡톡, 새 창){% endunless %}">
+{%- capture tt_float_inner -%}
   {%- if tt_icon[0] != "" %}
   <img class="talktalk-float__icon" src="{{ tt_icon[0] | relative_url | escape }}" alt="" width="{{ tt_icon[1] | escape }}" height="{{ tt_icon[2] | escape }}">
   {%- else %}
   <span class="talktalk-float__fallback" aria-hidden="true">톡톡</span>
   {%- endif %}
-  <span class="talktalk-float__label">톡톡 상담</span>
-</a>
+  <span class="talktalk-float__label" aria-hidden="true">톡톡 상담</span>
+{% endcapture -%}
+{%- if page.collection == "branches" -%}
+{%- capture tt_url -%}{%- include talktalk-url.html branch=page -%}{%- endcapture -%}
+{%- assign tt_url = tt_url | strip -%}
+{%- if tt_url != "" -%}
+<a class="talktalk-float" {% include talktalk-link.html url=tt_url location="float" branch=page.slug label="톡톡 상담" %}>{{ tt_float_inner }}</a>
+{%- endif -%}
+{%- else -%}
+{%- include talktalk-picker.html label="톡톡 상담" location="float" class="talktalk-float" variant="float" inner=tt_float_inner -%}
 {%- endif -%}

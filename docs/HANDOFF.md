@@ -2,7 +2,7 @@
 
 - 갱신: 2026-12-08. T0~T11과 T9 후속 수정까지 끝내고 `feature/officevalley`에 push한 상태
 - 브랜치: `feature/officevalley` (PR #1, draft). **master는 T12 전까지 건드리지 않는다. PR #1도 T12 전에는 merge하지 않는다.**
-- 근거 문서: [의도](intent/officevalley.md) · [스펙 v12](spec/officevalley-site.md) · [계획 v12](spec/officevalley-plan.md) · [콘텐츠 수정 가이드](EDITING.md)
+- 근거 문서: [의도](intent/officevalley.md) · [스펙 v13](spec/officevalley-site.md) · [계획 v13](spec/officevalley-plan.md) · [콘텐츠 수정 가이드](EDITING.md)
 
 이 문서는 다른 PC나 새 세션에서 T12(배포)를 이어받는 데 필요한 내용을 다룬다. CP는 계획 §4의 검증 체크포인트(CP2: T6 후, CP3: T9 후, CP4: 배포 후), R번호는 스펙의 위험 항목(R2: 톡톡 아이콘, R5: 롤백)이다. "legacy 방식"은 GitHub Pages가 Actions 없이 master 브랜치를 직접 빌드하는 예전 설정을 말한다. §1 프롬프트를 붙여 넣고, §2 환경 준비 → §3 상태 확인 → §4 T12 순서로 읽는다. §6은 이전 작업에서 실제로 겪은 함정이다.
 
@@ -19,7 +19,7 @@
 
 ```text
 docs/HANDOFF.md를 끝까지 읽고 그대로 이어서 진행해 주세요.
-오피스 밸리 사이트의 T12(배포)를 진행합니다. 실제 네이버 톡톡 URL은 <여기에 URL>입니다. T12 진행을 승인합니다.
+오피스 밸리 사이트의 T12(배포)를 진행합니다. 지점별 네이버 톡톡 URL 3개는 이미 지점 파일에 들어 있습니다(2026-12-08). T12 진행을 승인합니다.
 - 먼저 HANDOFF.md §2의 환경 준비와 §3의 상태 확인을 하고, 결과가 문서와 다르면 멈추고 알려 주세요.
 - T12는 계획(docs/spec/officevalley-plan.md) T12의 진입 체크리스트와 순서 ①~⑤를 그대로 따릅니다. master를 체크아웃할 수 있는 폴더(§2의 새 clone, 또는 `git worktree list`에서 [master]가 붙은 폴더)에서 진행하고, ①의 커밋은 feature/officevalley에 만듭니다.
 - Pages 설정 변경(PUT)과 master push는 순서대로 하되, 각 단계 결과를 확인한 뒤 다음 단계로 넘어갑니다. 실패하면 멈추고 보고합니다.
@@ -96,9 +96,9 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 
 ## 4. 남은 작업: T12 배포
 
-- **진입 조건:** 실제 네이버 톡톡 URL 확보 + 사용자 승인. 둘 다 없으면 시작하지 않는다.
+- **진입 조건:** 실제 네이버 톡톡 URL 확보 + 사용자 승인. 둘 다 없으면 시작하지 않는다. URL은 2026-12-08 지점별로 받아 `_branches/*.md`의 `talktalk_url`에 넣었고 `require_talktalk: true`도 켰다(스펙 §11 Q9, 계획 "지점별 톡톡").
 - **순서:** 계획 T12의 진입 체크리스트와 ①~⑤를 그대로 따른다. 요약하면 다음과 같다.
-  1. URL을 브라우저에서 열어 상담 화면이 뜨는지 확인 → `_data/site.yml`에 URL과 `require_talktalk: true` → production 빌드·링크 검사 → 커밋
+  1. 지점별 URL 3개(군포 `wcst7v`, 평택 `wcea5e`, 화성병점 `wgm3vua` — 전체 주소는 계획 T12 ①)를 브라우저에서 하나씩 열어 각각 상담 화면이 뜨는지 확인 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
   2. `git push origin todo-site-final` → feature 브랜치 push → `bash scripts/ci-status.sh`로 build 통과 확인
   3. Pages를 Actions 방식으로 전환(`build_type=workflow`)하고 배포 브랜치 정책 확인
   4. `git switch master && git merge --ff-only feature/officevalley && git push origin master` → deploy 성공 확인

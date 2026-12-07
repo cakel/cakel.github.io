@@ -107,7 +107,7 @@ PowerShell에서 production 빌드:
 try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remove-Item Env:JEKYLL_ENV -ErrorAction SilentlyContinue }
 ```
 
-- 미리보기(`_config.dev.yml` 포함)에서는 톡톡 주소가 비어 있어도 상담 버튼 모양이 보이도록 `#talktalk-preview`라는 가짜 주소가 들어갑니다. 배포 빌드에는 쓰이지 않습니다.
+- 미리보기(`_config.dev.yml` 포함)에서는 톡톡 주소가 없는 지점도 상담 버튼(과 메인의 지점 선택 목록) 모양이 보이도록 `#talktalk-preview`라는 가짜 주소가 들어갑니다. 누르면 페이지 안에서만 움직이고 톡톡은 열리지 않습니다. 배포 빌드에는 쓰이지 않습니다.
 - `_config.yml`을 고쳤으면 미리보기 서버를 껐다가 다시 켜야 반영됩니다.
 
 ---
@@ -121,7 +121,8 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 | 메인 "모든 지점 공통 혜택" 카드 | `_data/home.yml` ★ | `features` (1~6개, 각 `icon`·`title`·`text`) |
 | 메인 "자주 묻는 질문" | `_data/home.yml` ★ | `faq` (각 `q`·`a`, 0개면 섹션이 사라짐) |
 | 메인 하단 상담 영역 제목·버튼 | `_data/home.yml` ★ | `bottom_cta.title`, `bottom_cta.cta_label` |
-| 톡톡 주소, 아이콘, 전화, 사업자 정보, 분석 ID | `_data/site.yml` ★ | [7절](#7-톡톡-상담-주소아이콘전화번호), [12절](#12-방문-분석-켜기) |
+| 지점의 톡톡 상담 주소 | `_branches/<슬러그>.md` ★ | `talktalk_url` ([7절](#7-톡톡-상담-주소아이콘전화번호)) |
+| 톡톡 공통 예비 주소·`require_talktalk`, 아이콘, 전화, 사업자 정보, 분석 ID | `_data/site.yml` ★ | [7절](#7-톡톡-상담-주소아이콘전화번호), [12절](#12-방문-분석-켜기) |
 | 지점 이름·요약·주소·운영시간·교통·요금·시설·사진 | `_branches/<슬러그>.md` ★ front matter | 아래 표 |
 | 지점 소개 글 | `_branches/<슬러그>.md` ★ 본문 | [6절](#6-지점-소개-본문-쓰기) |
 | 사진 파일 | `assets/images/` 아래 | [5절](#5-사진-바꾸기추가하기) |
@@ -140,6 +141,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 | `image` | 선택 | 메신저·SNS 공유 미리보기 이미지(1200×630 권장, jpg·png만). 쓰지 않으면 **줄을 통째로 지웁니다**(빈 값 금지) |
 | `address` | 필수 | 기본 정보의 주소 |
 | `map_url` | 선택 | "네이버 지도에서 보기" 버튼. 없으면 버튼이 사라짐 |
+| `talktalk_url` | 선택 ※ | 이 지점의 네이버 톡톡 상담 주소. 지점 페이지의 상담 버튼, 메인·404의 지점 선택 목록에 쓰임. ※ 지금 설정(`require_talktalk: true`)에서는 이 값이나 `_data/site.yml`의 공통 주소 중 하나가 꼭 있어야 함([7절](#7-톡톡-상담-주소아이콘전화번호)) |
 | `hours` | 선택 | 운영시간. 없으면 줄이 사라짐 |
 | `transport` | 선택 | 교통편 목록. 없으면 줄이 사라짐 |
 | `plans` | 필수 | 요금 안내 (1개 이상, 각 `name`·`price` 필수, `note` 선택) |
@@ -148,7 +150,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 
 - 위 표에 없는 키는 쓸 수 없습니다. 오타(`hour`, `prise`)도 빌드 오류로 알려 줍니다. `layout`, `permalink`, `published` 같은 키도 금지입니다(자동으로 정해짐).
 - 선택 항목을 쓰지 않을 때:
-  - 글자 값인 `hours`·`map_url`은 줄을 지우거나 값을 비우면(`hours: ""`, 공백만 있어도) 화면에서 해당 부분이 사라집니다.
+  - 글자 값인 `hours`·`map_url`은 줄을 지우거나 값을 비우면(`hours: ""`, 공백만 있어도) 화면에서 해당 부분이 사라집니다. `talktalk_url`도 같지만, 지금 설정에서는 공통 주소가 없으면 빌드가 실패합니다([7절](#7-톡톡-상담-주소아이콘전화번호)).
   - 목록인 `transport`·`facilities`는 **줄을 통째로 지우거나 `transport: []`처럼 빈 목록으로** 씁니다. `transport: " "`처럼 공백만 넣으면 빌드는 통과하지만 화면에 빈 항목이 하나 생깁니다.
   - `image`는 줄을 통째로 지워야 합니다(빈 값 금지).
 
@@ -166,7 +168,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 - 다음 경우에는 **반드시** 따옴표로 감쌉니다.
   - 값에 `: `(콜론+공백)이 들어 있을 때 — 따옴표가 없으면 YAML 문법 오류가 납니다([10.3절](#103-yaml-문법-오류-영문-메시지)).
   - 값 중간에 ` #`(공백+샵)이 있을 때 — 따옴표가 없으면 **오류 없이** ` #`부터 뒤가 주석(메모)으로 처리되어 사라집니다. 예: `name: 1층 #라운지` → 화면에는 `1층`만 나옵니다. 빌드가 통과하므로 화면에서 글자가 잘렸는지 직접 확인해야 합니다. (`x#y`처럼 앞에 공백이 없는 `#`은 그대로 나옵니다.)
-  - 값이 `#`으로 시작할 때 — 값 전체가 빈 값이 됩니다. 필수 항목이면 `비어 있으면 안 됩니다` 오류가 나고(예: `region: #경기 군포시`), 선택 항목은 대개 오류 없이 화면에서 사라집니다(예: `hours: #평일 09:00`). 단 지점의 `image`는 `image: 값이 비어 있습니다` 오류가 나고([2절](#2-무엇을-어디서-고치나)의 예외), `require_talktalk: true`일 때 `talktalk_url`은 배포 빌드가 실패합니다([7절](#require_talktalk)).
+  - 값이 `#`으로 시작할 때 — 값 전체가 빈 값이 됩니다. 필수 항목이면 `비어 있으면 안 됩니다` 오류가 나고(예: `region: #경기 군포시`), 선택 항목은 대개 오류 없이 화면에서 사라집니다(예: `hours: #평일 09:00`). 단 지점의 `image`는 `image: 값이 비어 있습니다` 오류가 나고([2절](#2-무엇을-어디서-고치나)의 예외), `require_talktalk: true`일 때 지점의 `talktalk_url`이 이렇게 비고 공통 주소도 없으면 배포 빌드가 실패합니다([7절](#require_talktalk)).
   - 값이 숫자처럼 보일 때(전화번호, 연도 등) — 따옴표가 없으면 숫자로 읽힙니다. 특히 `0`으로 시작하는 번호는 다른 수(8진수)로 바뀌어 읽혀 오류가 납니다.
   - `yes`, `no`, `true`, `false`, `on`, `off`처럼 참/거짓으로 읽히는 낱말.
 - 값 안에 큰따옴표를 넣어야 하면 작은따옴표로 감쌉니다: `a: '"공유오피스"란 무엇인가요?'`.
@@ -306,17 +308,48 @@ plans:
 
 ## 7. 톡톡 상담 주소·아이콘·전화번호
 
-모두 `_data/site.yml`에 있습니다.
+톡톡 상담 계정은 **지점마다 따로** 있습니다(2026-12-08 결정). 지점의 상담 주소는 각 지점 파일(`_branches/<슬러그>.md`)에 있고, 나머지(공통 예비 주소, `require_talktalk`, 아이콘, 전화, 사업자 정보)는 `_data/site.yml`에 있습니다.
 
-### 톡톡 주소 (`talktalk_url`)
+### 상담 버튼이 어디로 가나
+
+![톡톡 상담 버튼이 어느 주소로 가는지: 지점마다 쓸 주소는 지점 파일의 talktalk_url, 비어 있으면 _data/site.yml의 공통 talktalk_url, 둘 다 비면 상담 주소 없음(require_talktalk: true면 배포 빌드 실패, false면 그 지점 상담 버튼만 빠짐). 지점 페이지의 플로팅 버튼과 "이 지점 상담하기"는 그 지점 톡톡으로 바로, 메인·404의 플로팅·히어로·하단 버튼은 "상담할 지점을 고르세요" 목록을 열고 고른 지점 톡톡으로(1곳뿐이면 바로)](images/talktalk-flow.svg)
+
+- **지점 페이지**(`/gunpo/` 등): 오른쪽 아래 플로팅 버튼과 "이 지점 상담하기" 버튼이 **그 지점 톡톡**을 새 창으로 엽니다.
+- **메인·404 페이지**: 플로팅 버튼, 메인 맨 위 버튼, 메인 하단 버튼을 누르면 **"상담할 지점을 고르세요" 목록**이 펼쳐집니다. 지점을 누르면 그 지점 톡톡이 새 창으로 열립니다.
+  - 목록에는 상담 주소가 있는 지점이 지점 순서(`order`)대로 나옵니다. 지점을 추가·삭제하면 목록도 저절로 바뀝니다.
+  - 상담 주소가 있는 지점이 하나뿐이면 목록 없이 바로 그 지점 톡톡이 열립니다.
+  - 목록은 바깥을 누르거나 `Esc` 키를 누르면 닫힙니다. 오른쪽 아래 버튼으로 목록을 연 동안에는 페이지 맨 아래에 그만큼 빈 공간이 생겨, 끝까지 내리면 맨 아래 줄(저작권 표시)이 목록에 가리지 않고 보입니다.
+- 각 지점이 쓰는 주소: ① 그 지점 파일의 `talktalk_url` → ② 비어 있으면 `_data/site.yml`의 공통 `talktalk_url` → ③ 둘 다 비면 그 지점은 상담 버튼이 없음(지금 설정에서는 빌드 실패, 아래 [`require_talktalk`](#require_talktalk)).
+
+### 지점 톡톡 주소 (`_branches/<슬러그>.md`의 `talktalk_url`)
 
 ```yaml
-talktalk_url: "https://talk.naver.com/ct/w4abcd?frm=mnmb#nafullscreen"
+talktalk_url: "https://talk.naver.com/ct/wcst7v"
 ```
 
-- 네이버가 준 상담 링크를 **쿼리(`?` 뒤)와 `#` 뒤까지 자르지 말고 그대로** 붙여 넣습니다. `https://talk.naver.com/`으로 시작해야 합니다.
-- 값이 비면(`""`) 모든 페이지의 상담 버튼(플로팅 버튼, 히어로·하단 버튼)이 사라집니다.
-- 바꾼 뒤에는 공개 사이트에서 버튼을 눌러 **상담 대화 화면이 실제로 열리는지** 확인합니다. 링크 검사는 외부 주소를 검사하지 않습니다.
+지금 들어 있는 주소:
+
+| 지점 | 파일 | `talktalk_url` |
+|---|---|---|
+| 군포점 | `_branches/gunpo.md` | `https://talk.naver.com/ct/wcst7v` |
+| 평택점 | `_branches/pyeongtaek.md` | `https://talk.naver.com/ct/wcea5e` |
+| 화성병점점 | `_branches/hwaseong-byeongjeom.md` | `https://talk.naver.com/ct/wgm3vua` |
+
+- 네이버가 준 상담 링크를 **쿼리(`?` 뒤)와 `#` 뒤까지 자르지 말고 그대로** 붙여 넣습니다(예: `"https://talk.naver.com/ct/w4abcd?frm=mnmb#nafullscreen"`). `https://talk.naver.com/`으로 시작해야 합니다. 큰따옴표로 감쌉니다.
+- 주소를 바꾸는 순서:
+  1. 새 주소를 브라우저에서 열어 **그 지점의 상담 대화 화면이 뜨는지** 확인합니다. 링크 검사는 외부 주소를 검사하지 않으므로 직접 봐야 합니다.
+  2. 그 지점 파일의 `talktalk_url` 값만 바꿉니다. 다른 지점 파일의 주소와 헷갈리지 않게 파일 이름을 확인합니다.
+  3. 커밋·push 후 배포가 끝나면([11절](#11-배포-결과-확인-ci)) 공개 사이트에서 ① 그 지점 페이지의 "이 지점 상담하기" ② 메인 목록의 그 지점 항목을 눌러 새 주소가 열리는지 확인합니다.
+
+### 공통 예비 주소 (`_data/site.yml`의 `talktalk_url`)
+
+```yaml
+talktalk_url: ""
+```
+
+- 자기 `talktalk_url`이 **없는** 지점이 대신 쓰는 주소입니다. 지금은 세 지점 모두 자기 주소가 있어 비워 둡니다.
+- 쓰는 예: 새 지점을 열었는데 아직 그 지점의 톡톡 계정이 없을 때, 대표로 상담받을 계정 주소를 여기에 넣으면 그 지점의 상담 버튼이 그 계정으로 갑니다. 자기 주소가 있는 지점에는 영향이 없습니다.
+- 형식 규칙은 지점 주소와 같습니다.
 
 ### `require_talktalk`
 
@@ -324,14 +357,15 @@ talktalk_url: "https://talk.naver.com/ct/w4abcd?frm=mnmb#nafullscreen"
 require_talktalk: true
 ```
 
-- `true`이면 배포 빌드에서 `talktalk_url`이 비었을 때 **빌드가 실패**합니다(실수로 주소를 지워 상담 버튼이 조용히 사라지는 것을 막음). 첫 배포 때 `true`로 바뀝니다.
+- 지금은 `true`입니다(첫 배포 조건). `true`이면 배포 빌드에서 **상담 주소가 없는 지점**(지점 `talktalk_url`도, 공통 주소도 비어 있음)이 하나라도 있으면 **빌드가 실패**하고, 메시지에 그 지점 파일과 이름이 나옵니다([10.2절](#102-자주-나오는-오류)). 실수로 주소를 지워 어떤 지점의 상담 버튼이 조용히 사라지는 것을 막습니다.
+- 새 지점을 추가할 때도 이 검사가 적용됩니다([8절](#8-지점-추가삭제)).
 - 이 설정은 **주소만** 강제합니다. 공식 아이콘이 없어도 경고만 나오고 빌드는 됩니다.
-- 톡톡 상담을 일부러 끄려면 `require_talktalk: false`로 바꾼 뒤 주소를 비웁니다.
+- 어떤 지점의 톡톡 상담을 일부러 빼려면 `require_talktalk: false`로 바꾼 뒤 그 지점의 `talktalk_url` 줄을 지웁니다(공통 주소도 비어 있어야 함). 그 지점 페이지에서 상담 버튼이 사라지고 메인·404 목록에서도 빠집니다. 모든 지점 주소와 공통 주소를 비우면 모든 상담 버튼이 사라집니다.
 
 ### 톡톡이 없고 전화만 있을 때
 
-- 톡톡 주소를 비우고 `phone`만 남기면 메인 하단 영역에는 전화 버튼만 남습니다. 이때 `_data/home.yml`의 `bottom_cta.title`이 "궁금한 점은 톡톡으로 편하게 물어보세요"처럼 톡톡을 권하는 문구이면 어색하므로 **전화를 권하는 문구로 바꿉니다**(예: `"궁금한 점은 전화로 편하게 물어보세요"`).
-- 톡톡 주소와 전화가 모두 비면 하단 영역 전체가 사라집니다.
+- 모든 지점의 톡톡 주소와 공통 주소를 비우고(`require_talktalk: false` 필요) `phone`만 남기면 메인 하단 영역에는 전화 버튼만 남습니다. 이때 `_data/home.yml`의 `bottom_cta.title`이 "궁금한 점은 톡톡으로 편하게 물어보세요"처럼 톡톡을 권하는 문구이면 어색하므로 **전화를 권하는 문구로 바꿉니다**(예: `"궁금한 점은 전화로 편하게 물어보세요"`).
+- 톡톡 주소가 있는 지점이 하나도 없고 전화도 비면 하단 영역 전체가 사라집니다.
 
 ### 공식 아이콘 (`talktalk_icon`, `talktalk_icon_size`)
 
@@ -377,9 +411,10 @@ phone: "031-123-4567"
 4. **필수 값 고치기:** `title`, `short`, `description`, `order`, `region`, `thumbnail`, `hero_image`, `address`, `plans`, `gallery`를 새 지점에 맞게 바꿉니다.
    - `order`: 따옴표 없는 정수, **다른 지점과 겹치지 않는 값**(메뉴·카드 순서가 이 숫자 순).
    - `description`: **다른 지점, 메인(`_config.yml`의 `description`), 404 페이지와 모두 다른 문장**(하나라도 같으면 규칙 11로 빌드 실패 — 검색 결과 설명이 겹치지 않게). 사이트 설명을 그대로 복사해 쓰지 않습니다.
+   - `talktalk_url`: **새 지점의 톡톡 상담 주소**로 바꿉니다([7절](#지점-톡톡-주소-_branches슬러그md의-talktalk_url)). 복사해 온 파일의 다른 지점 주소가 남아 있으면 새 지점 상담이 그 지점으로 가므로 꼭 바꿉니다. 아직 계정이 없으면 줄을 지웁니다 — 이때 `require_talktalk: true`(지금 설정)이고 `_data/site.yml`의 공통 주소도 비어 있으면 빌드가 실패하므로, 공통 주소를 채우거나 `require_talktalk: false`로 바꿉니다.
    - 복사해 온 파일의 사진 경로가 남아 있지 않은지 확인합니다.
 5. 지점 구성이 바뀌었으니 `_config.yml`의 `description`(과 필요하면 `tagline`)을 고칩니다([3절](#사이트-이름설명-_configyml)).
-6. 커밋·push. 새 지점은 메인 카드, 헤더 메뉴, 푸터, 메인 히어로 부제, 다른 지점 페이지의 "다른 지점 보기"에 **자동으로** 나타납니다.
+6. 커밋·push. 새 지점은 메인 카드, 헤더 메뉴, 푸터, 메인 히어로 부제, 다른 지점 페이지의 "다른 지점 보기", 메인·404의 톡톡 지점 선택 목록(상담 주소가 있을 때)에 **자동으로** 나타납니다.
 
 ### 지점 삭제 (폐점)
 
@@ -387,7 +422,7 @@ phone: "031-123-4567"
 2. 그 지점의 사진 폴더(`assets/images/branches/<슬러그>/`)도 지웁니다(남아 있어도 빌드는 되지만 쓸모없는 파일이 공개됨).
 3. 다른 지점 본문이나 `home.yml` 문구에서 그 지점을 언급하거나 `/<슬러그>/`로 링크했으면 고칩니다(남은 링크는 링크 검사에서 실패합니다).
 4. `_config.yml`의 `description`·`tagline`에서 지점 이름을 고칩니다.
-5. 지점이 1개만 남으면 "다른 지점 보기" 섹션은 자동으로 사라집니다.
+5. 지점이 1개만 남으면 "다른 지점 보기" 섹션은 자동으로 사라지고, 메인·404의 톡톡 버튼은 목록 없이 그 지점 톡톡으로 바로 갑니다. 지운 지점은 톡톡 지점 선택 목록에서도 저절로 빠집니다.
 
 - 슬러그(주소) 변경은 이미 알려진 주소가 바뀌는 일이라 개발자와 먼저 상의합니다.
 
@@ -406,7 +441,8 @@ phone: "031-123-4567"
 | "공간 사진" | `_includes/gallery.html` |
 | "요금 안내" | `_includes/price-table.html` |
 | "톡톡 상담"(플로팅 버튼 라벨·이름), 임시 버튼의 "톡톡" | `_includes/talktalk-float.html` |
-| 상담 버튼 이름 뒤의 "(네이버 톡톡, 새 창)" | `_includes/talktalk-button.html`, `_includes/talktalk-float.html` |
+| 상담 버튼 이름 뒤의 "(네이버 톡톡, 새 창)" | `_includes/talktalk-link.html` |
+| 톡톡 지점 선택 목록의 제목 "상담할 지점을 고르세요", 항목 "{지점명} 톡톡 상담", 여는 버튼 뒤의 "(지점 선택)"(화면에는 안 보이고 화면 읽기 프로그램이 읽음) | `_includes/talktalk-picker.html` |
 | "메뉴 열기", "지점 메뉴" | `_includes/header.html` |
 | "메뉴 열기"/"메뉴 닫기"(메뉴를 여닫을 때 바뀌는 이름) | `assets/js/main.js` |
 | 푸터 표지 "상호", "대표", "사업자등록번호", "주소", "전화", "이메일", "지점 바로가기", 저작권 줄 | `_includes/footer.html` |
@@ -434,7 +470,7 @@ phone: "031-123-4567"
 ```text
          콘텐츠 검증 경고: [규칙 8] _data/site.yml: talktalk_icon 파일 /assets/images/common/talktalk.png이 없습니다 — 공식 아이콘 대신 임시 "톡톡" 버튼이 표시됩니다
          콘텐츠 검증 실패: 3건 — 아래 내용을 고친 뒤 다시 빌드하세요
-                    - [규칙 2] _branches/gunpo.md: 알 수 없는 키 "hour" — 오타인지 확인하세요(예: hour → hours). 쓸 수 있는 키: title, short, description, order, region, thumbnail, hero_image, image, address, map_url, hours, transport, plans, facilities, gallery
+                    - [규칙 2] _branches/gunpo.md: 알 수 없는 키 "hour" — 오타인지 확인하세요(예: hour → hours). 쓸 수 있는 키: title, short, description, order, region, thumbnail, hero_image, image, address, map_url, talktalk_url, hours, transport, plans, facilities, gallery
                     - [규칙 3] _branches/gunpo.md: order는 따옴표 없는 정수여야 합니다 — 현재 "1"(문자열). 예: order: 1
                     - [규칙 8] _data/site.yml: phone: 문자열이어야 하는데 숫자(52771191)로 읽혔습니다 — 값을 따옴표로 감싸세요(예: phone: "…"). 따옴표가 없으면 0으로 시작하는 숫자는 다른 수(8진수)로 바뀌어 읽힙니다
              ERROR: YOUR SITE COULD NOT BE BUILT:
@@ -463,8 +499,8 @@ phone: "031-123-4567"
 | `이미지가 너무 큽니다(…KB)` | 500KB 초과 | 사진을 줄이고 압축 |
 | `image: 값이 비어 있습니다` | 지점의 `image:` 값만 지움 | `image` 줄을 통째로 지움 |
 | `map_url은 https://map.naver.com/… 또는 https://naver.me/…` / `한글 등 영문 외 문자` | 지도 주소 형식 | 네이버 지도의 공유 주소나, 브라우저 주소창에서 복사한 `%`로 인코딩된 주소를 그대로 붙여 넣음 |
-| `talktalk_url은 네이버가 준 상담 링크(https://talk.naver.com/…)를` | 톡톡 주소 형식 | [7절](#톡톡-주소-talktalk_url) |
-| `require_talktalk: true인데 talktalk_url이 비어 있습니다` | 톡톡 주소를 지움 | 주소를 되살리거나, 일부러 끄는 것이면 [7절](#require_talktalk) |
+| `talktalk_url은 네이버가 준 상담 링크(https://talk.naver.com/…)를` | 톡톡 주소 형식(메시지 앞의 파일 이름이 지점 파일이면 지점 주소, `_data/site.yml`이면 공통 주소) | [7절](#지점-톡톡-주소-_branches슬러그md의-talktalk_url) |
+| `…의 톡톡 상담 주소(talktalk_url)가 없습니다 — _data/site.yml이 require_talktalk: true라서` | 메시지의 지점 파일에 톡톡 주소가 없고 공통 주소도 비어 있음(주소를 지웠거나, 새 지점에 넣지 않음) | 그 지점 파일에 `talktalk_url`을 넣거나 공통 주소를 채움. 일부러 뺀 것이면 [7절](#require_talktalk) |
 | `본문에 쓸 수 없는 문법이 있습니다` (규칙 9) | 본문의 HTML·`{:`·`&#` 등 | [6절](#6-지점-소개-본문-쓰기) |
 | `본문 표의 칸이 너무 많습니다(…칸)` (규칙 9) | 본문 표가 12칸 이상(11칸은 경고만) | 표를 10칸 이하로 나눔 — [6절 표](#표는-10칸-이하) |
 | `[규칙 12]` 본문 링크 | 허용되지 않는 링크 주소 | [6절 링크](#링크) |
@@ -473,6 +509,19 @@ phone: "031-123-4567"
 | `front matter(맨 위의 --- 로 둘러싼 정보 블록)가 없습니다` | 지점 파일 맨 위 `---` 누락 | 맨 위에 `---`, 정보, `---` |
 | `front matter가 없는 HTML 파일입니다` | 루트에 정보 블록 없는 `.html` 추가 | [13절](#13-검색-엔진-소유-확인-파일-추가) 이름 규칙에 맞춤 |
 | `파일 맨 앞에 UTF-8 BOM이 있습니다` | BOM | [10.4절](#104-bom-오류와-저장-방법) |
+
+톡톡 주소 오류의 실제 출력 예(평택점 파일에서 `talktalk_url` 줄을 지운 경우, 공통 주소는 빈 값):
+
+```text
+         콘텐츠 검증 실패: 1건 — 아래 내용을 고친 뒤 다시 빌드하세요
+                    - [규칙 8] _branches/pyeongtaek.md: 평택점의 톡톡 상담 주소(talktalk_url)가 없습니다 — _data/site.yml이 require_talktalk: true라서 상담 버튼이 없는 지점이 배포되지 않도록 빌드를 멈춥니다. 이 파일에 talktalk_url: "https://talk.naver.com/…"을 넣거나 _data/site.yml의 공통 talktalk_url을 채우세요(일부러 뺀 것이면 require_talktalk: false)
+```
+
+군포점 파일의 주소를 `http://`로 잘못 쓴 경우:
+
+```text
+                    - [규칙 8] _branches/gunpo.md: talktalk_url은 네이버가 준 상담 링크(https://talk.naver.com/…)를 그대로 붙여 넣어야 합니다 — 현재 "http://talk.naver.com/ct/wcst7v"
+```
 
 ### 10.3 YAML 문법 오류 (영문 메시지)
 
@@ -553,7 +602,7 @@ GA4(Google Analytics 4)와 네이버 애널리틱스를 넣을 자리가 준비�
    - **실제 ID의 형식을 다시 확인합니다.** 위 형식과 다르면 빌드가 실패합니다. 실제 네이버 ID가 이 형식(영문·숫자·밑줄)에 맞지 않으면 ID를 고치지 말고 개발자에게 검증 규칙 조정을 요청합니다.
    - 하나만 써도 됩니다. 비워 두면 그 도구는 꺼집니다.
 3. push 후 배포가 끝나면 **실제로 수신되는지** 확인합니다. 분석 코드는 **배포된 사이트에만** 들어가고 로컬 미리보기에는 나오지 않습니다.
-   - GA4: GA4 관리 화면의 실시간 보고서, 또는 DebugView(Google Tag Assistant로 디버그 모드를 켠 뒤)에서 내 방문과 상담 버튼 클릭 이벤트 `talktalk_click`이 보이는지 확인합니다.
+   - GA4: GA4 관리 화면의 실시간 보고서, 또는 DebugView(Google Tag Assistant로 디버그 모드를 켠 뒤)에서 내 방문과 상담 버튼 클릭 이벤트 `talktalk_click`이 보이는지 확인합니다(이벤트에는 누른 위치 `location`과 지점 `branch`가 함께 들어갑니다. 메인·404의 지점 선택 목록을 **여는** 클릭은 세지 않고, 목록에서 지점을 누른 클릭만 셉니다).
    - 네이버 애널리틱스: 실시간 분석 화면에서 내 방문이 잡히는지 확인합니다(네이버는 페이지 방문만 기록, 버튼 클릭 이벤트는 GA4만).
    - 각 서비스의 메뉴 위치는 바뀔 수 있으니 서비스 도움말을 따릅니다.
 
@@ -674,13 +723,13 @@ bash scripts/rollback-todo.sh
 |---|---|
 | 0 | `_config.yml`: `title`·`tagline`·`description` 필수, `baseurl` 빈 값, 배포 빌드의 `url` 형식(`https://도메인`, 끝 `/` 없음), `unlinked_html` 형식 |
 | 1 | `_branches/` 폴더: 파일 이름(슬러그) 형식·예약어, 하위 폴더 금지, front matter 있음, BOM 없음, 지점 1개 이상 |
-| 2 | 지점 필수 글자 항목(`title`·`short`·`description`·`region`·`address`), 알 수 없는 키 |
+| 2 | 지점 필수 글자 항목(`title`·`short`·`description`·`region`·`address`), 알 수 없는 키(쓸 수 있는 키에 `talktalk_url` 포함) |
 | 3 | 지점 `order`: 따옴표 없는 정수, 중복 없음 |
 | 4 | 지점 목록 항목: `plans`·`gallery`(1개 이상), `facilities`, `transport`, `hours` |
 | 5 | 이미지 경로: `/assets/images/`로 시작, 허용 확장자, 실제 파일(대소문자까지) 존재 |
 | 6 | 지점 `map_url`: 네이버 지도 `https://` 주소 |
 | 7 | `_data/home.yml`: 키 이름, 필수 값, `features` 1~6개 |
-| 8 | `_data/site.yml`: 키 이름, 톡톡 주소·아이콘·크기, 전화, 분석 ID 형식, `require_talktalk` |
+| 8 | `_data/site.yml`: 키 이름, 톡톡 공통 주소·아이콘·크기, 전화, 분석 ID 형식, `require_talktalk` / 지점 파일의 `talktalk_url` 형식 / `require_talktalk: true`일 때 지점마다 상담 주소 있음 |
 | 9 | 지점 본문: 순수 Markdown만(HTML·`{:`·`&#` 등 금지), 표 11칸 경고·12칸 이상 실패 |
 | 10 | 필수 파일(`og.png`·`favicon.svg`·제목 폰트), 이미지 500KB 이하(300KB 초과 경고), front matter 없는 `.html` 금지 |
 | 11 | 완성된 모든 페이지: `<title>`·설명이 있고 페이지끼리 서로 다름 |

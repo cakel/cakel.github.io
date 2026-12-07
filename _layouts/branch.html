@@ -22,7 +22,7 @@ layout: default
     <div class="container hero__inner">
       <h1 class="hero__title" id="branch-title">{{ page.title | escape }}</h1>
       <p class="hero__subtitle">{{ page.description | escape }}</p>
-      {%- capture b_button -%}{%- include talktalk-button.html label="이 지점 상담하기" location="branch-hero" class="btn btn--talktalk btn--lg" -%}{%- endcapture -%}
+      {%- capture b_button -%}{%- include talktalk-button.html label="이 지점 상담하기" location="branch-hero" class="btn btn--talktalk btn--lg" branch=page -%}{%- endcapture -%}
       {%- assign b_button = b_button | strip -%}
       {%- if b_button != "" %}
       <div class="hero__actions">

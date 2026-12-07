@@ -8,6 +8,7 @@ thumbnail: /assets/images/branches/pyeongtaek/thumb.svg
 hero_image: /assets/images/branches/pyeongtaek/hero.svg
 address: "(임시) 경기도 평택시 평택동 OO빌딩 O층"
 map_url: "https://map.naver.com/p/search/%ED%8F%89%ED%83%9D%EC%97%AD"
+talktalk_url: "https://talk.naver.com/ct/wcea5e"   # 이 지점의 네이버 톡톡 상담 링크 그대로 (2026-12-08 사용자 제공)
 hours: "(임시) 24시간 (상주 매니저 평일 09:00–18:00)"
 transport:
   - "(임시) 1호선 평택역 도보 7분"
