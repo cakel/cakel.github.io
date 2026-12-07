@@ -5,7 +5,7 @@
 # 소유자가 YAML·Markdown을 고치다 생기는 실수(필드 누락, 타입, 슬러그·경로·대소문자, front matter 누락 등)를
 # 빌드 실패 + 한국어 메시지로 바꾼다. 위반을 모두 모아 출력한 뒤 빌드를 멈춘다(로컬·CI 공통).
 #
-# 구현 범위: :post_read 규칙 0~10 (T3), :post_render 규칙 12(렌더링된 본문 링크, T5). 규칙 11(메타 중복)은 T8.
+# 구현 범위: :post_read 규칙 0~10 (T3), :post_render 규칙 11(메타 존재·중복, T8)·12(렌더링된 본문 링크, T5).
 #
 # 원칙
 # - 타입부터 검사한 뒤 값에 접근한다(예상과 다른 타입도 Ruby 예외 대신 한국어 위반으로 보고).
@@ -777,7 +777,12 @@ module OfficeValley
 
     # HTML 엔티티를 한 번 풀고(이중으로 풀지 않음 — 브라우저와 같음) 공백·제어문자를 모두 지운다
     def self.normalize_link(value)
-      decoded = value.to_s.gsub(ENTITY_RE) do |m|
+      decode_entities(value).gsub(/[\p{Cc}\p{Space}\u{200B}-\u{200D}\u{FEFF}]/, "")
+    end
+
+    # HTML 엔티티를 한 번 푼다(숫자 참조 전부 + 이름 표). 표에 없는 이름은 그대로 남긴다
+    def self.decode_entities(value)
+      value.to_s.gsub(ENTITY_RE) do |m|
         if Regexp.last_match(1)
           code_point_to_s(Regexp.last_match(1).to_i(16))
         elsif Regexp.last_match(2)
@@ -786,7 +791,6 @@ module OfficeValley
           named_entity(Regexp.last_match(3)) || m
         end
       end
-      decoded.gsub(/[\p{Cc}\p{Space}\u{200B}-\u{200D}\u{FEFF}]/, "")
     end
 
     def self.allowed_link?(value)
@@ -848,11 +852,13 @@ module OfficeValley
       raise Jekyll::Errors::FatalException, "검증 플러그인 자체 검사 실패(규칙 12 링크 정규화·속성 추출): #{bad.join(', ')}"
     end
 
-    def self.check_rendered_links(site)
-      link_self_test!
-      r = Report.new
+    def self.check_rendered_links(site, r)
       coll = site.collections["branches"]
       (coll ? coll.docs : []).each do |doc|
+        # 증분 빌드(--incremental)에서 이번에 렌더링하지 않은(바뀌지 않은) 지점은 content가 렌더링 전 원문이라 건너뛴다.
+        # 바뀌지 않았으므로 이전 빌드에서 이미 이 검사를 통과한 본문이다. 일반 빌드에서는 모든 지점이 렌더링된다.
+        next if doc.output.nil?
+
         rel = doc.relative_path.to_s.tr("\\", "/").delete_prefix("/")
         each_url_attr(doc.content.to_s) do |attr, value|
           next if allowed_link?(value)
@@ -862,6 +868,85 @@ module OfficeValley
           r.error(12, rel, "본문 링크·이미지 주소 \"#{shown}\"(#{attr.downcase})는 쓸 수 없습니다 — http:, https:, mailto:, tel:, /, # 로 시작하는 주소만 쓰세요(javascript: 등 금지, 사이트 안 주소는 /로 시작하되 //로 시작하면 다른 사이트 주소라 안 됨 — 다른 사이트는 https://로 쓰세요)")
         end
       end
+    end
+
+    # ── 규칙 11: 메타 존재·중복 (:post_render) ─────────────────────
+    # 출력 확장자가 .html인 페이지·문서(404 포함)의 최종 HTML <head>에서 <title>과 <meta name="description">을 모아
+    # 빠졌거나, 비었거나, 한 페이지에 여러 개거나, 다른 페이지와 같으면 실패한다.
+    # 집계는 이 함수의 지역 변수로만 한다(jekyll serve 재빌드 때 이전 빌드 값이 누적되지 않게).
+    # front matter 없는 .html(google*.html 등)은 페이지가 아니라 정적 파일이라 대상이 아니다.
+    HEAD_RE = %r{<head[\s>].*?</head\s*>}im.freeze
+    TITLE_RE = %r{<title(?:\s[^>]*)?>(.*?)</title\s*>}im.freeze
+    META_TAG_RE = /<meta\b[^>]*>/i.freeze
+
+    # 비교용 값: 엔티티를 풀고(&amp;와 &를 같은 값으로 봄) 공백을 하나로 모은다
+    def self.meta_text(value)
+      decode_entities(value).gsub(/[\p{Space}\u{00A0}]+/, " ").strip
+    end
+
+    # 최종 HTML의 <head>에서 title 목록과 description 목록을 뽑는다 (본문의 SVG <title> 등은 보지 않음)
+    def self.head_meta(html)
+      head = html.to_s[HEAD_RE] || ""
+      titles = head.scan(TITLE_RE).map { |(t)| meta_text(t) }
+      descs = []
+      head.scan(META_TAG_RE) do |tag|
+        attrs = {}
+        tag.sub(/\A<meta/i, "").scan(ATTR_RE) do |name, dq, sq, bare|
+          attrs[name.downcase] ||= (dq || sq || bare || "")
+        end
+        descs << meta_text(attrs["content"]) if attrs["name"].to_s.strip.casecmp?("description")
+      end
+      [titles, descs]
+    end
+
+    # 검사할 최종 HTML. 증분 빌드(--incremental)에서는 바뀌지 않은 페이지를 렌더링하지 않아 output이 nil이므로,
+    # 그때는 이전 빌드가 써 둔 출력 파일(바뀌지 않았으니 이번에 쓸 내용과 같음)을 읽어 중복 비교에 포함한다.
+    # 출력 파일도 없으면 nil(검사 대상에서 뺌). 일반 빌드에서는 모든 페이지가 렌더링되어 항상 output을 쓴다.
+    def self.rendered_html(site, item)
+      return item.output unless item.output.nil?
+
+      path = item.destination(site.dest)
+      File.file?(path) ? File.read(path, encoding: "utf-8") : nil
+    end
+
+    def self.check_meta(site, r)
+      items = site.pages.select { |p| p.output_ext == ".html" } +
+              site.documents.select { |d| d.write? && d.output_ext == ".html" }
+      seen = { "title" => Hash.new { |h, k| h[k] = [] }, "description" => Hash.new { |h, k| h[k] = [] } }
+      items.each do |item|
+        where = "#{item.url} (#{item.relative_path.to_s.tr('\\', '/').delete_prefix('/')})"
+        html = rendered_html(site, item)
+        next if html.nil? # 이번 빌드에서 렌더링하지 않았고 이전 출력 파일도 없음(검사할 HTML이 없음)
+
+        titles, descs = head_meta(html)
+        { "title" => [titles, "<title>"], "description" => [descs, "<meta name=\"description\">"] }.each do |key, (vals, tag)|
+          if vals.empty?
+            r.error(11, where, "#{tag}이(가) 없습니다 — 페이지마다 제목(title)과 설명(description)이 있어야 합니다")
+          elsif vals.size > 1
+            r.error(11, where, "#{tag}이(가) #{vals.size}개 있습니다 — 한 페이지에 하나만 있어야 합니다")
+          elsif vals.first.empty?
+            r.error(11, where, "#{tag} 값이 비어 있습니다 — front matter의 #{key} 값을 채우세요")
+          else
+            seen[key][vals.first] << where
+          end
+        end
+      end
+      seen.each do |key, by_value|
+        by_value.each do |value, wheres|
+          next if wheres.size < 2
+
+          shown = value.length > 60 ? "#{value[0, 60]}…" : value
+          r.error(11, wheres.join(", "), "#{key} 값이 서로 같습니다(\"#{shown}\") — 페이지마다 다른 #{key} 값을 쓰세요(지점이면 front matter의 #{key} 값을 고치세요. #{key} 값을 적지 않은 페이지에는 사이트 기본값이 들어가 다른 페이지와 같아질 수 있습니다)")
+        end
+      end
+    end
+
+    # :post_render 진입점: 규칙 11·12의 위반을 한 번에 모아 출력한 뒤 빌드를 실패시킨다
+    def self.run_post_render(site)
+      link_self_test!
+      r = Report.new
+      check_meta(site, r)            # 규칙 11
+      check_rendered_links(site, r)  # 규칙 12
       return if r.errors.empty?
 
       Jekyll.logger.error "콘텐츠 검증 실패:", "#{r.errors.size}건 — 아래 내용을 고친 뒤 다시 빌드하세요"
@@ -876,7 +961,7 @@ Jekyll::Hooks.register :site, :post_read, priority: :high do |site|
   OfficeValley::ContentValidator.run(site)
 end
 
-# 규칙 12: 렌더링이 끝난 뒤(파일을 쓰기 전) 지점 본문의 링크 검사. 실패하면 _site에 쓰지 않는다.
+# 규칙 11·12: 렌더링이 끝난 뒤(파일을 쓰기 전) 메타 존재·중복과 지점 본문의 링크를 검사한다. 실패하면 _site에 쓰지 않는다.
 Jekyll::Hooks.register :site, :post_render do |site, _payload|
-  OfficeValley::ContentValidator.check_rendered_links(site)
+  OfficeValley::ContentValidator.run_post_render(site)
 end

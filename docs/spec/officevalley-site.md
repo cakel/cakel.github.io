@@ -271,7 +271,7 @@ plugins: [jekyll-seo-tag, jekyll-sitemap]
 exclude: [docs/, scripts/, README.md, Gemfile, Gemfile.lock, package.json, package-lock.json, node_modules/, vendor/, .bundle/, _config.dev.yml]
 ```
 - **지점 본문 제목 (T5 결정):** 위 `kramdown` 설정으로 본문 제목의 자동 id는 모두 `c-`로 시작해(실측: `## 이런 분께 맞아요` → `<h3 id="c-이런-분께-맞아요">`, `## Gallery Title` → `id="c-gallery-title"`) 레이아웃의 고정 id와 겹치지 않는다. 레이아웃 고정 id는 `c-`로 시작하지 않게 짓는다. 본문 `##`은 `<h3>`, `#`은 `<h2>`가 되므로 수정 가이드(T10)는 본문 소제목에 `##`을 쓰고 `#`은 쓰지 말라고 안내한다.
-- **메인 `<title>`:** jekyll-seo-tag는 페이지에 `title`이 없는 홈에서 "사이트 title | tagline"을 만든다. 그래서 `index.html`에는 **`title`을 두지 않는다**(두면 "페이지 title | 사이트 title"로 순서가 뒤집힘). T8에서 결과가 다르면 `head.html`에서 홈만 `{% seo title=false %}`로 바꾸고 `<title>{{ site.title | escape }} | {{ site.tagline | escape }}</title>`을 직접 출력한다.
+- **메인 `<title>`:** jekyll-seo-tag는 페이지에 `title`이 없는 홈에서 "사이트 title | tagline"을 만든다. 그래서 `index.html`에는 **`title`을 두지 않는다**(두면 "페이지 title | 사이트 title"로 순서가 뒤집힘). T8에서 결과가 다르면 `head.html`에서 홈만 `{% seo title=false %}`로 바꾸고 `<title>{{ site.title | escape }} | {{ site.tagline | escape }}</title>`을 직접 출력한다. **T8 실측(jekyll-seo-tag 2.9.1, Jekyll 4.4.1):** 그냥 `{% seo %}`로 메인 `<title>오피스 밸리 | 경기 남부 공유오피스</title>`, 지점 `군포점 | 오피스 밸리`, 404 `페이지를 찾을 수 없습니다 | 오피스 밸리`가 나와 대안은 적용하지 않았다.
 
 ### `_data/site.yml`
 ```yaml
@@ -595,7 +595,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 | 검증 플러그인 | 규칙별 위반 → 빌드 실패·한국어 메시지(규칙 번호 포함) | 규칙별 임시 위반 → 실패 확인(메시지의 규칙 번호까지) → 원복 | T3(0~10), T4(home), T5(12), T8(11) |
 | 링크 | 깨짐 0 + 모든 페이지 도달 + CSS 검사 | `scripts/check-links.mjs` | 매 작업 끝, 매 push |
 | 링크 검사기 자체 | 깨진 HTML 링크·깨진 CSS `url()`·고립 페이지(어디서도 링크되지 않는 HTML)를 각각 실패로 잡는지 | 임시로 넣은 빌드 → 종료 코드 1 확인 → 원복 | T1(HTML·고립), T2(CSS), T11 |
-| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) (T5 실측: jekyll-seo-tag 2.x는 이 `title`을 `<title>`·`og:title`에 `&lt;img …&gt;`로 **이스케이프해** 출력했고 태그를 지우지는 않았다 — 어느 쪽이든 `<img src=x` 0건 조건은 같음. `description`의 `"`는 seo-tag가 둥근 따옴표 `”`로 바꿔 출력) | T5 |
+| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) (T5 실측: jekyll-seo-tag 2.9.1은 이 `title`을 `<title>`·`og:title`에 `&lt;img …&gt;`로 **이스케이프해** 출력했고 태그를 지우지는 않았다 — 어느 쪽이든 `<img src=x` 0건 조건은 같음. `description`의 `"`는 seo-tag가 둥근 따옴표 `”`로 바꿔 출력) | T5 |
 | 본문 규칙 | 검증 규칙 9·12 | 본문에 각각 임시 추가 → 빌드 실패 → 원복: `<script>`, `<b>`, `*x*{: onclick="y"}`, 문단 바로 다음 줄의 `{: onclick="y"}`(블록 IAL), `{::nomarkdown}<b>x</b>{:/}`, `{::comment}`(내용 `--><script>…</script><!--`), `&#106;`, `[a](javascript:alert(1))`, `[a](jav&#x09;ascript:x)`. 본문의 `{{ site.title }}`은 실행되지 않고 글자 그대로 출력됨 | T5 |
 | 톡톡 분기 | URL·아이콘·preview·분석 ID 변형 | 설정 변형별 빌드 HTML grep (계획 T7 표) | T7 |
 | 반응형 | 320/375/639/640/768/1023/1024/1280/1920px(기준점 경계 포함)에서 `document.documentElement.scrollWidth <= document.documentElement.clientWidth` | Chrome JS 측정 + 스크린샷 | 레이아웃 변경 시 |
