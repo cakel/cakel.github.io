@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640" role="img" aria-labelledby="t d">
+  <title id="t">콘텐츠 수정이 사이트에 반영되는 흐름</title>
+  <desc id="d">파일을 고쳐 push하면 GitHub Actions 워크플로 pages의 build job이 Jekyll 빌드(콘텐츠 검증 포함), 링크 검사기 자체 검사, 링크 검사를 차례로 실행한다. 하나라도 실패하면 배포하지 않고 직전 사이트가 유지된다. master 브랜치일 때만 Pages 산출물을 올리고 deploy job이 사이트에 반영한다. 다른 브랜치는 검사만 한다.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0b2f8a"/>
+    </marker>
+    <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/>
+    </marker>
+    <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6275"/>
+    </marker>
+  </defs>
+  <rect width="800" height="640" fill="#ffffff"/>
+  <g font-family="'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" fill="#1a1d26">
+    <text x="40" y="36" font-size="20" font-weight="700" fill="#0b2f8a">콘텐츠 수정이 사이트에 반영되는 흐름</text>
+
+    <!-- 1. 파일 수정 -->
+    <rect x="40" y="60" width="360" height="60" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="60" y="86" font-size="15" font-weight="700">1. 파일 수정</text>
+    <text x="60" y="108" font-size="13" fill="#5b6275">_branches/*.md · _data/*.yml · 이미지</text>
+    <line x1="220" y1="120" x2="220" y2="146" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- 2. 커밋·push -->
+    <rect x="40" y="150" width="360" height="60" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="60" y="176" font-size="15" font-weight="700">2. 커밋 후 push</text>
+    <text x="60" y="198" font-size="13" fill="#5b6275">github.com 웹 편집기에서 커밋해도 같음</text>
+    <line x1="220" y1="210" x2="220" y2="262" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- Actions 틀 -->
+    <rect x="20" y="236" width="760" height="384" rx="14" fill="none" stroke="#5b6275" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="760" y="258" font-size="13" fill="#5b6275" text-anchor="end">GitHub Actions 워크플로 "pages"</text>
+
+    <!-- build job -->
+    <text x="40" y="258" font-size="13" font-weight="700" fill="#0b2f8a">build job (모든 브랜치)</text>
+    <rect x="40" y="266" width="360" height="46" rx="10" fill="#ffffff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="56" y="294" font-size="14">Jekyll 빌드 (production, 콘텐츠 검증 포함)</text>
+    <line x1="220" y1="312" x2="220" y2="332" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <rect x="40" y="336" width="360" height="46" rx="10" fill="#ffffff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="56" y="364" font-size="14">링크 검사기 자체 검사</text>
+    <line x1="220" y1="382" x2="220" y2="402" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <rect x="40" y="406" width="360" height="46" rx="10" fill="#ffffff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="56" y="434" font-size="14">링크 검사</text>
+    <line x1="220" y1="452" x2="220" y2="472" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <rect x="40" y="476" width="360" height="46" rx="10" fill="#ffffff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="56" y="504" font-size="14">Pages 산출물 업로드 (master만)</text>
+    <line x1="220" y1="522" x2="220" y2="546" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- deploy job -->
+    <rect x="40" y="550" width="360" height="54" rx="10" fill="#1f5eff" stroke="#0b2f8a" stroke-width="1.5"/>
+    <text x="56" y="573" font-size="14" font-weight="700" fill="#ffffff">deploy job (master만)</text>
+    <text x="56" y="594" font-size="13" fill="#ffffff">새 사이트 공개</text>
+
+    <!-- 실패 경로 -->
+    <line x1="400" y1="289" x2="440" y2="289" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <line x1="400" y1="359" x2="440" y2="359" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <line x1="400" y1="429" x2="440" y2="429" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <line x1="440" y1="289" x2="440" y2="429" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <line x1="440" y1="359" x2="476" y2="359" stroke="#b3261e" stroke-width="1.5" marker-end="url(#af)"/>
+    <text x="408" y="282" font-size="12" fill="#b3261e">실패</text>
+    <rect x="480" y="300" width="280" height="118" rx="12" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+    <text x="498" y="328" font-size="15" font-weight="700" fill="#b3261e">하나라도 실패하면</text>
+    <text x="498" y="352" font-size="13">배포하지 않음</text>
+    <text x="498" y="374" font-size="13">→ 지금 공개된 사이트가 그대로 유지</text>
+    <text x="498" y="400" font-size="13" fill="#5b6275">원인: Actions 로그 또는 ci-status.sh</text>
+
+    <!-- master 아닌 브랜치 -->
+    <line x1="400" y1="499" x2="476" y2="499" stroke="#5b6275" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#am)"/>
+    <rect x="480" y="472" width="280" height="54" rx="12" fill="#f3f6ff" stroke="#5b6275" stroke-width="1"/>
+    <text x="498" y="495" font-size="13">master가 아닌 브랜치는 여기서 끝</text>
+    <text x="498" y="515" font-size="13" fill="#5b6275">(검사만 하고 배포하지 않음)</text>
+  </g>
+</svg>
