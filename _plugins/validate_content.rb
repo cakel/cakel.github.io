@@ -47,7 +47,8 @@ module OfficeValley
     IMAGE_EXTS = %w[.jpg .jpeg .png .webp .svg].freeze
     SHARE_IMAGE_EXTS = %w[.jpg .jpeg .png].freeze
     MAP_HOSTS = %w[map.naver.com m.map.naver.com place.naver.com m.place.naver.com naver.me].freeze
-    MAX_TABLE_COLS = 10 # 규칙 9 경고: 320px에서 한글 11칸까지는 넘치지 않지만 영문·넓은 글자 11칸은 본문 폭을 넘음(T9 실측)
+    MAX_TABLE_COLS = 10 # 규칙 9 권장 상한: 320px에서 한글 11칸까지는 넘치지 않지만 영문·넓은 글자 11칸은 본문 폭을 넘음(T9 실측)
+    FAIL_TABLE_COLS = 12 # 규칙 9 실패 하한: 한글 표도 12칸부터 320px에서 가로 스크롤이 생김(T9 실측). 사용자 결정 2026-12-08
 
     REQUIRED_STATIC = [
       "assets/images/common/og.png",
@@ -515,7 +516,8 @@ module OfficeValley
       walk = lambda do |el|
         case el.type
         when :table
-          # 실패가 아니라 경고(T9 결정): 칸이 많으면 320px 화면에서 가로 스크롤이 생김. 칸 수는 가장 긴 줄(:tr의 :td 수) 기준
+          # 칸이 많으면 320px 화면에서 가로 스크롤이 생김: 11칸 경고, 12칸 이상 실패(사용자 결정 2026-12-08).
+          # 칸 수는 가장 긴 줄(:tr의 :td 수) 기준. 코드 블록 안의 표 모양 글자는 :codeblock 한 덩어리라 세지 않음
           rows = []
           collect_rows = ->(n) { n.type == :tr ? rows << n : n.children.each { |c| collect_rows.call(c) } }
           collect_rows.call(el)
@@ -541,7 +543,11 @@ module OfficeValley
         el.children.each { |c| walk.call(c) }
       end
       walk.call(root)
-      wide = table_cols.select { |n| n > MAX_TABLE_COLS }
+      too_wide = table_cols.select { |n| n >= FAIL_TABLE_COLS }
+      unless too_wide.empty?
+        r.error(9, rel, "본문 표의 칸이 너무 많습니다(#{too_wide.join(', ')}칸) — #{FAIL_TABLE_COLS}칸 이상인 표는 휴대폰(320px) 화면에서 옆으로 넘치므로 빌드를 멈춥니다. 표를 #{MAX_TABLE_COLS}칸 이하로 나누세요")
+      end
+      wide = table_cols.select { |n| n > MAX_TABLE_COLS && n < FAIL_TABLE_COLS }
       unless wide.empty?
         r.warn(9, rel, "본문 표의 칸이 너무 많습니다(#{wide.join(', ')}칸) — 휴대폰(320px) 화면에서 옆으로 넘칠 수 있으니 표는 #{MAX_TABLE_COLS}칸 이하로 나누세요")
       end
