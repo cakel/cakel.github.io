@@ -1116,7 +1116,9 @@ details.talktalk-float {
   right: 0;
   bottom: calc(100% + 12px);
   width: max-content;
-  min-width: 14rem;
+  /* min()으로 감싸 max-width와 부딪히지 않게 한다. 브라우저 기본 글자 크기를 키운 좁은 화면에서
+     14rem이 화면 폭 - 32px보다 커져도 목록이 화면 왼쪽 밖으로 넘치지 않는다. */
+  min-width: min(14rem, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - var(--tt-size, 56px) - 64px);
   margin: 0;

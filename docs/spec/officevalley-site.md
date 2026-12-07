@@ -15,7 +15,8 @@
   - v10: cycle 8 반영. 롤백 서브셸 `set -euo pipefail`·사전 점검·push 확인 후에만 Pages 전환, `unlinked_html`을 단순 문법(파일 접두어·폴더 접두어, 앞 `/` 없는 경로, 대소문자 구분)으로, 문자열 필드는 String 타입 필수(따옴표 없는 0으로 시작하는 전화번호가 8진수로 읽히는 문제), 본문 규칙 9를 kramdown AST 기반으로, og 이미지는 jpg/png만, 아이콘 판정을 `talktalk-icon.html` 하나로
   - v11: cycle 9 반영. 규칙 9의 IAL 판정을 `options[:ial]`·`:ald`로(링크·이미지·제목의 자체 attr은 허용), `{::nomarkdown}`·`{::options}` 금지, 롤백을 재실행 가능한 `scripts/rollback-todo.sh`(2단계, DRY_RUN 리허설)로, `unlinked_html` 접두어 1글자 이상·permalink 금지, 톡톡 아이콘 경로 규칙 통일
   - v12: cycle 10 반영. 롤백 1단계 완료 판정을 원격 트리 상태로(push 실패 후 재실행 가능), 태그 사전 확인, `DRY_RUN`→`SKIP_PAGES`, 확인 URL을 Pages API `html_url`에서, 함수로 감싼 스크립트, 빈 `talktalk_icon` 허용, 블록 IAL·`{::nomarkdown}` 음성 사례
-  - v13: **2026-12-08 사용자 결정** — 지점마다 네이버 톡톡 계정이 따로 있음(지점 선택 방식). 지점 front matter에 `talktalk_url`(선택), `_data/site.yml`의 `talktalk_url`은 자기 주소가 없는 지점이 쓰는 공통 예비 주소, 지점 페이지의 플로팅·히어로 버튼은 그 지점 톡톡으로 바로, 메인·404의 플로팅·히어로·하단 버튼은 지점 선택 상자(`<details>`, 유효 URL이 있는 지점이 1개면 바로 가는 링크), 분석 이벤트에 `branch`, `require_talktalk`은 지점마다 유효 URL을 강제(§5 규칙 2·8, §6, §7, §8, §10 성공 기준 2, §11 Q9, §12 R2)
+  - v13: **2026-12-08 사용자 결정** — 지점마다 네이버 톡톡 계정이 따로 있음(지점 선택 방식). 지점 front matter에 `talktalk_url`(선택), `_data/site.yml`의 `talktalk_url`은 자기 주소가 없는 지점이 쓰는 공통 예비 주소, 지점 페이지의 플로팅·히어로 버튼은 그 지점 톡톡으로 바로, 메인의 플로팅·히어로·하단 버튼과 404의 플로팅 버튼은 지점 선택 상자(`<details>`, 유효 URL이 있는 지점이 1개면 바로 가는 링크), 분석 이벤트에 `branch`, `require_talktalk`은 지점마다 유효 URL을 강제(§5 규칙 2·8, §6, §7, §8, §10 성공 기준 2, §11 Q9, §12 R2)
+  - v13 보충(2026-12-08, PR #1 검토 반영, 6fbd685): 링크 검사 포트 재시도(§3 `check-links`), 지점 페이지 SEO 메타를 `WebPage`로 하고 날짜 메타 제거(`_plugins/seo_undated.rb`, §5), 규칙 9의 `{::options}` 판정 정밀화(`handle_extension`, §5), `main.js`가 실패해도 메뉴가 펼쳐져 보이게 대비(§6). 본문에 "PR #1 검토 결정"으로 표시한 4곳이다. 버전 번호는 v13 그대로 둔다
 
 ---
 
@@ -450,7 +451,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   - 둘 다 비고 `talktalk_preview: true`이고 production이 아니면 `#talktalk-preview`(로컬 미리보기에서 버튼 모양 확인용). 이 값이면 링크에서 `target`·"새 창" 문구를 뺀다.
 - `_includes/talktalk-link.html`: 상담 링크 `<a>`의 속성만 출력한다(`href`, `target="_blank" rel="noopener"`, `data-track="talktalk_click"`, `data-location`, `data-branch="<슬러그>"`, `aria-label="<보이는 글자> (네이버 톡톡, 새 창)"`). 모든 상담 링크가 이 include를 쓴다. 값은 모두 여기서 `escape`.
 - **지점 페이지**(`page.collection == "branches"`): 플로팅 버튼(`talktalk-float.html`)과 지점 히어로 버튼(`talktalk-button.html branch=page`)이 **그 지점의 유효 URL로 바로** 간다. 유효 URL이 없으면 두 버튼 모두 없다.
-- **그 밖의 페이지**(메인·404·그 밖의 페이지): 플로팅 버튼·메인 히어로·하단 CTA 버튼은 `_includes/talktalk-picker.html`을 쓴다. 유효 URL이 있는 지점(`order` 순)이
+- **그 밖의 페이지**(메인·404·그 밖의 페이지): 메인에서는 플로팅·히어로·하단 CTA 버튼이, 404와 그 밖의 페이지에서는 플로팅 버튼이 `_includes/talktalk-picker.html`을 쓴다(히어로·하단 CTA 버튼은 메인 레이아웃에만 있다). 유효 URL이 있는 지점(`order` 순)이
   - **0개** → 아무것도 출력하지 않음(`data-track` 0개, 전화도 없으면 하단 CTA 섹션 없음)
   - **1개** → 그 지점 톡톡으로 바로 가는 링크(`data-branch` 포함)
   - **2개 이상** → **지점 선택 상자**: `<details class="tt-picker" data-tt-picker>` + `<summary>`(여는 버튼) + 목록. 각 항목은 그 지점 톡톡으로 바로 가는 링크(보이는 글자 "{지점명} 톡톡 상담", `aria-label`에 "(네이버 톡톡, 새 창)", `data-location`은 상자를 연 버튼의 위치, `data-branch`). 목록 제목 "상담할 지점을 고르세요"(`aria-labelledby`).
@@ -459,7 +460,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   - **JS 없이도** 네이티브 `<details>`로 열고 닫힌다(클릭·Enter·Space). 키보드 Tab으로 모든 항목에 간다.
   - `main.js`가 더하는 것: `<summary>`에 `aria-expanded` 동기화(클릭 순간과 `toggle` 이벤트 때), 하나를 열면 다른 상자는 닫음, `Escape`로 닫음(포커스가 그 상자 안에 있었거나 아무 곳에도 없었으면 여는 버튼으로 포커스 복귀, 다른 곳에 있었으면 그대로 둠 — 모바일 메뉴의 `Escape` 처리와 겹치지 않게 상자 처리가 먼저 돌고, 상자 안 포커스를 처리했으면 메뉴 처리는 건너뜀), 상자 바깥 클릭·항목 선택 시 닫음, 상자를 열면 모바일 메뉴를 닫음(둘이 함께 열려 있지 않게), 열린 플로팅 목록의 실제 높이를 `<body>`의 `--tt-panel-h`로 넣음(아래 가림 방지).
   - 여는 버튼의 접근 가능한 이름: 메인 히어로·하단은 보이는 글자 + 화면 밖 "(지점 선택)", 플로팅은 화면 밖 "톡톡 상담 (지점 선택)"(보이는 라벨은 `aria-hidden`). Chrome 접근성 트리에서 `DisclosureTriangle` 역할, 펼침 상태가 열고 닫힘에 따라 바뀐다(실측, §8 기록).
-  - 플로팅: 목록이 버튼 **위로** 펼쳐지고 오른쪽을 버튼에 맞춘다(`max-width: calc(100vw - 32px)`, 높이가 화면보다 크면 목록 안에서 스크롤). 히어로·하단: 목록이 버튼 **아래 문서 흐름 안에** 펼쳐진다(겹침·잘림 없음, 폭 `min(20rem, 100%)`).
+  - 플로팅: 목록이 버튼 **위로** 펼쳐지고 오른쪽을 버튼에 맞춘다(폭은 `min-width: min(14rem, calc(100vw - 32px))`·`max-width: calc(100vw - 32px)`라서 브라우저 기본 글자 크기를 키운 좁은 화면에서도 화면 밖으로 넘치지 않음, 높이가 화면보다 크면 목록 안에서 스크롤). 히어로·하단: 목록이 버튼 **아래 문서 흐름 안에** 펼쳐진다(겹침·잘림 없음, 폭 `min(20rem, 100%)`).
   - 항목은 톡톡 초록 바탕 + 짙은 글자(`#0b1f13`), 패널은 흰 바탕. 포커스 링은 `:focus-visible`.
 - `_includes/talktalk-button.html`: 히어로·하단 CTA·지점 히어로 버튼. 매개변수 `label`, `location`, `class`, `branch`(지점 페이지만). `branch`가 있으면 바로 가는 링크, 없으면 `talktalk-picker.html`.
 - `_includes/talktalk-float.html`: 플로팅 버튼. `default` 레이아웃에 들어가므로 **404 포함 모든 페이지**에 나온다. 버튼 안쪽(아이콘·임시 버튼·라벨)은 이 파일에서 한 번만 만들어 링크와 지점 선택 상자가 같이 쓴다.
@@ -709,7 +710,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 ## 10. 성공 기준 (Success Criteria)
 
 1. 첫 배포 시 `/`, `/gunpo/`, `/pyeongtaek/`, `/hwaseong-byeongjeom/`(운영 중에는 `_branches/`에 있는 모든 지점 URL)이 `https://cakel.github.io`에서 열리고, `http://` 요청은 301과 `Location: https://cakel.github.io/…`로 넘어간다.
-2. **(실제 톡톡 URL 확보 후 = 첫 배포 조건)** 404를 포함한 모든 페이지에 플로팅 버튼이 있다. 톡톡 계정은 지점마다 따로 있다(2026-12-08 사용자 결정). **지점 페이지**에서는 플로팅 버튼과 지점 히어로 버튼이 같은 `href`(그 지점의 유효 URL — 지점 `talktalk_url`, 없으면 공통 `talktalk_url`)이고 새 탭으로 열린다. **메인·404**에서는 플로팅·메인 히어로·하단 CTA 버튼이 지점 선택 상자를 열고, 상자에는 유효 URL이 있는 모든 지점이 `order` 순으로 나오며 각 항목이 그 지점 URL을 새 탭으로 연다(유효 URL이 있는 지점이 1개면 상자 없이 그 지점으로 바로 가는 링크). `require_talktalk: false`인 production 빌드에서 한 지점의 유효 URL을 없애면(지점 값과 공통 값을 빈 값·공백·키 삭제로) 그 지점 페이지의 `data-track` 요소가 0개이고 상자에서 그 지점이 빠진다. 모든 지점의 유효 URL이 없으면 사이트 전체 `data-track` 요소가 0개이고, 전화번호도 없으면 하단 CTA 섹션이 없다. `require_talktalk: true`면 유효 URL이 없는 지점이 하나라도 있을 때 빌드 실패(메시지에 그 지점 파일·이름).
+2. **(실제 톡톡 URL 확보 후 = 첫 배포 조건)** 404를 포함한 모든 페이지에 플로팅 버튼이 있다. 톡톡 계정은 지점마다 따로 있다(2026-12-08 사용자 결정). **지점 페이지**에서는 플로팅 버튼과 지점 히어로 버튼이 같은 `href`(그 지점의 유효 URL — 지점 `talktalk_url`, 없으면 공통 `talktalk_url`)이고 새 탭으로 열린다. **메인**에서는 플로팅·히어로·하단 CTA 버튼이, **404**에서는 플로팅 버튼이 지점 선택 상자를 열고, 상자에는 유효 URL이 있는 모든 지점이 `order` 순으로 나오며 각 항목이 그 지점 URL을 새 탭으로 연다(유효 URL이 있는 지점이 1개면 상자 없이 그 지점으로 바로 가는 링크). `require_talktalk: false`인 production 빌드에서 한 지점의 유효 URL을 없애면(지점 값과 공통 값을 빈 값·공백·키 삭제로) 그 지점 페이지의 `data-track` 요소가 0개이고 상자에서 그 지점이 빠진다. 모든 지점의 유효 URL이 없으면 사이트 전체 `data-track` 요소가 0개이고, 전화번호도 없으면 하단 CTA 섹션이 없다. `require_talktalk: true`면 유효 URL이 없는 지점이 하나라도 있을 때 빌드 실패(메시지에 그 지점 파일·이름).
 3. §8 반응형 측정 폭(320~1920px, 기준점 경계 포함)에서 `scrollWidth <= clientWidth`(긴 문자열 임시 지점 포함)이고, 페이지 맨 끝에서 플로팅 버튼이 푸터 마지막 줄을 가리지 않는다(플로팅 지점 선택 상자를 연 상태 포함). 모바일 메뉴가 §6 키보드 시나리오를 만족한다.
 4. Lighthouse 모바일(배포본, `/`와 `/gunpo/` 각 3회의 카테고리 점수 중앙값): 성능 ≥ 90, 접근성 ≥ 95, SEO ≥ 95, 권장사항 ≥ 90. **첫 배포(CP4)** 에 판정한다. 성능에 영향을 주는 개발자 변경은 push 전 로컬 측정(§3)으로 악화가 없는지 보고, 배포 후 배포본이 기준 미달이면 해당 변경을 `git revert`하는 것이 기본 대응이다. 소유자의 콘텐츠 변경은 이미지 경로·용량 규칙(검증 규칙 5·10)으로 **위험을 줄일 뿐 보장하지는 않는다**(픽셀 크기는 검사하지 않음 — 수정 가이드에 가로 1600px 이하 권장).
 5. `scripts/check-links.mjs`(내부 링크·이미지·CSS `url()`, 외부 링크 제외)가 통과한다: 깨짐 0, 모든 페이지(404 포함) 도달, CSS 검사됨. 일부러 깨뜨린 HTML 링크·CSS `url()`·고립 페이지는 각각 실패로 잡힌다.

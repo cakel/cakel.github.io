@@ -8,6 +8,7 @@
 - 빌드가 실패했으면 [10. 오류 메시지 읽는 법](#10-오류-메시지-읽는-법)으로 갑니다.
 - 공개된 사이트에 문제가 생겼으면 [15. 되돌리기](#15-되돌리기-롤백)로 갑니다.
 - `이런 글씨`는 파일 이름, 키 이름, 명령어처럼 **그대로 입력하는 글자**입니다.
+- 명령어 칸은 따로 적지 않으면 모두 **Git Bash**(Git for Windows와 함께 설치되는 터미널)에서, 저장소 폴더를 연 상태로 실행합니다. Windows 기본 PowerShell은 `&&` 같은 일부 기호를 받지 않아 같은 명령이 실패할 수 있습니다. PowerShell용이 따로 필요한 곳은 그 자리에 적어 두었습니다.
 
 ## 목차
 
@@ -65,7 +66,8 @@
 
 1. 파일을 고칩니다(어느 파일인지는 [2절](#2-무엇을-어디서-고치나)). **고치기 전에** `master`를 최신으로 맞춥니다. 다른 사람이나 github.com 웹 편집으로 바뀐 내용을 먼저 받아 와야 push가 거부되지 않습니다.
    ```bash
-   git switch master && git pull --ff-only
+   git switch master
+   git pull --ff-only
    ```
 2. 커밋하고 `master`에 push합니다.
    ```bash
@@ -312,7 +314,7 @@ plans:
 
 ### 상담 버튼이 어디로 가나
 
-![톡톡 상담 버튼이 어느 주소로 가는지: 지점마다 쓸 주소는 지점 파일의 talktalk_url, 비어 있으면 _data/site.yml의 공통 talktalk_url, 둘 다 비면 상담 주소 없음(require_talktalk: true면 배포 빌드 실패, false면 그 지점 상담 버튼만 빠짐). 지점 페이지의 플로팅 버튼과 "이 지점 상담하기"는 그 지점 톡톡으로 바로, 메인·404의 플로팅·히어로·하단 버튼은 "상담할 지점을 고르세요" 목록을 열고 고른 지점 톡톡으로(1곳뿐이면 바로)](images/talktalk-flow.svg)
+![톡톡 상담 버튼이 어느 주소로 가는지: 지점마다 쓸 주소는 지점 파일의 talktalk_url, 비어 있으면 _data/site.yml의 공통 talktalk_url, 둘 다 비면 상담 주소 없음(require_talktalk: true면 배포 빌드 실패, false면 그 지점 상담 버튼만 빠짐). 지점 페이지의 플로팅 버튼과 "이 지점 상담하기"는 그 지점 톡톡으로 바로, 메인의 플로팅·히어로·하단 버튼과 404의 플로팅 버튼은 "상담할 지점을 고르세요" 목록을 열고 고른 지점 톡톡으로(1곳뿐이면 바로)](images/talktalk-flow.svg)
 
 - **지점 페이지**(`/gunpo/` 등): 오른쪽 아래 플로팅 버튼과 "이 지점 상담하기" 버튼이 **그 지점 톡톡**을 새 창으로 엽니다.
 - **메인·404 페이지**: 플로팅 버튼, 메인 맨 위 버튼, 메인 하단 버튼을 누르면 **"상담할 지점을 고르세요" 목록**이 펼쳐집니다. 지점을 누르면 그 지점 톡톡이 새 창으로 열립니다.
@@ -575,7 +577,8 @@ bash scripts/ci-status.sh
 - 방금 push한 커밋(현재 브랜치)의 실행을 찾아 끝날 때까지 기다린 뒤 job별 결과를 보여 줍니다. `master`라면 `build: success`, `deploy: success`가 나와야 사이트에 반영된 것입니다.
 - 이 스크립트는 **내 PC 작업 폴더의 마지막 커밋**(`git rev-parse HEAD`)을 기준으로 실행을 찾습니다. **github.com 웹 편집기로 고쳤다면** 내 PC에는 그 커밋이 아직 없어서, 이미 끝난 예전 커밋의 결과(`success`)가 나올 수 있습니다. 이때는 먼저 웹에서 만든 커밋을 받아 온 뒤 실행하거나, 아래 **Actions** 탭에서 내 커밋 메시지가 있는 실행을 직접 확인합니다.
   ```bash
-  git switch master && git pull --ff-only
+  git switch master
+  git pull --ff-only
   bash scripts/ci-status.sh
   ```
 - 실패하면 실패한 단계의 로그를 출력하고 종료 코드 1로 끝납니다. 로그에서 [10절](#10-오류-메시지-읽는-법)의 메시지를 찾습니다.
@@ -646,7 +649,8 @@ Google Search Console, 네이버 서치어드바이저가 주는 소유 확인�
 공개된 사이트에 문제가 생기면, 문제를 만든 커밋 하나를 취소하는 새 커밋을 만들어 push합니다. `master`를 체크아웃할 수 있는 작업 폴더에서 실행합니다([15.2절 "실행 위치"](#152-전환-롤백--새-사이트-전체를-예전-to-do-사이트로-비상용)와 같음).
 
 ```bash
-git switch master && git pull --ff-only
+git switch master
+git pull --ff-only
 git log --oneline -10            # 문제를 만든 커밋 찾기
 git revert --no-edit <커밋>      # merge 커밋이면: git revert --no-edit -m 1 <커밋>
 git push origin master
@@ -702,7 +706,8 @@ bash scripts/rollback-todo.sh
    그다음 배포 환경의 브랜치 제한을 확인합니다: `gh api repos/cakel/cakel.github.io/environments/github-pages --jq .deployment_branch_policy`. `null`이면 제한 없음. `custom_branch_policies: true`이면 `gh api repos/cakel/cakel.github.io/environments/github-pages/deployment-branch-policies`에 `master`가 있어야 합니다.
 2. 롤백 커밋을 찾아 되돌리고 push합니다. [15.2절 "실행 위치"](#152-전환-롤백--새-사이트-전체를-예전-to-do-사이트로-비상용)와 같은 작업 폴더에서, 먼저 `master`로 옮겨 최신 상태로 받습니다(롤백 커밋은 롤백을 실행한 폴더에서 만들어져 원격 `master`에 push되어 있으므로, 다른 폴더·오래된 `master`에는 없을 수 있습니다). 아래 `git log` 명령이 아무것도 출력하지 않으면 되돌리지 말고 브랜치와 `git pull` 결과를 다시 확인합니다.
    ```bash
-   git switch master && git pull --ff-only
+   git switch master
+   git pull --ff-only
    git log --grep '^롤백: To-Do 사이트 복원' --format=%H -n 1
    git revert --no-edit <위에서 나온 커밋>
    git push origin master

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="540" viewBox="0 0 800 540" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="572" viewBox="0 0 800 572" role="img" aria-labelledby="t d">
   <title id="t">톡톡 상담 버튼이 어느 주소로 가는지</title>
-  <desc id="d">지점마다 쓸 상담 주소는 지점 파일의 talktalk_url, 비어 있으면 _data/site.yml의 공통 talktalk_url이다. 둘 다 비면 상담 주소가 없고, require_talktalk가 true면 배포 빌드가 실패하고 false면 그 지점의 상담 버튼이 빠진다. 지점 페이지의 플로팅 버튼과 이 지점 상담하기 버튼은 그 지점 톡톡으로 바로 간다. 메인과 404의 플로팅·히어로·하단 버튼은 상담할 지점을 고르는 목록을 열고, 고른 지점의 톡톡으로 간다. 주소가 있는 지점이 하나뿐이면 목록 없이 바로 간다.</desc>
+  <desc id="d">지점마다 쓸 상담 주소는 지점 파일의 talktalk_url, 비어 있으면 _data/site.yml의 공통 talktalk_url이다. 둘 다 비면 상담 주소가 없고, require_talktalk가 true면 배포 빌드가 실패하고 false면 그 지점의 상담 버튼이 빠진다. 지점 페이지의 플로팅 버튼과 이 지점 상담하기 버튼은 그 지점 톡톡으로 바로 간다. 메인의 플로팅·히어로·하단 버튼과 404의 플로팅 버튼은 상담할 지점을 고르는 목록을 열고, 고른 지점의 톡톡으로 간다. 주소가 있는 지점이 하나뿐이면 목록 없이 바로 간다.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#0b2f8a"/>
@@ -9,7 +9,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/>
     </marker>
   </defs>
-  <rect width="800" height="540" fill="#ffffff"/>
+  <rect width="800" height="572" fill="#ffffff"/>
   <g font-family="'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" fill="#1a1d26">
     <text x="40" y="36" font-size="20" font-weight="700" fill="#0b2f8a">톡톡 상담 버튼이 어느 주소로 가는지</text>
 
@@ -46,15 +46,16 @@
     <!-- ② 버튼 -->
     <text x="40" y="392" font-size="15" font-weight="700">② 버튼이 하는 일</text>
 
-    <rect x="40" y="408" width="330" height="112" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
+    <rect x="40" y="408" width="330" height="136" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
     <text x="60" y="434" font-size="15" font-weight="700">지점 페이지 (/gunpo/ 등)</text>
     <text x="60" y="458" font-size="13">플로팅 버튼 · "이 지점 상담하기"</text>
     <text x="60" y="482" font-size="13" fill="#0b2f8a">→ 그 지점 톡톡으로 바로</text>
 
-    <rect x="430" y="408" width="330" height="112" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
+    <rect x="430" y="408" width="330" height="136" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
     <text x="450" y="434" font-size="15" font-weight="700">메인 · 404 페이지</text>
-    <text x="450" y="458" font-size="13">플로팅 · 히어로 · 하단 버튼</text>
-    <text x="450" y="482" font-size="13" fill="#0b2f8a">→ "상담할 지점을 고르세요" 목록</text>
-    <text x="450" y="506" font-size="13" fill="#0b2f8a">→ 고른 지점 톡톡 (1곳뿐이면 바로)</text>
+    <text x="450" y="458" font-size="13">메인: 플로팅 · 히어로 · 하단 버튼</text>
+    <text x="450" y="480" font-size="13">404: 플로팅 버튼</text>
+    <text x="450" y="506" font-size="13" fill="#0b2f8a">→ "상담할 지점을 고르세요" 목록</text>
+    <text x="450" y="530" font-size="13" fill="#0b2f8a">→ 고른 지점 톡톡 (1곳뿐이면 바로)</text>
   </g>
 </svg>

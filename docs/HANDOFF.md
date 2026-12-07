@@ -1,6 +1,7 @@
 # 핸드오프: 오피스 밸리 사이트 구현 (T12 배포만 남음)
 
-- 갱신: 2026-12-08. T0~T11과 T9 후속 수정까지 끝내고 `feature/officevalley`에 push한 상태
+- 갱신: 2026-12-08. T0~T11, T9 후속, 지점별 톡톡(bcb935b), PR #1 리뷰 반영(6fbd685)까지 끝난 상태. 롤백 태그 `todo-site-final`은 이미 원격에 있다
+- **새 clone 전에:** 이 문서를 고친 커밋까지 `feature/officevalley`가 원격에 push되어 있어야 한다. 원래 PC에서 `git ls-remote origin refs/heads/feature/officevalley`가 `git rev-parse HEAD`와 같은지 확인한다. 다르면 새 clone에 리뷰 반영 수정이 빠져 있어서, T12가 그 이전 상태를 배포하게 된다
 - 브랜치: `feature/officevalley` (PR #1, draft). **master는 T12 전까지 건드리지 않는다. PR #1도 T12 전에는 merge하지 않는다.**
 - 근거 문서: [의도](intent/officevalley.md) · [스펙 v13](spec/officevalley-site.md) · [계획 v13](spec/officevalley-plan.md) · [콘텐츠 수정 가이드](EDITING.md)
 
@@ -33,7 +34,11 @@ docs/HANDOFF.md를 끝까지 읽고 그대로 이어서 진행해 주세요.
 git clone https://github.com/cakel/cakel.github.io.git
 cd cakel.github.io
 git switch feature/officevalley
-git tag todo-site-final 8ef7c51      # 롤백 기준점. 아직 원격에 없음 — T12 ②에서 push. 8ef7c51 = 기존 To-Do 사이트 마지막 커밋
+git log -1 --format=%h                     # 바로 아래 명령과 같은 값이어야 함(이 문서를 고친 커밋이 맨 위 = 최신 상태를 받음)
+git log -1 --format=%h -- docs/HANDOFF.md
+git merge-base --is-ancestor 6fbd685 HEAD; if ($LASTEXITCODE -eq 0) { 'ok' }   # ok가 나와야 함(PR #1 리뷰 반영 포함)
+git rev-parse todo-site-final              # 8ef7c51…이 나와야 함. 롤백 기준점(기존 To-Do 사이트 마지막 커밋)이며 이미 원격에 push됨
+# 태그가 없다고 나오면 git fetch origin --tags 후 다시 확인한다. 태그를 새로 만들지 않는다(이미 있으면 git tag가 "already exists"로 실패)
 
 # git 사용자 정보 (없으면 커밋과 rollback-todo.sh가 실패한다)
 git config --global user.name                 # 값이 나오는지 확인
@@ -53,8 +58,11 @@ npm ci
 ## 3. 현재 상태 확인
 
 ```bash
-git log --oneline -9          # 맨 위에 이 핸드오프 갱신 커밋, 그 아래 6d4f903 … dab6619(T6), 87d488e 가 보여야 함
-git status -sb                # feature/officevalley가 origin과 같아야 함(새 clone이면 맨 위가 이 핸드오프 갱신 커밋)
+git log --oneline -13         # 맨 위는 이 문서를 고친 커밋(git log -1 --format=%h -- docs/HANDOFF.md 값)이고,
+                              # 그 아래로 6fbd685(PR #1 리뷰 반영), bcb935b(지점별 톡톡), b62827d, 6d4f903 … dab6619(T6), 87d488e 순서가 보여야 함
+                              # (이 문서를 고친 커밋이 6fbd685 자신이면 6fbd685가 맨 위이고 나머지는 같다)
+git status -sb                # feature/officevalley가 origin과 같아야 함(ahead·behind 표시 없음)
+git ls-remote origin refs/tags/todo-site-final   # 8ef7c51… (롤백 태그, 이미 원격에 있음)
 rm -rf _site .jekyll-cache
 JEKYLL_ENV=production bundle exec jekyll build
 node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site _site   # 둘 다 종료 코드 0
@@ -79,6 +87,9 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 | T11 | 2cce5cf | `.github/workflows/pages.yml`, `scripts/ci-status.sh`, `scripts/rollback-todo.sh`, 롤백 리허설 5개 시나리오 |
 | T10 | b54307a | `docs/EDITING.md`, `docs/images/editing-flow.svg`·`rollback.svg` |
 | T9 후속 | 6d4f903 | 본문 표 12칸 이상은 빌드 실패(11칸 경고) — 2026-12-08 사용자 결정 |
+| (문서) | b62827d | 이 핸드오프 문서를 T12만 남은 상태로 갱신 |
+| 지점별 톡톡 | bcb935b | 지점 페이지는 자기 지점 톡톡, 메인·404는 지점 선택 상자. URL 3개 입력, `require_talktalk: true` |
+| PR #1 리뷰 반영 | 6fbd685 | `_plugins/seo_undated.rb`(지점 페이지 SEO 타입), `main.js`가 실패해도 메뉴가 보이게 대비, 링크 검사 포트 재시도, 규칙 9 `{::options}` 정밀화 |
 
 ### 확인된 결과
 - **CP2:** 4개 페이지 × 375·1280px에서 이미지 정상, 가로 넘침 0.
@@ -99,7 +110,7 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 - **진입 조건:** 실제 네이버 톡톡 URL 확보 + 사용자 승인. 둘 다 없으면 시작하지 않는다. URL은 2026-12-08 지점별로 받아 `_branches/*.md`의 `talktalk_url`에 넣었고 `require_talktalk: true`도 켰다(스펙 §11 Q9, 계획 "지점별 톡톡").
 - **순서:** 계획 T12의 진입 체크리스트와 ①~⑤를 그대로 따른다. 요약하면 다음과 같다.
   1. 지점별 URL 3개(군포 `wcst7v`, 평택 `wcea5e`, 화성병점 `wgm3vua` — 전체 주소는 계획 T12 ①)를 브라우저에서 하나씩 열어 각각 상담 화면이 뜨는지 확인 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
-  2. `git push origin todo-site-final` → feature 브랜치 push → `bash scripts/ci-status.sh`로 build 통과 확인
+  2. `git push origin todo-site-final`(태그는 이미 원격에 있어 `Everything up-to-date`가 정상이다. 다시 확인하는 의미) → feature 브랜치 push → `bash scripts/ci-status.sh`로 build 통과 확인
   3. Pages를 Actions 방식으로 전환(`build_type=workflow`)하고 배포 브랜치 정책 확인
   4. `git switch master && git merge --ff-only feature/officevalley && git push origin master` → deploy 성공 확인
   5. `gh api -X PUT …/pages -F https_enforced=true`로 HTTPS 강제를 켜고 `true`인지 확인. 인증서 발급 전이라 거절되면 몇 분 간격으로 재시도하고 30분 넘게 실패하면 보고
@@ -117,7 +128,7 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 
 ## 5. 지켜야 할 제약 (사용자 결정)
 
-- **push:** 사용자가 승인한 범위에서만 한다. `feature/officevalley` push는 승인됨(2026-12-08). 태그·master push는 T12 승인과 함께 한다.
+- **push:** 사용자가 승인한 범위에서만 한다. `feature/officevalley` push는 승인됨(2026-12-08). 롤백 태그 `todo-site-final`(8ef7c51)은 이미 원격에 push되어 있다. master push는 T12 승인과 함께 한다.
 - **master:** T12까지 건드리지 않는다. PR #1도 **T12 전에는 merge 금지**다. Pages가 지금 legacy 방식으로 master를 빌드하고 있어서, merge하면 기존 사이트가 깨진다.
 - **첫 배포:** 실제 톡톡 URL을 받은 뒤에만 한다.
 - **디자인:** 미리캔버스 템플릿은 분위기만 참고하고 복제하지 않는다.
