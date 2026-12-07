@@ -1,0 +1,21 @@
+{%- comment -%}
+  지점 갤러리 (스펙 §6 지점 페이지 4). 사용: {% include gallery.html items=page.gallery %}
+  4:3 고정 비율 상자 + object-fit: cover, width="1200" height="900"(스펙 §5 이미지 비율 정책), loading="lazy".
+  모바일: 가로 스크롤(scroll-snap) — 스크롤 영역은 키보드로도 움직이도록 tabindex="0" + 이름. PC: 그리드.
+  스크롤이 없는 그리드(640px 이상)에서는 main.js가 tabindex를 지워 빈 탭 정지를 없앤다(JS 없으면 그대로 둠).
+  섹션 제목 "공간 사진"은 고정 UI 문구. 항목이 없으면(검증 규칙 4가 막지만) 섹션 전체를 출력하지 않는다.
+{%- endcomment -%}
+{%- assign _items = include.items -%}
+{%- assign _count = _items | size -%}
+{%- if _count > 0 -%}
+<section class="section section--soft gallery" aria-labelledby="gallery-title">
+  <div class="container">
+    <h2 class="section__title" id="gallery-title">공간 사진</h2>
+    <ul class="gallery__list" tabindex="0" aria-labelledby="gallery-title">
+      {%- for g in _items %}
+      <li class="gallery__item"><img class="gallery__img media-4x3" src="{{ g.src | relative_url | escape }}" alt="{{ g.alt | escape }}" width="1200" height="900" loading="lazy" decoding="async"></li>
+      {%- endfor %}
+    </ul>
+  </div>
+</section>
+{%- endif -%}

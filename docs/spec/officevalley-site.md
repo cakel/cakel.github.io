@@ -264,9 +264,13 @@ unlinked_html: ["google*.html", "naver*.html", "admin/"]   # 개발자용. 어�
 ```
 - **`unlinked_html` 문법(glob 아님):** 항목은 두 종류뿐이다. ① `이름*.html` — 사이트 루트에 있고, 파일 이름이 `이름`으로 시작하고 `.html`로 끝나는 파일 ② `폴더/` — 사이트 루트 바로 아래 한 구간 폴더(`admin/`; `a/b/` 같은 중첩 폴더 항목은 형식 오류)의 아래 모든 파일(깊이 무관). 비교 대상은 **앞의 `/`를 뗀 사이트 기준 경로**(예: `google123.html`, `admin/preview/index.html`)이고 **대소문자를 구분**한다. Ruby(검증 규칙 0·10)와 JS(`check-links.mjs`)는 같은 함수를 각자 구현하고 같은 테스트 벡터를 자체 검사로 단언한다: `google123.html`→예, `Google123.html`→아니오, `sub/google1.html`→아니오, `admin/index.html`→예, `admin/a/b.html`→예, `admin-x.html`→아니오, `administrator/x.html`→아니오.
 ```yaml
+kramdown:                         # T5 결정: 지점 본문(Markdown) 제목 처리
+  auto_id_prefix: "c-"             # 본문 제목 자동 id가 레이아웃 고정 id(info-title 등)와 겹치지 않게 함
+  header_offset: 1                 # 본문 "##" → <h3> ("지점 소개" <h2> 아래 단계)
 plugins: [jekyll-seo-tag, jekyll-sitemap]
 exclude: [docs/, scripts/, README.md, Gemfile, Gemfile.lock, package.json, package-lock.json, node_modules/, vendor/, .bundle/, _config.dev.yml]
 ```
+- **지점 본문 제목 (T5 결정):** 위 `kramdown` 설정으로 본문 제목의 자동 id는 모두 `c-`로 시작해(실측: `## 이런 분께 맞아요` → `<h3 id="c-이런-분께-맞아요">`, `## Gallery Title` → `id="c-gallery-title"`) 레이아웃의 고정 id와 겹치지 않는다. 레이아웃 고정 id는 `c-`로 시작하지 않게 짓는다. 본문 `##`은 `<h3>`, `#`은 `<h2>`가 되므로 수정 가이드(T10)는 본문 소제목에 `##`을 쓰고 `#`은 쓰지 말라고 안내한다.
 - **메인 `<title>`:** jekyll-seo-tag는 페이지에 `title`이 없는 홈에서 "사이트 title | tagline"을 만든다. 그래서 `index.html`에는 **`title`을 두지 않는다**(두면 "페이지 title | 사이트 title"로 순서가 뒤집힘). T8에서 결과가 다르면 `head.html`에서 홈만 `{% seo title=false %}`로 바꾸고 `<title>{{ site.title | escape }} | {{ site.tagline | escape }}</title>`을 직접 출력한다.
 
 ### `_data/site.yml`
@@ -377,7 +381,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 
 `:post_render` 훅 (출력 검사):
 11. **메타 존재·중복:** `:site, :post_render` 훅에서(빌드마다 새로 집계 — `jekyll serve` 재빌드 시 누적 금지) `site.pages + site.documents` 중 출력 확장자가 `.html`인 것(404 포함)의 `<title>`·`<meta name="description">`을 모아, 빠졌거나 비었거나 서로 중복이면 해당 페이지 경로를 한국어로 출력하고 실패.
-12. **렌더링된 지점 본문의 링크:** 각 지점 문서의 렌더링된 본문(`doc.content`, 레이아웃 적용 전)에서 `href`·`src` 값을 HTML 엔티티를 풀고 공백·제어문자를 제거한 뒤 검사한다. `http:`·`https:`·`mailto:`·`tel:`·`/`·`#`로 시작하는 것만 허용(그 외 `javascript:`·`data:`·`vbscript:` 등은 실패). 엔티티·제어문자 처리 함수는 플러그인 안의 자체 검사(예시 입력 → 기대 출력 단언, 빌드마다 실행)로 검증한다(링크 URL 안의 엔티티, 예: `[a](jav&#x09;ascript:x)`는 AST에서 `:entity`가 아니라 href 문자열이므로 규칙 9가 아니라 **이 규칙**이 잡는다).
+12. **렌더링된 지점 본문의 링크:** 각 지점 문서의 렌더링된 본문(`doc.content`, 레이아웃 적용 전)에서 `href`·`src` 값을 HTML 엔티티를 풀고 공백·제어문자를 제거한 뒤 검사한다. `http:`·`https:`·`mailto:`·`tel:`·`/`·`#`로 시작하는 것만 허용(그 외 `javascript:`·`data:`·`vbscript:` 등은 실패). 엔티티·제어문자 처리 함수는 플러그인 안의 자체 검사(예시 입력 → 기대 출력 단언, 빌드마다 실행)로 검증한다(링크 URL 안의 엔티티, 예: `[a](jav&#x09;ascript:x)`는 AST에서 `:entity`가 아니라 href 문자열이므로 규칙 9가 아니라 **이 규칙**이 잡는다). **T5 구현·실측:** kramdown 2.6.1은 링크 URL 안의 엔티티(`&#x09;`, `&colon;` 등)를 href에 그대로 출력하므로 반드시 풀어서 판정한다. 속성은 **실제 태그 안에서만**, 앞에서부터 차례로 읽는다(본문 글자 `&lt;img src=x&gt;`나 다른 속성 값 안의 `href=` 글자를 링크로 오인하던 오탐을 T5 이스케이프 테스트에서 확인해 고침). 이름 엔티티는 kramdown 표 + 보충 표로 풀고, 표에 없는 이름은 남겨 두는데 허용 접두어에 `&`가 없으므로 실패 쪽으로 판정된다(허용 목록 방식). 자체 검사는 속성 추출 예시도 단언한다. 사이트 안 상대 경로(`gunpo/`)도 이 규칙으로 실패한다(`/`로 시작해야 함). **T5 결정:** `/` 허용은 사이트 안 주소를 위한 것이므로, 정규화 뒤 `//`나 `/\`로 시작하는 주소(프로토콜 상대 주소 — 브라우저는 `\`를 `/`로 보아 다른 호스트로 이동)는 실패한다(다른 사이트는 `https://`로 쓴다). 자체 검사 예시에 `//x.com`·`/\x.com`·`&#47;&#47;x.com`·`/ /x.com`·`/&#92;x.com` → 실패를 넣었고, 실패 메시지는 보이지 않는 글자(폭 없는 문자 등)를 `\u{…}`로 드러낸다.
 
 ※ front matter의 **YAML 문법 오류**는 이 훅보다 먼저 Jekyll이 `strict_front_matter`로 빌드를 중단시킨다(영문 메시지). 수정 가이드에 메시지 예시와 읽는 법을 적는다.
 
@@ -419,7 +423,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 
 ### 고정 UI 문구와 콘텐츠의 구분
 - **콘텐츠**(소유자가 바꾸는 문구): `_data/*.yml`과 지점 front matter에 둔다.
-- **고정 UI 문구**(내비게이션·버튼 동사): "이 지점 상담하기", "{지점명} 안내 보기", "네이버 지도에서 보기", "다른 지점 보기", "톡톡 상담", "메뉴 열기/닫기", 404 안내 문구, 메인 섹션 제목("모든 지점 공통 혜택", "지점 안내", "자주 묻는 질문" — T4 결정: `home.yml` 스키마에 섹션 제목 키가 없음), 전화 링크·푸터 항목 앞 표지("전화", "상호" 등). 템플릿에 두며 수정 가이드에 위치를 적는다.
+- **고정 UI 문구**(내비게이션·버튼 동사): "이 지점 상담하기", "{지점명} 안내 보기", "네이버 지도에서 보기", "다른 지점 보기", "톡톡 상담", "메뉴 열기/닫기", 404 안내 문구, 메인 섹션 제목("모든 지점 공통 혜택", "지점 안내", "자주 묻는 질문" — T4 결정: `home.yml` 스키마에 섹션 제목 키가 없음), 지점 페이지 섹션 제목·표지("기본 정보", "주소", "운영시간", "교통편", "공간 사진", "요금 안내", "시설·서비스", "지점 소개" — T5 결정: 지점 스키마에 섹션 제목 키가 없음), 전화 링크·푸터 항목 앞 표지("전화", "상호" 등). 템플릿에 두며 수정 가이드에 위치를 적는다.
 
 ### 외부 링크 공통 규칙
 - 템플릿이 만드는 외부 링크(톡톡, 네이버 지도)는 `target="_blank" rel="noopener"`, 접근 가능한 이름에 "(새 창)"을 포함한다. 지점 본문 Markdown의 링크는 이 규칙의 대상이 아니며 같은 탭에서 열린다.
@@ -591,7 +595,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 | 검증 플러그인 | 규칙별 위반 → 빌드 실패·한국어 메시지(규칙 번호 포함) | 규칙별 임시 위반 → 실패 확인(메시지의 규칙 번호까지) → 원복 | T3(0~10), T4(home), T5(12), T8(11) |
 | 링크 | 깨짐 0 + 모든 페이지 도달 + CSS 검사 | `scripts/check-links.mjs` | 매 작업 끝, 매 push |
 | 링크 검사기 자체 | 깨진 HTML 링크·깨진 CSS `url()`·고립 페이지(어디서도 링크되지 않는 HTML)를 각각 실패로 잡는지 | 임시로 넣은 빌드 → 종료 코드 1 확인 → 원복 | T1(HTML·고립), T2(CSS), T11 |
-| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) | T5 |
+| 출력 이스케이프 | 데이터의 HTML이 그대로 출력되지 않음 | 임시 지점 `title: '테스트<img src=x onerror=alert(1)>점'`, 고유 `description: '따옴표" onmouseover="x 테스트'` → `_site`에 `<img src=x` 0건, `&lt;img` 있음, 속성 경계 유지 → 원복. (jekyll-seo-tag는 `<title>`에서 태그를 지우므로 텍스트가 남는 값을 쓴다) (T5 실측: jekyll-seo-tag 2.x는 이 `title`을 `<title>`·`og:title`에 `&lt;img …&gt;`로 **이스케이프해** 출력했고 태그를 지우지는 않았다 — 어느 쪽이든 `<img src=x` 0건 조건은 같음. `description`의 `"`는 seo-tag가 둥근 따옴표 `”`로 바꿔 출력) | T5 |
 | 본문 규칙 | 검증 규칙 9·12 | 본문에 각각 임시 추가 → 빌드 실패 → 원복: `<script>`, `<b>`, `*x*{: onclick="y"}`, 문단 바로 다음 줄의 `{: onclick="y"}`(블록 IAL), `{::nomarkdown}<b>x</b>{:/}`, `{::comment}`(내용 `--><script>…</script><!--`), `&#106;`, `[a](javascript:alert(1))`, `[a](jav&#x09;ascript:x)`. 본문의 `{{ site.title }}`은 실행되지 않고 글자 그대로 출력됨 | T5 |
 | 톡톡 분기 | URL·아이콘·preview·분석 ID 변형 | 설정 변형별 빌드 HTML grep (계획 T7 표) | T7 |
 | 반응형 | 320/375/639/640/768/1023/1024/1280/1920px(기준점 경계 포함)에서 `document.documentElement.scrollWidth <= document.documentElement.clientWidth` | Chrome JS 측정 + 스크린샷 | 레이아웃 변경 시 |

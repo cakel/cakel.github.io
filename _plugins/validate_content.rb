@@ -5,7 +5,7 @@
 # 소유자가 YAML·Markdown을 고치다 생기는 실수(필드 누락, 타입, 슬러그·경로·대소문자, front matter 누락 등)를
 # 빌드 실패 + 한국어 메시지로 바꾼다. 위반을 모두 모아 출력한 뒤 빌드를 멈춘다(로컬·CI 공통).
 #
-# 구현 범위: :post_read 규칙 0~10 (T3). :post_render 규칙 11(메타 중복, T8)·12(렌더링된 본문 링크, T5)는 이후 작업.
+# 구현 범위: :post_read 규칙 0~10 (T3), :post_render 규칙 12(렌더링된 본문 링크, T5). 규칙 11(메타 중복)은 T8.
 #
 # 원칙
 # - 타입부터 검사한 뒤 값에 접근한다(예상과 다른 타입도 Ruby 예외 대신 한국어 위반으로 보고).
@@ -174,6 +174,7 @@ module OfficeValley
     # ── 진입점 ────────────────────────────────────────────────
     def self.run(site)
       self_test!
+      link_self_test!
       r = Report.new
       static_paths = site.static_files.map { |f| f.relative_path.to_s.tr("\\", "/").delete_prefix("/") }
       ctx = { site: site, report: r, static: static_paths.to_h { |p| [p, true] } }
@@ -722,9 +723,160 @@ module OfficeValley
         r.error(10, rel, "front matter가 없는 HTML 파일입니다 — 페이지라면 맨 위에 front matter(title·description)를 넣으세요(검색 엔진 확인 파일이면 _config.yml unlinked_html 이름 규칙에 맞추세요)")
       end
     end
+
+    # ── 규칙 12: 렌더링된 지점 본문의 링크 (:post_render) ─────────────
+    # 렌더링된 본문(doc.content, 레이아웃 적용 전)의 href·src 값을 브라우저처럼 엔티티를 풀고
+    # 공백·제어문자를 지운 뒤, 허용 접두어로 시작하는지 본다(허용 목록 방식).
+    # 엔티티 표: 숫자 참조 전부 + 아래 이름 + kramdown의 이름 표. 표에 없는 이름은 풀지 않고 남기는데,
+    # 허용 접두어에는 &가 없으므로 남은 엔티티는 "허용 안 됨"으로 판정된다(놓치지 않고 실패하는 쪽).
+    # (실측, kramdown 2.6.1: [a](jav&#x09;ascript:x)는 href="jav&#x09;ascript:x"로 엔티티를 그대로 출력 →
+    #  브라우저가 풀면 javascript:가 되므로 반드시 풀어서 판정해야 한다)
+    LINK_ALLOWED_PREFIXES = %w[http: https: mailto: tel: / #].freeze
+    EXTRA_ENTITIES = {
+      "amp" => "&", "lt" => "<", "gt" => ">", "quot" => "\"", "apos" => "'", "colon" => ":",
+      "Tab" => "\t", "NewLine" => "\n", "sol" => "/", "num" => "#", "period" => ".", "commat" => "@",
+      "lpar" => "(", "rpar" => ")", "semi" => ";", "excl" => "!", "quest" => "?", "equals" => "=",
+      "percnt" => "%", "plus" => "+", "comma" => ",", "nbsp" => "\u{00A0}", "Hat" => "^", "lowbar" => "_",
+    }.freeze
+    ENTITY_RE = /&(?:#[xX]([0-9a-fA-F]+);?|#([0-9]+);?|([A-Za-z][A-Za-z0-9]*);)/.freeze
+    # 속성은 태그 안에서만 찾는다(본문 글자 "&lt;img src=x&gt;"나 코드 안의 "href=" 같은 텍스트를 링크로 오인하지 않게 —
+    # kramdown은 텍스트·코드의 <를 &lt;로 출력하므로 실제 태그만 <로 시작한다. T5 이스케이프 테스트에서 실측한 오탐)
+    TAG_RE = /<[A-Za-z][^\s>\/]*((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/.freeze
+    ATTR_RE = /([^\s"'>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/.freeze
+
+    # 태그의 속성을 앞에서부터 차례로 읽는다(다른 속성 값 안의 "href=" 글자를 속성으로 오인하지 않음)
+    def self.each_url_attr(html)
+      html.scan(TAG_RE) do |(attrs)|
+        attrs.to_s.scan(ATTR_RE) do |name, dq, sq, bare|
+          yield name, (dq || sq || bare || "") if %w[href src].include?(name.downcase)
+        end
+      end
+    end
+
+    def self.url_attrs(html)
+      out = []
+      each_url_attr(html) { |n, v| out << [n.downcase, v] }
+      out
+    end
+
+    def self.code_point_to_s(cp)
+      cp = 0xFFFD if cp.zero? || cp > 0x10FFFF || (0xD800..0xDFFF).cover?(cp)
+      [cp].pack("U")
+    end
+
+    def self.named_entity(name)
+      return EXTRA_ENTITIES[name] if EXTRA_ENTITIES.key?(name)
+
+      ent = begin
+        Kramdown::Utils::Entities.entity(name)
+      rescue StandardError
+        nil
+      end
+      ent && ent.code_point.is_a?(Integer) ? code_point_to_s(ent.code_point) : nil
+    end
+
+    # HTML 엔티티를 한 번 풀고(이중으로 풀지 않음 — 브라우저와 같음) 공백·제어문자를 모두 지운다
+    def self.normalize_link(value)
+      decoded = value.to_s.gsub(ENTITY_RE) do |m|
+        if Regexp.last_match(1)
+          code_point_to_s(Regexp.last_match(1).to_i(16))
+        elsif Regexp.last_match(2)
+          code_point_to_s(Regexp.last_match(2).to_i)
+        else
+          named_entity(Regexp.last_match(3)) || m
+        end
+      end
+      decoded.gsub(/[\p{Cc}\p{Space}\u{200B}-\u{200D}\u{FEFF}]/, "")
+    end
+
+    def self.allowed_link?(value)
+      v = normalize_link(value).downcase
+      # "//host"와 "/\host"(브라우저는 \를 /로 봄)는 /로 시작해도 다른 사이트로 가는 주소라 허용하지 않는다
+      return false if v.match?(%r{\A/[/\\]})
+
+      LINK_ALLOWED_PREFIXES.any? { |p| v.start_with?(p) }
+    end
+
+    # 자체 검사 실패 메시지용: 화면에 안 보이는 글자(제어·서식·공백 문자, 일반 공백 제외)를 \u{…}로 드러낸다
+    def self.visible_inspect(str)
+      str.inspect.gsub(/[\p{Cf}\p{Z}&&[^ ]]/) { |c| format("\\u{%X}", c.ord) }
+    end
+
+    # 빌드마다 실행하는 자체 검사 (규칙 12의 엔티티·제어문자 처리 함수: 예시 입력 → 기대 출력)
+    def self.link_self_test!
+      normalize_vectors = {
+        "jav&#x09;ascript:x" => "javascript:x",
+        "jav&#X9;ascript:x" => "javascript:x",
+        "&#106;avascript:x" => "javascript:x",
+        "&#0000106avascript:x" => "javascript:x",
+        "javascript&colon;x" => "javascript:x",
+        "java&Tab;script:x" => "javascript:x",
+        "java&NewLine;script:x" => "javascript:x",
+        " java\nscript:x " => "javascript:x",
+        "java\u0000script:x" => "javascript:x",
+        "java\u{200B}script:x" => "javascript:x",
+        "java\u{200D}script:x" => "javascript:x",
+        "\u{FEFF}javascript:x" => "javascript:x",
+        "java&#x200B;script:x" => "javascript:x",
+        "java&nbsp;script:x" => "javascript:x",
+        "https://x.com/?a=1&amp;b=2" => "https://x.com/?a=1&b=2",
+        "&amp;#106;" => "&#106;",
+        "&#0;" => "\u{FFFD}",
+        "&unknownentity;x" => "&unknownentity;x",
+        "/assets/a b.png" => "/assets/ab.png",
+      }
+      allowed_vectors = {
+        "https://x.com" => true, "HTTP://x.com" => true, "mailto:a@b.com" => true, "tel:0311234567" => true,
+        "/gunpo/" => true, "#top" => true, "&#47;gunpo/" => true, " https://x.com" => true,
+        "javascript:alert(1)" => false, "jav&#x09;ascript:x" => false, "JaVaScRiPt:x" => false,
+        "javascript&colon;x" => false, "data:text/html,x" => false, "vbscript:x" => false,
+        "" => false, "gunpo/" => false, "&unknownentity;https://x" => false,
+        "//x.com" => false, "/\\x.com" => false, "&#47;&#47;x.com" => false, "/ /x.com" => false,
+        "/&#92;x.com" => false,
+      }
+      attr_vectors = {
+        "<p>글자 &lt;img src=x&gt; 와 <code>href=y</code></p>" => [],
+        "<a href=\"javascript:x\" title=\"t src=y\">a</a>" => [%w[href javascript:x]],
+        "<img src=\"/a.png\" alt=\"x href=z\" />" => [%w[src /a.png]],
+        "<a HREF='#t'>a</a><a href=/b>b</a>" => [%w[href #t], %w[href /b]],
+      }
+      bad = (normalize_vectors.reject { |i, exp| normalize_link(i) == exp }.keys +
+             allowed_vectors.reject { |i, exp| allowed_link?(i) == exp }.keys +
+             attr_vectors.reject { |i, exp| url_attrs(i) == exp }.keys).map { |i| visible_inspect(i) }
+      return if bad.empty?
+
+      raise Jekyll::Errors::FatalException, "검증 플러그인 자체 검사 실패(규칙 12 링크 정규화·속성 추출): #{bad.join(', ')}"
+    end
+
+    def self.check_rendered_links(site)
+      link_self_test!
+      r = Report.new
+      coll = site.collections["branches"]
+      (coll ? coll.docs : []).each do |doc|
+        rel = doc.relative_path.to_s.tr("\\", "/").delete_prefix("/")
+        each_url_attr(doc.content.to_s) do |attr, value|
+          next if allowed_link?(value)
+
+          shown = normalize_link(value)
+          shown = "#{shown[0, 60]}…" if shown.length > 60
+          r.error(12, rel, "본문 링크·이미지 주소 \"#{shown}\"(#{attr.downcase})는 쓸 수 없습니다 — http:, https:, mailto:, tel:, /, # 로 시작하는 주소만 쓰세요(javascript: 등 금지, 사이트 안 주소는 /로 시작하되 //로 시작하면 다른 사이트 주소라 안 됨 — 다른 사이트는 https://로 쓰세요)")
+        end
+      end
+      return if r.errors.empty?
+
+      Jekyll.logger.error "콘텐츠 검증 실패:", "#{r.errors.size}건 — 아래 내용을 고친 뒤 다시 빌드하세요"
+      r.errors.each { |e| Jekyll.logger.error "", "- #{e}" }
+      raise Jekyll::Errors::FatalException,
+            "콘텐츠 검증 실패 #{r.errors.size}건 (위 [규칙 N] 메시지 참고, 규칙 설명: docs/spec/officevalley-site.md §5)"
+    end
   end
 end
 
 Jekyll::Hooks.register :site, :post_read, priority: :high do |site|
   OfficeValley::ContentValidator.run(site)
+end
+
+# 규칙 12: 렌더링이 끝난 뒤(파일을 쓰기 전) 지점 본문의 링크 검사. 실패하면 _site에 쓰지 않는다.
+Jekyll::Hooks.register :site, :post_render do |site, _payload|
+  OfficeValley::ContentValidator.check_rendered_links(site)
 end

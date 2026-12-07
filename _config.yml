@@ -26,5 +26,12 @@ defaults:
 # 개발자용. 어디서도 링크되지 않아도 되는 HTML (문법: "이름*.html" 또는 "폴더/", 대소문자 구분)
 unlinked_html: ["google*.html", "naver*.html", "admin/"]
 
+# 지점 본문(Markdown) 제목 처리 (T5 결정, 스펙 §5)
+#  - auto_id_prefix: 본문 제목의 자동 id가 레이아웃의 고정 id(info-title 등)와 겹치지 않게 함
+#  - header_offset: 본문 "##"이 <h3>이 되어 "지점 소개"(<h2>) 아래 단계로 출력됨
+kramdown:
+  auto_id_prefix: "c-"
+  header_offset: 1
+
 plugins: [jekyll-seo-tag, jekyll-sitemap]
 exclude: [docs/, scripts/, README.md, Gemfile, Gemfile.lock, package.json, package-lock.json, node_modules/, vendor/, .bundle/, _config.dev.yml]

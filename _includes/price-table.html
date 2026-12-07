@@ -1,0 +1,26 @@
+{%- comment -%}
+  요금표 — 플랜 카드 (스펙 §6 지점 페이지 5). 사용: {% include price-table.html plans=page.plans %}
+  각 플랜: name·price(필수), note(선택 — 비거나 공백만 있으면 생략). 섹션 제목 "요금 안내"는 고정 UI 문구.
+  플랜이 없으면(검증 규칙 4가 막지만) 섹션 전체를 출력하지 않는다.
+{%- endcomment -%}
+{%- assign _plans = include.plans -%}
+{%- assign _count = _plans | size -%}
+{%- if _count > 0 -%}
+<section class="section pricing" aria-labelledby="pricing-title">
+  <div class="container">
+    <h2 class="section__title" id="pricing-title">요금 안내</h2>
+    <ul class="plan-grid">
+      {%- for p in _plans %}
+      {%- assign _note = p.note | default: "" | strip %}
+      <li class="plan-card">
+        <h3 class="plan-card__name">{{ p.name | escape }}</h3>
+        <p class="plan-card__price">{{ p.price | escape }}</p>
+        {%- if _note != "" %}
+        <p class="plan-card__note">{{ _note | escape }}</p>
+        {%- endif %}
+      </li>
+      {%- endfor %}
+    </ul>
+  </div>
+</section>
+{%- endif -%}

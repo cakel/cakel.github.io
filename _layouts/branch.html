@@ -1,11 +1,119 @@
 ---
 layout: default
 ---
+{%- comment -%}
+  지점 상세 페이지 (스펙 §6 "지점 페이지"). 데이터는 이 지점 문서의 front matter, 본문은 Markdown(.prose).
+  섹션 제목("기본 정보", "공간 사진", "요금 안내", "시설·서비스", "지점 소개", "다른 지점 보기")과
+  표지("주소", "운영시간", "교통편"), 버튼("이 지점 상담하기", "네이버 지도에서 보기")은 고정 UI 문구(스펙 §6).
+  데이터에서 온 문자열은 모두 escape (스펙 §7). 선택 필드는 비거나 공백만 있으면 해당 요소·섹션을 숨긴다.
+  헤더 메뉴의 현재 지점 aria-current="page"는 header.html이 처리한다.
+{%- endcomment -%}
+{%- assign b_map = page.map_url | default: "" | strip -%}
+{%- assign b_hours = page.hours | default: "" | strip -%}
+{%- assign b_transport_count = page.transport | size -%}
+{%- assign b_facility_count = page.facilities | size -%}
+{%- assign b_body = content | strip -%}
+{%- assign b_others = site.branches | where_exp: "b", "b.url != page.url" | sort: "order" -%}
 <main id="main" class="branch">
-  <div class="container">
-    <h1>{{ page.title | escape }}</h1>
-    <div class="prose">
-      {{ content }}
+
+  {%- comment -%} 1. 지점 히어로: 대표 사진(배경, 어두운 오버레이), 지점명, 요약, 상담 버튼 {%- endcomment %}
+  <section class="hero hero--branch" aria-labelledby="branch-title">
+    <img class="hero__bg" src="{{ page.hero_image | relative_url | escape }}" alt="" width="1600" height="900" fetchpriority="high">
+    <div class="container hero__inner">
+      <h1 class="hero__title" id="branch-title">{{ page.title | escape }}</h1>
+      <p class="hero__subtitle">{{ page.description | escape }}</p>
+      {%- capture b_button -%}{%- include talktalk-button.html label="이 지점 상담하기" location="branch-hero" class="btn btn--talktalk btn--lg" -%}{%- endcapture -%}
+      {%- assign b_button = b_button | strip -%}
+      {%- if b_button != "" %}
+      <div class="hero__actions">
+        {{ b_button }}
+      </div>
+      {%- endif %}
     </div>
-  </div>
+  </section>
+
+  {%- comment -%} 2. 기본 정보: 주소(필수), 운영시간·교통편(있을 때), 지도 버튼(map_url 있을 때) {%- endcomment %}
+  <section class="section info" aria-labelledby="info-title">
+    <div class="container">
+      <h2 class="section__title" id="info-title">기본 정보</h2>
+      <dl class="info-list">
+        <div class="info-list__row">
+          <dt class="info-list__term">주소</dt>
+          <dd class="info-list__desc">{{ page.address | escape }}</dd>
+        </div>
+        {%- if b_hours != "" %}
+        <div class="info-list__row">
+          <dt class="info-list__term">운영시간</dt>
+          <dd class="info-list__desc">{{ b_hours | escape }}</dd>
+        </div>
+        {%- endif %}
+        {%- if b_transport_count > 0 %}
+        <div class="info-list__row">
+          <dt class="info-list__term">교통편</dt>
+          <dd class="info-list__desc">
+            <ul class="info-list__items">
+              {%- for t in page.transport %}
+              <li>{{ t | escape }}</li>
+              {%- endfor %}
+            </ul>
+          </dd>
+        </div>
+        {%- endif %}
+      </dl>
+      {%- if b_map != "" %}
+      <p class="info__actions">
+        <a class="btn btn--outline" href="{{ b_map | escape }}" target="_blank" rel="noopener" aria-label="네이버 지도에서 보기 (새 창)">네이버 지도에서 보기</a>
+      </p>
+      {%- endif %}
+    </div>
+  </section>
+
+  {%- comment -%} 3. 갤러리 (4:3, lazy). 모바일 가로 스크롤, PC 그리드 {%- endcomment %}
+  {% include gallery.html items=page.gallery %}
+
+  {%- comment -%} 4. 요금표 (플랜 카드) {%- endcomment %}
+  {% include price-table.html plans=page.plans %}
+
+  {%- comment -%} 5. 시설·서비스 (있을 때만). 아이콘 키가 없거나 모르는 키면 기본 아이콘 {%- endcomment %}
+  {%- if b_facility_count > 0 %}
+  <section class="section section--soft facilities" aria-labelledby="facilities-title">
+    <div class="container">
+      <h2 class="section__title" id="facilities-title">시설·서비스</h2>
+      <ul class="facility-list">
+        {%- for f in page.facilities %}
+        <li class="facility-list__item">
+          <span class="facility-list__icon">{% include icon.html name=f.icon %}</span>
+          <span class="facility-list__label">{{ f.label | escape }}</span>
+        </li>
+        {%- endfor %}
+      </ul>
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- comment -%} 6. 본문 (Markdown, Liquid 꺼짐 — _config.yml defaults). 비어 있으면 섹션 숨김 {%- endcomment %}
+  {%- if b_body != "" %}
+  <section class="section about" aria-labelledby="about-title">
+    <div class="container">
+      <h2 class="section__title" id="about-title">지점 소개</h2>
+      <div class="prose">
+        {{ content }}
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- comment -%} 7. 다른 지점 보기 (현재 지점 제외 전체, order 순). 다른 지점이 없으면 섹션 숨김 {%- endcomment %}
+  {%- if b_others.size > 0 %}
+  <section class="section section--soft others" aria-labelledby="others-title">
+    <div class="container">
+      <h2 class="section__title" id="others-title">다른 지점 보기</h2>
+      <ul class="branch-grid">
+        {%- for b in b_others %}
+        <li class="branch-grid__item">{% include branch-card.html branch=b %}</li>
+        {%- endfor %}
+      </ul>
+    </div>
+  </section>
+  {%- endif %}
 </main>

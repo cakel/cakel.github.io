@@ -3,7 +3,11 @@
       - 열기: aria-expanded="true", 첫 메뉴 항목으로 포커스
       - Escape: 닫고 토글로 포커스 복귀
       - 메뉴 항목 선택: 닫힘
-   JS가 없으면 메뉴는 펼쳐진 상태로 보인다(CSS는 .js 클래스가 있을 때만 접음). */
+   JS가 없으면 메뉴는 펼쳐진 상태로 보인다(CSS는 .js 클래스가 있을 때만 접음).
+   2. 지점 갤러리 탭 정지 (_includes/gallery.html)
+      - 마크업은 JS 없이도 키보드로 스크롤되도록 tabindex="0"을 가진다.
+      - 실제로 가로 스크롤이 생길 때(모바일)만 tabindex를 두고, 스크롤이 없는 그리드(640px 이상)에서는
+        아무 동작 없는 탭 정지가 되지 않게 지운다. 창 크기가 바뀌면 다시 판단한다. */
 (function () {
   'use strict';
 
@@ -40,4 +44,36 @@
   nav.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('a') && isOpen()) setOpen(false);
   });
+})();
+
+(function () {
+  'use strict';
+
+  var lists = document.querySelectorAll('.gallery__list');
+  if (!lists.length) return;
+
+  function update() {
+    for (var i = 0; i < lists.length; i++) {
+      var el = lists[i];
+      if (el.scrollWidth > el.clientWidth + 1) {
+        el.setAttribute('tabindex', '0');
+      } else {
+        el.removeAttribute('tabindex');
+      }
+    }
+  }
+
+  var pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(function () {
+      pending = false;
+      update();
+    });
+  }
+
+  update();
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', schedule);
 })();
