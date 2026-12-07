@@ -500,7 +500,6 @@ module OfficeValley
       r = ctx[:report]
       site = ctx[:site]
       found = []
-      found << "{::options}" if body.include?("{::options")
       opts = Jekyll::Utils.symbolize_hash_keys(site.config["kramdown"] || {})
       opts[:input] = (opts[:input] || "GFM").to_s
       # Kramdown::Document.new와 같은 경로(Options.merge → Parser.parse)로 파싱하되, ALD 정의를 보려고 파서 인스턴스를 직접 쓴다.
@@ -510,7 +509,16 @@ module OfficeValley
         merged = Kramdown::Options.merge(opts)
         parser_class = Kramdown::Parser.const_get(Kramdown::Utils.camelize(merged[:input]))
         parser = parser_class.send(:new, body, merged)
+        # {::options}은 블록이면 빈 :eob, 글 안이면 아무 노드도 남기지 않고 파서 설정만 바꾼다(kramdown 2.6.1
+        # handle_extension). 그래서 문자열 비교 대신, 파서가 실제로 그 확장을 처리할 때를 잡는다.
+        # 코드 스팬(`{::options}`)·코드 블록 안의 글자는 확장으로 처리되지 않으므로 걸리지 않는다.
+        options_ext = []
+        parser.define_singleton_method(:handle_extension) do |name, *args|
+          options_ext << name if name == "options"
+          super(name, *args)
+        end
         parser.parse
+        found << "{::options}" unless options_ext.empty?
         root = parser.root
         alds = parser.instance_variable_get(:@alds)
       rescue StandardError => e

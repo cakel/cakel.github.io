@@ -1,6 +1,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>document.documentElement.classList.add('js')</script>
+{%- comment -%}
+  html.js = 모바일 메뉴를 접어 둘지 정하는 클래스(CSS 5절은 .js가 있을 때만 메뉴를 접고 토글 버튼을 보인다).
+  첫 페인트 전에 붙여야 로딩 중 메뉴가 펼쳐졌다 접히는 깜빡임·레이아웃 이동이 없으므로 여기서 먼저 붙인다.
+  main.js가 메뉴 토글을 연결하면 js-ready를 붙인다. 그 전에 다음 중 하나가 먼저 오면 js를 떼어 메뉴가 펼쳐진
+  JS 없는 상태로 돌아간다: ① main.js 받기 실패·차단(스크립트 error 이벤트) ② 3초가 지남(main.js가 멈춰 응답이
+  없으면 load도 오지 않으므로) ③ 페이지 load(받았지만 실행 중 오류). 늦게 도착한 main.js는 js·js-ready를 다시 붙인다.
+  (대가: 최악이면 3초 동안 메뉴가 접힌 채 토글이 동작하지 않고, main.js가 3초보다 늦게 오면 메뉴가 펼쳐졌다 다시 접힌다.)
+  error는 버블링되지 않으므로 window에서 capture로 받는다. on* 속성은 쓰지 않는다(출력 이스케이프 검사가 on* 0건을 본다).
+{%- endcomment %}
+<script>(function(h){function off(){if(!h.classList.contains('js-ready'))h.classList.remove('js')}h.classList.add('js');window.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/\/assets\/js\/main\.js(\?|$)/.test(t.src))off()},true);window.addEventListener('load',off);setTimeout(off,3000)})(document.documentElement)</script>
 {%- if page.noindex %}
 <meta name="robots" content="noindex">
 {%- endif %}

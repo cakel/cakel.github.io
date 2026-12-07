@@ -13,7 +13,7 @@ collections:
 
 defaults:
   - scope: { path: "", type: branches }
-    values: { layout: branch, render_with_liquid: false }   # 지점 본문의 Liquid 실행 끔 (레이아웃 Liquid는 정상)
+    values: { layout: branch, render_with_liquid: false, seo: { type: WebPage } }   # 본문 Liquid 끔(레이아웃 Liquid는 정상). seo.type: 지점은 글(BlogPosting)이 아닌 WebPage (날짜 메타는 _plugins/seo_undated.rb가 끔)
   - scope: { path: "" }
     values: { image: /assets/images/common/og.png }
   - scope: { path: "google*.html" }       # unlinked_html의 각 항목과 1:1로 둠 (규칙 0이 대조)

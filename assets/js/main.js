@@ -4,6 +4,8 @@
       - Escape: 닫고 토글로 포커스 복귀
       - 메뉴 항목 선택: 닫힘
    JS가 없으면 메뉴는 펼쳐진 상태로 보인다(CSS는 .js 클래스가 있을 때만 접음).
+      - html.js는 깜빡임을 막으려고 head.html이 첫 페인트 전에 붙이고, 여기서 토글을 연결한 뒤 js-ready를 붙인다.
+        main.js를 못 받거나(script error 이벤트) 3초 또는 load 때까지 js-ready가 없으면 head.html 쪽이 js를 떼어 메뉴를 펼친다.
    2. 지점 갤러리 탭 정지 (_includes/gallery.html)
       - 마크업은 JS 없이도 키보드로 스크롤되도록 tabindex="0"을 가진다.
       - 실제로 가로 스크롤이 생길 때(모바일)만 tabindex를 두고, 스크롤이 없는 그리드(640px 이상)에서는
@@ -63,6 +65,9 @@
   nav.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('a') && isOpen()) setOpen(false);
   });
+
+  // 토글이 동작할 준비가 끝났음을 알린다. 이것이 없으면 head.html이 load 때 .js를 떼어 메뉴를 펼친다.
+  document.documentElement.classList.add('js', 'js-ready');
 })();
 
 (function () {

@@ -5,7 +5,7 @@
 // 사용법:
 //   node scripts/check-links.mjs --site _site      # 빌드 결과 폴더 검사 (로컬·CI)
 //   node scripts/check-links.mjs --base https://cakel.github.io/   # 배포본 검사
-//   node scripts/check-links.mjs --self-test       # 정규화·unlinked_html 매칭 자체 검사
+//   node scripts/check-links.mjs --self-test       # 정규화·unlinked_html 매칭·서버 포트 재시도 자체 검사
 // 옵션:
 //   --config <file>   unlinked_html을 읽을 설정 파일 (기본: _config.yml)
 //
@@ -13,6 +13,7 @@
 
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import {check} from 'linkinator';
 
@@ -291,11 +292,44 @@ function report({links, expected, baseOrigin, siteHost}) {
 async function checkEach(paths, options, {localServer = false} = {}) {
   const links = [];
   for (const p of paths) {
-    const extra = localServer ? {port: await safePort()} : {};
-    const result = await check({...options, ...extra, path: p});
+    const result = localServer ? await checkLocal({...options, path: p}) : await check({...options, path: p});
     links.push(...result.links);
   }
   return links;
+}
+
+// --site 모드: 포트를 고른 뒤(safePort) linkinator가 그 포트에 서버를 열기까지 틈이 있어, 그 사이 다른 프로그램이
+// 같은 포트를 잡으면 서버가 뜨지 못한다(EADDRINUSE). 이것은 사이트의 문제가 아니므로 새 포트로 다시 한다(최대 3번).
+// 다시 하는 경우는 둘뿐이다: ① check()가 포트 사용 중·권한 오류로 서버를 열지 못함 ② 시작 경로 자체가 상태 0(응답 없음).
+// 시작 경로가 404처럼 응답을 받은 실패이거나 다른 링크가 깨진 결과는 그대로 돌려준다(진짜 깨진 링크를 숨기지 않음).
+// 3번 모두 ②이면 마지막 결과를 돌려주어 report()가 깨진 시작 경로로 실패시킨다. ①이 3번이면 오류를 던진다.
+const SERVER_START_ATTEMPTS = 3;
+const SERVER_START_ERRORS = new Set(['EADDRINUSE', 'EACCES', 'EADDRNOTAVAIL']);
+
+async function checkLocal(options, {pickPort = safePort, onRetry = (msg) => console.warn(msg)} = {}) {
+  let last;
+  for (let attempt = 1; attempt <= SERVER_START_ATTEMPTS; attempt++) {
+    const port = await pickPort();
+    const more = attempt < SERVER_START_ATTEMPTS;
+    let result;
+    try {
+      result = await check({...options, port});
+    } catch (e) {
+      if (!SERVER_START_ERRORS.has(e?.code)) throw e;
+      last = e;
+      if (more) onRetry(`검사용 서버를 포트 ${port}에서 열지 못했습니다(${e.code}) — 새 포트로 다시 시도합니다 (${attempt}/${SERVER_START_ATTEMPTS})`);
+      continue;
+    }
+    const start = result.links.find(l => !l.parent);
+    if (start && start.state === 'BROKEN' && !start.status) {
+      last = result;
+      if (more) onRetry(`시작 경로 ${start.url}이(가) 응답하지 않았습니다(상태 0) — 서버 문제일 수 있어 새 포트로 다시 시도합니다 (${attempt}/${SERVER_START_ATTEMPTS})`);
+      continue;
+    }
+    return result;
+  }
+  if (last instanceof Error) throw new Error(`검사용 서버를 ${SERVER_START_ATTEMPTS}번 모두 열지 못했습니다: ${last.message}`);
+  return last;
 }
 
 // linkinator --site 서버 포트를 직접 고른다. 포트를 주지 않으면 OS가 임의 포트를 주는데,
@@ -326,6 +360,48 @@ async function safePort() {
     if (!FETCH_BAD_PORTS.has(port)) return port;
   }
   throw new Error('fetch가 허용하는 빈 포트를 찾지 못했습니다');
+}
+
+// 자체 검사(--self-test 전용): checkLocal()의 포트 재시도.
+// ① 첫 포트를 이 검사가 미리 잡아 두면 linkinator가 EADDRINUSE로 실패 → 새 포트로 다시 해서 통과해야 한다.
+// ② 페이지 안의 링크가 없는 파일(404)이면 응답을 받은 진짜 실패이므로 다시 하지 않고 그대로 깨짐으로 돌려줘야 한다.
+async function serverRetrySelfTest() {
+  const failures = [];
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-selftest-'));
+  const holder = net.createServer();
+  try {
+    fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>t</title><a href="b.html">b</a>');
+    fs.writeFileSync(path.join(dir, 'b.html'), '<!doctype html><title>b</title>');
+    fs.writeFileSync(path.join(dir, 'c.html'), '<!doctype html><title>c</title><a href="missing.html">x</a>');
+    const held = await new Promise((resolve, reject) => {
+      holder.once('error', reject);
+      holder.listen(0, '127.0.0.1', () => resolve(holder.address().port));
+    });
+    let picks = 0;
+    const retries = [];
+    const pickPort = async () => (++picks === 1 ? held : safePort());
+    const r1 = await checkLocal({serverRoot: dir, recurse: true, path: '.'}, {pickPort, onRetry: m => retries.push(m)});
+    const ok1 = r1.links.filter(l => l.state === 'OK').length;
+    if (picks !== 2 || retries.length !== 1 || r1.links.some(l => l.state === 'BROKEN') || ok1 < 2) {
+      failures.push(`포트 재시도: 기대 2번째 포트에서 통과(정상 2개 이상), 실제 포트 선택 ${picks}번·재시도 알림 ${retries.length}번·정상 ${ok1}개·깨짐 ${r1.links.filter(l => l.state === 'BROKEN').length}개`);
+    }
+    let picks2 = 0;
+    const r2 = await checkLocal({serverRoot: dir, recurse: true, path: 'c.html'}, {pickPort: async () => (++picks2, safePort()), onRetry: () => {}});
+    const broken2 = r2.links.filter(l => l.state === 'BROKEN');
+    if (picks2 !== 1 || broken2.length !== 1 || broken2[0].status !== 404 || !/missing\.html$/.test(broken2[0].url)) {
+      failures.push(`진짜 깨짐은 다시 하지 않음: 기대 포트 선택 1번·missing.html 404 깨짐 1개, 실제 ${picks2}번·깨짐 ${broken2.map(l => `${l.url} ${l.status}`).join(', ') || '없음'}`);
+    }
+  } finally {
+    await new Promise(resolve => (holder.listening ? holder.close(() => resolve()) : resolve()));
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+  if (failures.length) {
+    console.error(`자체 검사(서버 포트 재시도) 실패 ${failures.length}건:`);
+    for (const f of failures) console.error(`  - ${f}`);
+    return 1;
+  }
+  console.log('자체 검사(서버 포트 재시도) 통과');
+  return 0;
 }
 
 async function runSite(dir, configFile) {
@@ -426,7 +502,7 @@ async function main(argv) {
       return 1;
     }
   }
-  if (args.selfTest) return selfTest();
+  if (args.selfTest) return selfTest() || (await serverRetrySelfTest());
   // 실제 검사 전에도 자체 검사를 돌려, 정규화가 깨진 상태로 녹색이 나오지 않게 한다
   if (selfTest() !== 0) return 1;
   if (args.site && !args.base) return runSite(args.site, args.config);
