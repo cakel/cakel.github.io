@@ -47,6 +47,7 @@ module OfficeValley
     IMAGE_EXTS = %w[.jpg .jpeg .png .webp .svg].freeze
     SHARE_IMAGE_EXTS = %w[.jpg .jpeg .png].freeze
     MAP_HOSTS = %w[map.naver.com m.map.naver.com place.naver.com m.place.naver.com naver.me].freeze
+    MAX_TABLE_COLS = 10 # 규칙 9 경고: 320px에서 한글 11칸까지는 넘치지 않지만 영문·넓은 글자 11칸은 본문 폭을 넘음(T9 실측)
 
     REQUIRED_STATIC = [
       "assets/images/common/og.png",
@@ -510,8 +511,15 @@ module OfficeValley
         return
       end
       found << "속성 정의 {:이름: … }" if alds.is_a?(Hash) && !alds.empty?
+      table_cols = []
       walk = lambda do |el|
         case el.type
+        when :table
+          # 실패가 아니라 경고(T9 결정): 칸이 많으면 320px 화면에서 가로 스크롤이 생김. 칸 수는 가장 긴 줄(:tr의 :td 수) 기준
+          rows = []
+          collect_rows = ->(n) { n.type == :tr ? rows << n : n.children.each { |c| collect_rows.call(c) } }
+          collect_rows.call(el)
+          table_cols << rows.map { |tr| tr.children.count { |c| c.type == :td } }.max.to_i
         when :html_element, :xml_comment, :xml_pi
           # GFM 취소선(~~x~~)은 파서가 만든 del 노드(:content_model·:is_closed 옵션 없음)라 허용하고 안쪽을 계속 본다.
           # 원시 HTML <del>은 HTML 파서가 :content_model·:is_closed를 붙이므로 여기서 걸린다(T3 실측, kramdown 2.6.1 + GFM).
@@ -533,6 +541,10 @@ module OfficeValley
         el.children.each { |c| walk.call(c) }
       end
       walk.call(root)
+      wide = table_cols.select { |n| n > MAX_TABLE_COLS }
+      unless wide.empty?
+        r.warn(9, rel, "본문 표의 칸이 너무 많습니다(#{wide.join(', ')}칸) — 휴대폰(320px) 화면에서 옆으로 넘칠 수 있으니 표는 #{MAX_TABLE_COLS}칸 이하로 나누세요")
+      end
       return if found.empty?
 
       r.error(9, rel, "본문에 쓸 수 없는 문법이 있습니다: #{found.uniq.join(', ')} — 순수 Markdown만 쓰세요(HTML 태그, {: … }, &#… 금지)")

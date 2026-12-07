@@ -959,7 +959,8 @@ img {
 }
 
 /* 표는 display: table을 유지한다(display: block은 일부 브라우저·화면 낭독기에서 표 의미를 잃음).
-   넘치지 않도록 칸 안에서 줄바꿈한다. */
+   넘치지 않도록 칸 안에서 줄바꿈한다. 다만 칸마다 글자 1개 + 안쪽 여백보다 좁아질 수는 없어서
+   칸 수가 많으면 넘친다(T9 실측: 아래 여백이 없으면 320px에서 한글 8칸부터 가로 스크롤). */
 .prose table {
   width: 100%;
   border-collapse: collapse;
@@ -972,9 +973,22 @@ img {
   overflow-wrap: anywhere;
 }
 
+/* 640px 미만: 칸 여백과 글자를 줄여 더 많은 칸이 들어가게 한다.
+   T9 실측(320px, 한글 표): 11칸까지 넘치지 않고 12칸부터 넘침 → 수정 가이드 한도는 여유를 두고 10칸. */
+@media (max-width: 639.98px) {
+  .prose th,
+  .prose td {
+    padding: var(--space-1) 6px;
+    font-size: 0.875rem;
+  }
+}
+
+/* 코드 블록은 가로 스크롤 대신 줄바꿈한다(T9 실측: 긴 줄의 <pre>가 스크롤 영역이 되는데
+   키보드 포커스를 받을 수 없어 axe scrollable-region-focusable 위반. 본문은 순수 Markdown이라 tabindex를 붙일 수 없음). */
 .prose pre {
   max-width: 100%;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* 본문 이미지: 크기 속성이 없으므로 비율 유지 (스펙 §5 이미지 비율 정책) */
