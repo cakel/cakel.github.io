@@ -7,7 +7,11 @@
    2. 지점 갤러리 탭 정지 (_includes/gallery.html)
       - 마크업은 JS 없이도 키보드로 스크롤되도록 tabindex="0"을 가진다.
       - 실제로 가로 스크롤이 생길 때(모바일)만 tabindex를 두고, 스크롤이 없는 그리드(640px 이상)에서는
-        아무 동작 없는 탭 정지가 되지 않게 지운다. 창 크기가 바뀌면 다시 판단한다. */
+        아무 동작 없는 탭 정지가 되지 않게 지운다. 창 크기가 바뀌면 다시 판단한다.
+   3. 상담 버튼 클릭 이벤트 (스펙 §6 "분석", §7 공통 규칙)
+      - data-track="talktalk_click"인 모든 상담 버튼(float·hero·cta·branch-hero) 클릭 시
+        gtag('event', 'talktalk_click', { location })를 보낸다.
+      - gtag는 GA4 ID가 설정된 production 빌드에만 있으므로 typeof 검사로 오류를 막는다. */
 (function () {
   'use strict';
 
@@ -76,4 +80,16 @@
   update();
   window.addEventListener('resize', schedule);
   window.addEventListener('load', schedule);
+})();
+
+(function () {
+  'use strict';
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-track="talktalk_click"]');
+    if (!el) return;
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'talktalk_click', { location: el.getAttribute('data-location') || '' });
+    }
+  });
 })();

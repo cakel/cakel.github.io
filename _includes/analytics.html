@@ -1,0 +1,19 @@
+{%- comment -%}
+  방문 분석(스펙 §6 "분석"). 구조만 준비, 기본 꺼짐.
+  production 빌드이고 ID(strip 후)가 있을 때만 출력한다. ID 형식은 검증 규칙 8이 보장하고,
+  스크립트 안에서는 jsonify로 출력한다.
+  매개변수 part: "head" = GA4 표준 스니펫(<head> 안), "body" = 네이버 애널리틱스(<body> 끝).
+  상담 버튼 클릭 이벤트(talktalk_click)는 main.js가 gtag가 있을 때만 보낸다(GA4만).
+{%- endcomment -%}
+{%- if jekyll.environment == "production" -%}
+{%- assign an_ga4 = site.data.site.analytics.ga4_id | default: "" | strip -%}
+{%- assign an_wcs = site.data.site.analytics.naver_wcs_id | default: "" | strip -%}
+{%- if include.part == "head" and an_ga4 != "" %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ an_ga4 | url_encode | escape }}"></script>
+<script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', {{ an_ga4 | jsonify }});</script>
+{%- endif -%}
+{%- if include.part == "body" and an_wcs != "" %}
+<script src="https://wcs.naver.net/wcslog.js"></script>
+<script>if(!wcs_add) var wcs_add={}; wcs_add["wa"]={{ an_wcs | jsonify }}; if(window.wcs) wcs_do();</script>
+{%- endif -%}
+{%- endif -%}

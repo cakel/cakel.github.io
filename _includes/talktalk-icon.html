@@ -1,0 +1,13 @@
+{%- comment -%}
+  톡톡 아이콘 판정의 단일 출처(스펙 §6·§7). "경로|가로|세로" 문자열만 출력한다(아이콘이 없으면 "|56|56").
+  호출 쪽(talktalk-float.html, default.html)은 capture로 받아 split: "|" 한다.
+  - talktalk_icon을 strip하고 앞에 /가 없으면 붙인 경로가 site.static_files에 있어야 아이콘으로 본다.
+  - Liquid의 static_file.path는 사이트 기준 경로(/assets/...)다(T7 실측: Jekyll 4.4.1).
+  - 크기는 talktalk_icon_size [가로, 세로]. 값 형식은 검증 규칙 8이 보장한다.
+{%- endcomment -%}
+{%- assign _p = site.data.site.talktalk_icon | default: "" | strip -%}
+{%- assign _f = _p | slice: 0 -%}
+{%- if _p != "" and _f != "/" -%}{%- assign _p = _p | prepend: "/" -%}{%- endif -%}
+{%- assign _sf = site.static_files | where: "path", _p | first -%}
+{%- assign _s = site.data.site.talktalk_icon_size -%}
+{%- if _p != "" and _sf and _s and _s.size == 2 -%}{{- _sf.path -}}|{{- _s[0] -}}|{{- _s[1] -}}{%- else -%}|56|56{%- endif -%}

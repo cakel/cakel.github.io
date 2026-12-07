@@ -2,12 +2,21 @@
 <html lang="{{ site.lang | escape }}">
 <head>
   {%- include head.html %}
+  {%- include analytics.html part="head" %}
 </head>
-<body>
+{%- comment -%}
+  --tt-size: 플로팅 상담 버튼의 세로 크기(talktalk-icon.html의 세로 값, 아이콘이 없으면 56).
+  푸터가 이 값만큼 아래 여백을 두어 페이지 끝에서 버튼이 푸터 마지막 줄을 가리지 않게 한다(스펙 §6).
+{%- endcomment -%}
+{%- capture tt_layout_icon -%}{%- include talktalk-icon.html -%}{%- endcapture -%}
+{%- assign tt_layout_icon = tt_layout_icon | strip | split: "|" %}
+<body style="--tt-size: {{ tt_layout_icon[2] | escape }}px">
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   {%- include header.html %}
   {{ content }}
   {%- include footer.html %}
+  {%- include talktalk-float.html %}
   <script src="{{ '/assets/js/main.js' | relative_url }}" defer></script>
+  {%- include analytics.html part="body" %}
 </body>
 </html>

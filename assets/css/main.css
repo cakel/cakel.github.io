@@ -342,6 +342,12 @@ img {
   margin: 0;
 }
 
+/* 플로팅 상담 버튼(우측 하단 고정)이 페이지 끝에서 푸터 마지막 줄을 가리지 않게 아래 여백을 둔다(스펙 §6).
+   --tt-size는 default.html이 <body>에 출력하는 버튼 세로 크기(talktalk-icon.html). 위의 padding-block보다 뒤에 둔다. */
+.site-footer {
+  padding-bottom: calc(var(--tt-size, 56px) + 40px + env(safe-area-inset-bottom));
+}
+
 @media (min-width: 1024px) {
   .site-footer__inner {
     grid-template-columns: 1fr auto;
@@ -975,4 +981,69 @@ img {
 .prose img {
   max-width: 100%;
   height: auto;
+}
+
+/* --------------------------------------------------------------------------
+   15. 톡톡 플로팅 버튼 (스펙 §6 "톡톡 플로팅 버튼", §7 예시) — 404 포함 모든 페이지
+   공식 아이콘: 변형 없이(마스크·배경·테두리 없음) width·height 속성 크기로 표시.
+   아이콘 없음: 56×56 원형 임시 버튼(초록 바탕 + 짙은 글자). PC(1024px 이상)에서는 왼쪽에 "톡톡 상담" 라벨.
+   -------------------------------------------------------------------------- */
+.talktalk-float {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* 크기는 width·height 속성, 변형 없음.
+   전역 img 규칙(max-width: 100%; height: auto)이 속성 세로 크기를 PNG 원본 비율로 덮어쓰지 않게 되돌린다.
+   세로는 --tt-size(= talktalk_icon_size 세로, 같은 출처 talktalk-icon.html)로 고정해 푸터 여백과 항상 일치시키고,
+   파일 비율이 설정과 달라도 object-fit: contain으로 왜곡 없이 상자 안에 맞춘다. */
+.talktalk-float__icon {
+  display: block;
+  max-width: none;
+  height: var(--tt-size, 56px);
+  object-fit: contain;
+  flex: none;
+}
+
+.talktalk-float__fallback {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--color-talktalk);
+  color: #0b1f13;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+
+.talktalk-float__label {
+  display: none;
+}
+
+.talktalk-float:focus-visible {
+  outline: 3px solid var(--color-primary-dark);
+  outline-offset: 4px;
+  border-radius: 32px;
+}
+
+@media (min-width: 1024px) {
+  .talktalk-float__label {
+    display: inline-block;
+    order: -1;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--color-text);
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+  }
 }

@@ -439,7 +439,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 
 ### 톡톡 플로팅 버튼 (모든 페이지)
 - 위치: 우측 하단 고정. `right: 16px; bottom: calc(16px + env(safe-area-inset-bottom))`. viewport 메타에 `viewport-fit=cover`.
-- **공식 아이콘이 있을 때** (`talktalk_icon`을 `strip`하고 앞에 `/`가 없으면 붙인 경로가 `site.static_files`에 있음): 아이콘을 **변형 없이**(마스크·배경·테두리 없음, `object-fit: contain`) `talktalk_icon_size`의 `width`·`height` 속성으로 표시한다. PC(≥1024px)에서는 옆에 "톡톡 상담" 라벨(흰 배경·짙은 글자).
+- **공식 아이콘이 있을 때** (`talktalk_icon`을 `strip`하고 앞에 `/`가 없으면 붙인 경로가 `site.static_files`에 있음): 아이콘을 **변형 없이**(마스크·배경·테두리 없음, `object-fit: contain`) `talktalk_icon_size`의 `width`·`height` 속성으로 표시한다. 단 전역 `img { height: auto }`를 되돌리기 위해 CSS가 세로를 `--tt-size`로 고정하므로 실제 세로는 CSS가 정한다. `--tt-size`와 `height` 속성은 둘 다 `talktalk-icon.html`의 세로 값에서 나오므로 늘 같다. 한쪽 출처만 바꾸지 않는다. PC(≥1024px)에서는 옆에 "톡톡 상담" 라벨(흰 배경·짙은 글자).
 - **공식 아이콘이 없을 때**: 56×56px 원형 임시 버튼(배경 `#03c75a`, 글자 `#0b1f13` "톡톡").
 - **R3(네이버 아이콘 사용 가이드)가 이 절의 크기·라벨 결합 규칙보다 우선한다.** 가이드가 라벨 결합이나 크기를 제한하면 가이드를 따르고 스펙을 고친다.
 - 접근성: `aria-label="톡톡 상담 (네이버 톡톡, 새 창)"`(preview일 때는 "(새 창)" 제외), `:focus-visible` 포커스 링.
@@ -544,9 +544,9 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 {%- if _p != "" and _f != "/" -%}{%- assign _p = _p | prepend: "/" -%}{%- endif -%}
 {%- assign _sf = site.static_files | where: "path", _p | first -%}
 {%- assign _s = site.data.site.talktalk_icon_size -%}
-{%- if _sf and _s and _s.size == 2 -%}{{- _sf.path -}}|{{- _s[0] -}}|{{- _s[1] -}}{%- else -%}|56|56{%- endif -%}
+{%- if _p != "" and _sf and _s and _s.size == 2 -%}{{- _sf.path -}}|{{- _s[0] -}}|{{- _s[1] -}}{%- else -%}|56|56{%- endif -%}
 ```
-(Liquid의 `static_file.path`는 사이트 기준 경로 `/assets/...`다. Ruby 플러그인의 `StaticFile#path`와 다르다. 아이콘이 있는데 크기가 없으면 검증 규칙 8이 빌드를 실패시키므로 임시 버튼 분기는 개발 중에만 쓰인다.)
+(Liquid의 `static_file.path`는 사이트 기준 경로 `/assets/...`다(T7에서 Jekyll 4.4.1로 실측). Ruby 플러그인의 `StaticFile#path`와 다르다. 마지막 조건의 `_p != ""`는 아이콘 값이 비었을 때 정적 파일 검색 결과와 상관없이 곧바로 임시 버튼으로 가도록 의도를 드러내는 방어 조건이다(빈 경로는 어떤 정적 파일과도 맞지 않으므로 결과는 같다). 아이콘이 있는데 크기가 없으면 검증 규칙 8이 빌드를 실패시키므로 임시 버튼 분기는 개발 중에만 쓰인다.)
 
 ```css
 .talktalk-float {
@@ -558,7 +558,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   align-items: center;
   gap: 8px;
 }
-.talktalk-float__icon { display: block; object-fit: contain; flex: none; }  /* 크기는 width·height 속성, 변형 없음 */
+.talktalk-float__icon { display: block; max-width: none; height: var(--tt-size, 56px); object-fit: contain; flex: none; }  /* 크기는 width·height 속성, 변형 없음. 전역 img의 height: auto를 되돌려 세로를 --tt-size(속성 세로와 같은 값)로 고정(T7 검토) */
 .talktalk-float__fallback {
   width: 56px; height: 56px; border-radius: 50%; flex: none;
   display: grid; place-items: center;
