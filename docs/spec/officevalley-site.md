@@ -684,7 +684,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 ```bash
 bash scripts/rollback-todo.sh      # 중간에 실패하면 원인을 고친 뒤 같은 명령을 다시 실행 (끝난 git 단계는 건너뜀)
 ```
-`scripts/rollback-todo.sh` 내용(계약). 두 단계로 나뉘고, 어느 지점에서 실패해도 원인을 고친 뒤 다시 실행하면 이어서 진행된다:
+`scripts/rollback-todo.sh` 내용(계약). 두 단계로 나뉘고, 어느 지점에서 실패해도 원인을 고친 뒤 다시 실행하면 이어서 진행된다(예외: 1단계 `git commit` 실패 — 손으로 정리한 뒤 재실행, 아래 "사전 조건·예외"):
 ```bash
 #!/usr/bin/env bash
 main() {                                          # 함수로 감싸 bash가 끝까지 읽은 뒤 실행 (실행 중 git switch가 파일을 바꿔도 안전)
@@ -740,6 +740,8 @@ done
 main "$@"
 ```
 - 리허설: T11에서 임시 저장소(원격은 로컬 bare 저장소)에 `SKIP_PAGES=1`로 실행한다. 2단계 중 읽기 전용 부분(`builds/latest` 대기 루프·`curl` 판정)은 현재 legacy 상태의 실제 사이트를 대상으로 따로 실행해 본다. Pages 설정 PUT은 리허설하지 않는다(§13).
+- 실행 위치: `master`를 체크아웃할 수 있는 곳, 즉 **`master`가 체크아웃된 원본 작업 폴더나 새 clone**에서 실행한다. `master`가 다른 워크트리(`git worktree`로 만든 추가 작업 폴더)에 이미 체크아웃되어 있으면, 그 밖의 워크트리에서는 `git switch master`가 `fatal: 'master' is already used by worktree at ...`로 실패한다(T11 실측 2026-12-07, git 2.55: 종료 코드 128, 원격·현재 브랜치 변화 없음 — 실패해도 손상은 없고 올바른 위치에서 다시 실행하면 된다). `git worktree list`에서 `[master]`가 붙은 경로가 실행 위치다. 스크립트는 계약대로 두고 별도 확인을 넣지 않는다.
+- 사전 조건·예외(이어서 진행되지 않는 지점): 실행 전에 `git config user.name`과 `git config user.email`이 둘 다 값을 출력하는지 확인한다(git 사용자 이름·이메일 = 커밋 작성자 정보). `git commit`에서 실패하면 위의 "다시 실행하면 이어서 진행" 약속이 지켜지지 않는다. 이때 이미 `rollback/todo-site-*` 브랜치로 옮겨 가 파일 삭제·복원이 스테이징된(커밋 대기 목록에 올라간) 상태라, 다시 실행하면 "작업 트리에 변경이 있음"으로 멈춘다. T11 실측(2026-12-07, git 2.55, 임시 bare 원격): ⓐ 사용자 이름·이메일 미설정 → `Author identity unknown`, 종료 코드 128 ⓑ 실패하는 pre-commit hook → 종료 코드 1. 두 경우 모두 원격은 변하지 않았다. 복구: 원인(이름·이메일 설정, hook 문제)을 고친 뒤 그 작업 폴더에서 `git reset --hard; git switch master; git branch -D rollback/todo-site-<시각>`(브랜치 이름은 `git branch`로 확인) → 다시 `bash scripts/rollback-todo.sh`. 실측에서 이 복구 뒤 재실행은 정상 완료(`SKIP_PAGES=1`)됐다. 스크립트는 계약대로 둔다(남은 `rollback/*` 브랜치를 자동으로 처리하도록 바꾸는 것은 계약 변경이라 하지 않음).
 - 순서 이유: To-Do 소스를 먼저 push한 뒤 legacy로 바꿔야 legacy 빌더가 Jekyll 4 소스를 빌드하는 순간이 없다.
 - **새 사이트로 재전환:** 순서를 반대로 한다. (legacy 상태에서 Jekyll 4 소스를 push하면 legacy 빌더가 빌드하게 되므로)
   1. 계획 T12 ③과 같이 `build_type=workflow`로 전환(422 대비 `source` 병기)하고 배포 브랜치 정책 확인
