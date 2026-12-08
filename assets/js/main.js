@@ -97,9 +97,20 @@
     });
   }
 
-  update();
-  window.addEventListener('resize', schedule);
-  window.addEventListener('load', schedule);
+  // 처음 실행 때 바로 update()를 부르면 scrollWidth를 읽느라 페이지 첫 전체 레이아웃을 이 스크립트 안에서
+  // 강제로 하게 되어, 긴 작업(TBT)으로 잡힌다(2026-12-08 실사이트 /gunpo/ 실측). ResizeObserver는 레이아웃이
+  // 끝난 뒤에 콜백을 부르므로 그때 읽으면 레이아웃을 다시 하지 않는다. 목록과 첫 사진 칸을 함께 관찰해
+  // 화면 폭이 바뀌어 사진 칸 크기·배치(가로 스크롤 ↔ 2열)가 바뀔 때도 다시 판정한다.
+  if (typeof window.ResizeObserver === 'function') {
+    var ro = new window.ResizeObserver(update);
+    for (var i = 0; i < lists.length; i++) {
+      ro.observe(lists[i]);
+      if (lists[i].firstElementChild) ro.observe(lists[i].firstElementChild);
+    }
+  } else {
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+  }
 })();
 
 (function () {
