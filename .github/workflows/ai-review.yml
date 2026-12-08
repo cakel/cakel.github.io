@@ -1,0 +1,22 @@
+name: AI PR Code Review
+
+# Public repo: precheck runs on a GitHub-hosted runner and blocks fork PRs and
+# non-collaborators before anything reaches the self-hosted review runner.
+# No issue_comment trigger, so only same-repo PRs get reviewed.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+
+jobs:
+  ai-review:
+    uses: cakel/llm-pr-reviewer/.github/workflows/reusable-ai-review.yml@1dd4fb77cc02e8cd503267ee3b90b07873a982ee  # v1.3.3
+    with:
+      runner: '["ubuntu-latest"]'
+      review-runner: '["self-hosted", "review"]'
+    secrets:
+      token: ${{ secrets.GITHUB_TOKEN }}
