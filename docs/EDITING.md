@@ -95,7 +95,7 @@ Ruby·Node 설치가 필요합니다(Ruby 설치 방법은 [스펙 §3](spec/off
 bundle install
 npm ci
 
-# 미리보기: http://127.0.0.1:4000 (끄려면 Ctrl+C)
+# 미리보기: http://127.0.0.1:4000 (끄려면 Ctrl+C). 페이지 안 지도까지 보려면 http://localhost:4000 으로 엽니다(2절 "페이지 안 지도")
 bundle exec jekyll serve --livereload --config _config.yml,_config.dev.yml
 
 # 배포와 같은 조건으로 빌드 → 링크 검사. 둘 다 오류 없이 끝나야 합니다
@@ -124,7 +124,8 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 | 메인 "자주 묻는 질문" | `_data/home.yml` ★ | `faq` (각 `q`·`a`, 0개면 섹션이 사라짐) |
 | 메인 하단 상담 영역 제목·버튼 | `_data/home.yml` ★ | `bottom_cta.title`, `bottom_cta.cta_label` |
 | 지점의 톡톡 상담 주소 | `_branches/<슬러그>.md` ★ | `talktalk_url` ([7절](#7-톡톡-상담-주소아이콘전화번호)) |
-| 톡톡 공통 예비 주소·`require_talktalk`, 아이콘, 전화, 사업자 정보, 분석 ID | `_data/site.yml` ★ | [7절](#7-톡톡-상담-주소아이콘전화번호), [12절](#12-방문-분석-켜기) |
+| 톡톡 공통 예비 주소·`require_talktalk`, 아이콘, 전화, 사업자 정보, 분석 ID, 지도 Client ID | `_data/site.yml` ★ | [7절](#7-톡톡-상담-주소아이콘전화번호), [12절](#12-방문-분석-켜기), `naver_maps_client_id` |
+| 지점 페이지 안 지도(위치, 켜기·끄기) | `_data/site.yml`, `_branches/<슬러그>.md` ★ | `naver_maps_client_id`, `map_latlng` ([2절 페이지 안 지도](#페이지-안-지도-naver_maps_client_id-map_latlng)) |
 | 지점 이름·요약·주소·운영시간·교통·요금·시설·사진 | `_branches/<슬러그>.md` ★ front matter | 아래 표 |
 | 지점 소개 글 | `_branches/<슬러그>.md` ★ 본문 | [6절](#6-지점-소개-본문-쓰기) |
 | 사진 파일 | `assets/images/` 아래 | [5절](#5-사진-바꾸기추가하기) |
@@ -134,7 +135,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 | 키 | 필수 | 어디에 나오나 |
 |---|---|---|
 | `title` | 필수 | 지점 페이지 제목, 브라우저 탭 제목, 카드의 지점명, 푸터 지점 링크 (예: `군포점`) |
-| `short` | 필수 | 헤더 메뉴, 메인 히어로 부제 "군포 · 평택 · 화성병점" (예: `군포`) |
+| `short` | 필수 | 헤더 메뉴, 메인 히어로 부제 "군포 · 평택 · 병점 회의실 · 병점 스터디룸" (예: `군포`) |
 | `description` | 필수 | 카드 요약, 지점 히어로 요약, 검색 결과 설명. **지점끼리 달라야 합니다** |
 | `order` | 필수 | 메뉴·카드 순서. **따옴표 없는 정수**, 지점끼리 중복 불가 (예: `order: 1`) |
 | `region` | 필수 | 카드의 지역 (예: `경기 군포시`) |
@@ -143,6 +144,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 | `image` | 선택 | 메신저·SNS 공유 미리보기 이미지(1200×630 권장, jpg·png만). 쓰지 않으면 **줄을 통째로 지웁니다**(빈 값 금지) |
 | `address` | 필수 | 기본 정보의 주소 |
 | `map_url` | 선택 | "네이버 지도에서 보기" 버튼. 없으면 버튼이 사라짐 |
+| `map_latlng` | 선택 | 기본 정보 안에 보이는 지도의 위치 `[위도, 경도]`, 따옴표 없는 숫자 (예: `map_latlng: [37.3636107, 126.9405996]`). `_data/site.yml`의 `naver_maps_client_id`도 있어야 지도가 나옴([아래](#페이지-안-지도-naver_maps_client_id-map_latlng)) |
 | `talktalk_url` | 선택 ※ | 이 지점의 네이버 톡톡 상담 주소. 지점 페이지의 상담 버튼, 메인·404의 지점 선택 목록에 쓰임. ※ 지금 설정(`require_talktalk: true`)에서는 이 값이나 `_data/site.yml`의 공통 주소 중 하나가 꼭 있어야 함([7절](#7-톡톡-상담-주소아이콘전화번호)) |
 | `hours` | 선택 | 운영시간. 없으면 줄이 사라짐 |
 | `transport` | 선택 | 교통편 목록. 없으면 줄이 사라짐 |
@@ -155,6 +157,50 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
   - 글자 값인 `hours`·`map_url`은 줄을 지우거나 값을 비우면(`hours: ""`, 공백만 있어도) 화면에서 해당 부분이 사라집니다. `talktalk_url`도 같지만, 지금 설정에서는 공통 주소가 없으면 빌드가 실패합니다([7절](#7-톡톡-상담-주소아이콘전화번호)).
   - 목록인 `transport`·`facilities`는 **줄을 통째로 지우거나 `transport: []`처럼 빈 목록으로** 씁니다. `transport: " "`처럼 공백만 넣으면 빌드는 통과하지만 화면에 빈 항목이 하나 생깁니다.
   - `image`는 줄을 통째로 지워야 합니다(빈 값 금지).
+  - `map_latlng`는 줄을 지우면 그 지점은 지도 없이 "네이버 지도에서 보기" 버튼만 나옵니다.
+
+### 페이지 안 지도 (`naver_maps_client_id`, `map_latlng`)
+
+지점 페이지의 "기본 정보"에 네이버 지도를 넣을 수 있습니다. 네이버 지도 사이트(map.naver.com)는 다른 사이트 안에 넣을 수 없게 막혀 있어서, 네이버 클라우드 플랫폼(NCP, 네이버의 유료·무료 개발자 서비스)의 **지도 API**(다른 사이트가 지도를 가져다 쓰는 통로)를 씁니다. 두 가지가 모두 있어야 지도가 나옵니다.
+
+1. `_data/site.yml`의 `naver_maps_client_id` — 사이트 전체에 하나. 지금은 실제 Client ID `d5y5el52b0`이 들어 있고, 네이버 클라우드 콘솔에 `https://cakel.github.io`와 `http://localhost:4000` 두 주소로 등록돼 있습니다.
+2. 지점 파일의 `map_latlng` — 지점마다. 지금은 지점 파일 4개(군포, 평택, 화성병점 회의실, 화성병점 스터디룸) 모두에 있습니다.
+
+**Client ID 받기 (한 번만)**
+
+1. [네이버 클라우드 플랫폼 콘솔](https://console.ncloud.com)에 로그인합니다.
+2. Services → Application Services → **Maps** → Application 메뉴에서 등록 버튼을 누릅니다.
+3. API 선택에서 **Dynamic Map**을 체크합니다(빠뜨리면 지도가 429 오류로 뜨지 않습니다).
+4. "서비스 환경 등록"의 **Web 서비스 URL**에 두 개를 등록합니다(최대 10개): `https://cakel.github.io`(공개 사이트), `http://localhost:4000`(PC 미리보기). 전용 도메인으로 옮기면([14절](#14-전용-도메인으로-옮기기)) 새 주소도 추가합니다. 콘솔이 `localhost` 주소를 받지 않으면 공개 주소만 등록합니다. 그때는 PC 미리보기에서 지도 대신 "지도를 불러오지 못했습니다"가 나오고, 공개 사이트에는 영향이 없습니다.
+5. Application 목록의 **[인증 정보]** 버튼을 눌러 **Client ID**를 복사해 `_data/site.yml`에 넣습니다. Client Secret은 쓰지 않으며 저장소에 넣지 않습니다.
+
+```yaml
+naver_maps_client_id: "abcd1234ef"   # 콘솔의 Client ID 그대로 (예시 값)
+```
+
+- Client ID는 영문·숫자·`_`·`-`만 1~64자입니다. 다른 글자가 있거나 따옴표를 빼서 숫자로 읽히면 빌드가 `[규칙 8]`로 실패합니다.
+- Client ID는 원래 페이지 소스에 그대로 보이는 공개 값입니다. 등록한 Web 서비스 URL에서만 동작하므로 숨길 필요는 없습니다.
+- PC 미리보기에서 지도를 보려면 `http://127.0.0.1:4000`이 아니라 **`http://localhost:4000`**으로 엽니다(등록한 주소와 같아야 합니다).
+- 사용량 한도와 요금은 NCP 콘솔에서 확인합니다.
+
+**지점 좌표(`map_latlng`) 찾기**
+
+- 좌표는 `[위도, 경도]` 순서의 숫자 두 개입니다. 한국은 위도가 33~39, 경도가 124~132 사이라서, 순서를 바꿔 쓰면 빌드가 `[규칙 6]`으로 알려 줍니다.
+- 네이버 지도 화면에서는 좌표를 찾기 어렵습니다. 쉬운 방법은 [구글 지도](https://www.google.com/maps)에서 건물 위를 마우스 오른쪽 버튼으로 누르는 것입니다. 메뉴 맨 위에 `37.36361, 126.94059` 같은 숫자가 나오고, 누르면 복사됩니다. 이 두 숫자를 대괄호 안에 넣습니다.
+- 지금 들어 있는 좌표는 모두 네이버 예약의 각 지점 업체 정보에서 가져왔습니다(예: 군포점 `[37.3636107, 126.9405996]`).
+- 따옴표를 붙이지 않습니다(`["37.36", "126.94"]`는 실패).
+- 넣은 뒤에는 지도 가운데 표시(마커)가 "네이버 지도에서 보기" 버튼이 여는 위치와 같은 건물인지 확인합니다.
+
+```yaml
+map_latlng: [37.3636107, 126.9405996]
+```
+
+**동작 방식**
+
+- 지도는 페이지를 다 연 뒤에 불러옵니다. 페이지를 여는 동안에는 받지 않아 첫 화면 속도에 영향이 없습니다. 페이지를 다 연 뒤 방문자가 지도 근처까지 스크롤하면 불러오고, 지도가 처음부터 화면에 1/4 이상 보이면(예: 태블릿이나 큰 모니터) 스크롤하지 않아도 바로 불러옵니다. 그 전에는 "지도를 불러오는 중…"이 보입니다.
+- Client ID가 틀렸거나 등록하지 않은 주소에서 열면 지도 자리에 "지도를 불러오지 못했습니다…"가 나옵니다. 아래 "네이버 지도에서 보기" 버튼은 그대로 쓸 수 있습니다.
+- 지도가 보일 때 방문자의 브라우저는 네이버 서버에서 지도 그림을 받습니다. 지도를 불러오는 순간부터 방문자의 IP 주소와 이 페이지 주소가 네이버로 전달됩니다. 지도가 처음부터 화면에 보이면 스크롤하지 않아도 전달됩니다.
+- 마우스 휠로는 지도가 확대·축소되지 않습니다(페이지 스크롤이 지도에 걸리지 않게). 지도 안의 +·- 버튼이나 두 손가락으로 확대합니다.
 
 ### 아이콘 이름
 
@@ -227,7 +273,8 @@ plans:
 | 용량 | **500KB 이하**(넘으면 빌드 실패). 300KB를 넘으면 경고. 권장: 가로 1600px 이하, 300KB 이하 |
 | 비율 | 원본 비율이 달라도 찌그러지지 않고 가장자리가 잘립니다(아래) |
 
-- 지금 들어 있는 사진은 "(임시)" 표기가 있는 `.svg` 그림입니다. 실제 사진(`.jpg` 등)으로 바꿀 때는 **front matter의 경로에서 확장자도 함께 바꿉니다**(`thumb.svg` → `thumb.jpg`). 파일만 바꾸고 경로를 그대로 두면 "파일이 없습니다" 오류가 납니다.
+- 지점 사진(`assets/images/branches/` 아래)은 소유자 블로그 사진을 줄인 실제 사진(`.webp`, 공유 미리보기용 `og.jpg`)입니다. 다만 **메인 첫 화면 배경 `assets/images/common/hero.svg`(`_data/home.yml`의 `hero.image`)는 아직 "(임시) 사진" 글자가 깔린 임시 그림**이므로, 다음 배포 전에 실제 사진으로 바꿉니다(아래 "사진 바꾸는 순서"와 같은 방법으로 `hero.image` 경로를 새 파일로 바꾸고 `hero.svg`는 지웁니다). 확장자가 다른 사진으로 바꿀 때는 **front matter의 경로에서 확장자도 함께 바꿉니다**(`thumb.webp` → `thumb.jpg`). 파일만 바꾸고 경로를 그대로 두면 "파일이 없습니다" 오류가 납니다.
+- 사진에 비밀번호(와이파이·출입문), 직원 휴대전화 번호, 계좌번호 같은 공개하면 안 되는 글자가 찍혀 있지 않은지 확대해서 봅니다. 찍혀 있으면 그 부분을 흐리게 가리거나 잘라 낸 뒤 올립니다.
 - 대소문자: Windows PC에서는 `Thumb.jpg`와 `thumb.jpg`가 같은 파일처럼 보이지만 GitHub(Linux)에서는 다른 파일입니다. 검증이 front matter 경로의 대소문자 차이를 잡아 "대소문자가 다른 파일 …이 있습니다"라고 알려 줍니다.
 - 픽셀 크기는 검사하지 않습니다. 큰 사진은 페이지를 느리게 하므로 올리기 전에 가로 1600px 이하로 줄이고 압축합니다.
 
@@ -244,9 +291,9 @@ plans:
 
 1. 새 사진을 `assets/images/branches/gunpo/thumb.jpg`로 넣습니다(이름은 자유, 소문자 권장).
 2. `_branches/gunpo.md`에서 `thumbnail: /assets/images/branches/gunpo/thumb.jpg`로 바꿉니다.
-3. 더 이상 쓰지 않는 옛 파일(`thumb.svg`)은 지워도 됩니다(다른 곳에서 쓰지 않는지 확인).
+3. 더 이상 쓰지 않는 옛 파일(`thumb.webp`)은 지워도 됩니다(다른 곳에서 쓰지 않는지 확인).
 
-`thumbnail`을 바꾸면 **메인의 군포 카드와, 다른 지점 페이지(평택·화성병점)의 "다른 지점 보기" 군포 카드**가 함께 바뀝니다.
+`thumbnail`을 바꾸면 **메인의 군포 카드와, 다른 지점 페이지(평택·화성병점 회의실·화성병점 스터디룸)의 "다른 지점 보기" 군포 카드**가 함께 바뀝니다.
 
 ---
 
@@ -335,7 +382,16 @@ talktalk_url: "https://talk.naver.com/ct/wcst7v"
 |---|---|---|
 | 군포점 | `_branches/gunpo.md` | `https://talk.naver.com/ct/wcst7v` |
 | 평택점 | `_branches/pyeongtaek.md` | `https://talk.naver.com/ct/wcea5e` |
-| 화성병점점 | `_branches/hwaseong-byeongjeom.md` | `https://talk.naver.com/ct/wgm3vua` |
+| 화성병점점 회의실 | `_branches/hwaseong-byeongjeom.md` | `https://talk.naver.com/ct/wgm3vua` |
+| 화성병점점 스터디룸 | `_branches/hwaseong-byeongjeom-studyroom.md` | `https://talk.naver.com/ct/w4og0o` |
+
+화성병점점은 회의실과 스터디룸의 톡톡 계정·네이버 예약 업체가 따로 있어서, 소유자가 정할 때까지 임시로 두 페이지(`/hwaseong-byeongjeom/`, `/hwaseong-byeongjeom-studyroom/`)로 나누어 두었습니다. 한 페이지로 합칠 때는 다음 순서를 지킵니다(개발자에게 맡기는 것을 권합니다).
+
+1. **남길 파일은 `_branches/hwaseong-byeongjeom.md`입니다.** 이 주소(`/hwaseong-byeongjeom/`)는 이미 공개 사이트에 올라가 있어서, 지우면 공개된 주소가 "페이지 없음"(404)이 됩니다.
+2. 스터디룸 파일(`_branches/hwaseong-byeongjeom-studyroom.md`)에서 남길 내용(요금, 시설, 본문, 공간 사진 등)을 회의실 파일로 옮깁니다.
+3. 옮긴 사진 중 남길 파일을 `assets/images/branches/hwaseong-byeongjeom-studyroom/`에서 `assets/images/branches/hwaseong-byeongjeom/`로 **옮기고**, 회의실 파일 안의 사진 경로(`gallery`의 `src` 등)도 새 폴더로 고칩니다. 이 단계를 빼면 다음 단계에서 사진 폴더를 지울 때 "파일이 없습니다"(규칙 5) 오류로 빌드가 멈춥니다.
+4. 그다음에만 [8절 "지점 삭제"](#지점-삭제-폐점)의 1~3단계로 스터디룸 파일과 그 사진 폴더를 지우고, 남은 링크를 고칩니다.
+5. 합친 페이지의 `talktalk_url`은 회의실(`wgm3vua`)과 스터디룸(`w4og0o`) 중 하나로 정합니다.
 
 - 네이버가 준 상담 링크를 **쿼리(`?` 뒤)와 `#` 뒤까지 자르지 말고 그대로** 붙여 넣습니다(예: `"https://talk.naver.com/ct/w4abcd?frm=mnmb#nafullscreen"`). `https://talk.naver.com/`으로 시작해야 합니다. 큰따옴표로 감쌉니다.
 - 주소를 바꾸는 순서:
@@ -349,7 +405,7 @@ talktalk_url: "https://talk.naver.com/ct/wcst7v"
 talktalk_url: ""
 ```
 
-- 자기 `talktalk_url`이 **없는** 지점이 대신 쓰는 주소입니다. 지금은 세 지점 모두 자기 주소가 있어 비워 둡니다.
+- 자기 `talktalk_url`이 **없는** 지점이 대신 쓰는 주소입니다. 지금은 지점 파일 4개 모두 자기 주소가 있어 비워 둡니다.
 - 쓰는 예: 새 지점을 열었는데 아직 그 지점의 톡톡 계정이 없을 때, 대표로 상담받을 계정 주소를 여기에 넣으면 그 지점의 상담 버튼이 그 계정으로 갑니다. 자기 주소가 있는 지점에는 영향이 없습니다.
 - 형식 규칙은 지점 주소와 같습니다.
 
@@ -417,6 +473,7 @@ phone: "031-123-4567"
    - `description`: **다른 지점, 메인(`_config.yml`의 `description`), 404 페이지와 모두 다른 문장**(하나라도 같으면 규칙 11로 빌드 실패 — 검색 결과 설명이 겹치지 않게). 사이트 설명을 그대로 복사해 쓰지 않습니다.
    - `talktalk_url`: **새 지점의 톡톡 상담 주소**로 바꿉니다([7절](#지점-톡톡-주소-_branches슬러그md의-talktalk_url)). 복사해 온 파일의 다른 지점 주소가 남아 있으면 새 지점 상담이 그 지점으로 가므로 꼭 바꿉니다. 아직 계정이 없으면 줄을 지웁니다 — 이때 `require_talktalk: true`(지금 설정)이고 `_data/site.yml`의 공통 주소도 비어 있으면 빌드가 실패하므로, 공통 주소를 채우거나 `require_talktalk: false`로 바꿉니다.
    - 복사해 온 파일의 사진 경로가 남아 있지 않은지 확인합니다.
+   - `map_latlng`(와 `map_url`)를 **새 지점 위치로** 바꾸거나, 아직 모르면 줄을 지웁니다. 복사해 온 군포점 좌표가 남아 있어도 한국 안의 좌표라 빌드는 통과하므로, 새 지점 페이지에 군포점 위치 지도가 조용히 나옵니다. 좌표 찾는 방법은 [2절 "지점 좌표 찾기"](#페이지-안-지도-naver_maps_client_id-map_latlng)에 있고, 넣은 뒤 지도 마커가 새 지점 건물 위에 있는지 확인합니다.
 5. 지점 구성이 바뀌었으니 `_config.yml`의 `description`(과 필요하면 `tagline`)을 고칩니다([3절](#사이트-이름설명-_configyml)).
 6. 커밋·push. 새 지점은 메인 카드, 헤더 메뉴, 푸터, 메인 히어로 부제, 다른 지점 페이지의 "다른 지점 보기", 메인·404의 톡톡 지점 선택 목록(상담 주소가 있을 때)에 **자동으로** 나타납니다.
 
@@ -441,7 +498,8 @@ phone: "031-123-4567"
 | "모든 지점 공통 혜택", "지점 안내", 하단 전화 버튼 "전화 …" | `_layouts/home.html` |
 | "자주 묻는 질문" | `_includes/faq.html` |
 | "{지점명} 안내 보기"(카드 링크 문구) | `_includes/branch-card.html` |
-| "이 지점 상담하기", "기본 정보", "주소", "운영시간", "교통편", "네이버 지도에서 보기", "시설·서비스", "지점 소개", "다른 지점 보기" | `_layouts/branch.html` |
+| "이 지점 상담하기", "기본 정보", "주소", "운영시간", "교통편", "네이버 지도에서 보기", "시설·서비스", "지점 소개", "다른 지점 보기", 지도 이름 "{지점명} 위치 지도", "지도를 불러오는 중…", 자바스크립트가 꺼졌을 때의 지도 안내 | `_layouts/branch.html` |
+| 지도를 불러오지 못했을 때의 안내 "지도를 불러오지 못했습니다…" | `assets/js/main.js` |
 | "공간 사진" | `_includes/gallery.html` |
 | "요금 안내" | `_includes/price-table.html` |
 | "톡톡 상담"(플로팅 버튼 라벨·이름), 임시 버튼의 "톡톡" | `_includes/talktalk-float.html` |
@@ -473,7 +531,7 @@ phone: "031-123-4567"
 
 ```text
          콘텐츠 검증 실패: 3건 — 아래 내용을 고친 뒤 다시 빌드하세요
-                    - [규칙 2] _branches/gunpo.md: 알 수 없는 키 "hour" — 오타인지 확인하세요(예: hour → hours). 쓸 수 있는 키: title, short, description, order, region, thumbnail, hero_image, image, address, map_url, talktalk_url, hours, transport, plans, facilities, gallery
+                    - [규칙 2] _branches/gunpo.md: 알 수 없는 키 "hour" — 오타인지 확인하세요(예: hour → hours). 쓸 수 있는 키: title, short, description, order, region, thumbnail, hero_image, image, address, map_url, map_latlng, talktalk_url, hours, transport, plans, facilities, gallery
                     - [규칙 3] _branches/gunpo.md: order는 따옴표 없는 정수여야 합니다 — 현재 "1"(문자열). 예: order: 1
                     - [규칙 8] _data/site.yml: phone: 문자열이어야 하는데 숫자(52771191)로 읽혔습니다 — 값을 따옴표로 감싸세요(예: phone: "…"). 따옴표가 없으면 0으로 시작하는 숫자는 다른 수(8진수)로 바뀌어 읽힙니다
              ERROR: YOUR SITE COULD NOT BE BUILT:
@@ -502,6 +560,8 @@ phone: "031-123-4567"
 | `이미지가 너무 큽니다(…KB)` | 500KB 초과 | 사진을 줄이고 압축 |
 | `image: 값이 비어 있습니다` | 지점의 `image:` 값만 지움 | `image` 줄을 통째로 지움 |
 | `map_url은 https://map.naver.com/… 또는 https://naver.me/…` / `한글 등 영문 외 문자` | 지도 주소 형식 | 네이버 지도의 공유 주소나, 브라우저 주소창에서 복사한 `%`로 인코딩된 주소를 그대로 붙여 넣음 |
+| `map_latlng는 [위도, 경도] 숫자 2개여야 합니다` / `따옴표 없는 숫자여야 합니다` / `한국 밖 좌표입니다` (규칙 6) | 지도 좌표 형식·순서 | `map_latlng: [37.3636107, 126.9405996]`처럼 위도 먼저, 따옴표 없이 — [2절 페이지 안 지도](#페이지-안-지도-naver_maps_client_id-map_latlng) |
+| `naver_maps_client_id 형식이 틀렸습니다` (규칙 8) | Client ID에 공백·다른 글자가 섞임 | NCP 콘솔의 Client ID를 따옴표 안에 그대로 |
 | `talktalk_url은 네이버가 준 상담 링크(https://talk.naver.com/…)를` | 톡톡 주소 형식(메시지 앞의 파일 이름이 지점 파일이면 지점 주소, `_data/site.yml`이면 공통 주소) | [7절](#지점-톡톡-주소-_branches슬러그md의-talktalk_url) |
 | `…의 톡톡 상담 주소(talktalk_url)가 없습니다 — _data/site.yml이 require_talktalk: true라서` | 메시지의 지점 파일에 톡톡 주소가 없고 공통 주소도 비어 있음(주소를 지웠거나, 새 지점에 넣지 않음) | 그 지점 파일에 `talktalk_url`을 넣거나 공통 주소를 채움. 일부러 뺀 것이면 [7절](#require_talktalk) |
 | `본문에 쓸 수 없는 문법이 있습니다` (규칙 9) | 본문의 HTML·`{:`·`&#` 등 | [6절](#6-지점-소개-본문-쓰기) |
@@ -632,12 +692,14 @@ Google Search Console, 네이버 서치어드바이저가 주는 소유 확인�
    - 이 사이트는 GitHub Actions로 배포하므로 **저장소에 `CNAME` 파일을 넣어도 무시됩니다.** 반드시 이 설정 화면에서 등록합니다.
 4. **HTTPS 강제:** 같은 화면에서 인증서 발급이 끝나면 **Enforce HTTPS**를 켭니다(발급까지 시간이 걸릴 수 있음).
 5. **`_config.yml`의 `url` 변경:** `url: https://새도메인` (끝에 `/`나 하위 경로를 붙이지 않음). `baseurl`은 계속 `""`. 커밋·push하면 검색용 대표 주소(canonical)·공유 이미지 주소가 새 도메인으로 바뀝니다.
-6. **확인:**
+6. **지도 주소 등록:** 네이버 클라우드 콘솔 → Maps Application → Web 서비스 URL에 `https://새도메인`을 추가합니다([2절 "페이지 안 지도"](#페이지-안-지도-naver_maps_client_id-map_latlng)). 빠뜨리면 새 도메인의 모든 지점 페이지에서 지도 자리에 "지도를 불러오지 못했습니다"가 나옵니다. 빌드와 링크 검사로는 잡히지 않습니다.
+7. **확인:**
    - 새 도메인으로 모든 페이지가 열리는지, `http://`가 `https://`로 넘어가는지 봅니다.
    - 롤백 스크립트가 확인에 쓰는 주소가 새 도메인을 가리키는지 확인합니다. 아래 명령이 `https://새도메인/`을 출력해야 합니다.
      ```bash
      gh api repos/cakel/cakel.github.io/pages --jq .html_url
      ```
+   - 새 도메인에서 지점 페이지 하나를 열고 지도 근처까지 스크롤해, 지도와 위치 표시가 나오는지 봅니다("지도를 불러오지 못했습니다"가 나오면 6단계를 확인합니다).
 
 ---
 
@@ -678,7 +740,7 @@ bash scripts/ci-status.sh        # build·deploy 성공 확인
 - **작업 트리가 깨끗해야 합니다**(커밋하지 않은 변경이 없음). 있으면 커밋하거나 치웁니다.
 - **태그:** `todo-site-final` 태그가 있어야 합니다. 없다고 나오면 `git fetch origin --tags` 후 다시 실행합니다.
 - `gh`가 로그인되어 있어야 합니다(2단계).
-- 사이트 확인에 쓰는 주소는 스크립트가 Pages API(`html_url`)에서 받아 옵니다. 전용 도메인으로 옮긴 뒤라면 [14절 6단계](#14-전용-도메인으로-옮기기)의 `gh api repos/cakel/cakel.github.io/pages --jq .html_url`이 새 도메인을 출력하는지 미리 확인합니다.
+- 사이트 확인에 쓰는 주소는 스크립트가 Pages API(`html_url`)에서 받아 옵니다. 전용 도메인으로 옮긴 뒤라면 [14절 7단계](#14-전용-도메인으로-옮기기)의 `gh api repos/cakel/cakel.github.io/pages --jq .html_url`이 새 도메인을 출력하는지 미리 확인합니다.
 
 **실행**
 
@@ -729,13 +791,13 @@ bash scripts/rollback-todo.sh
 |---|---|
 | 0 | `_config.yml`: `title`·`tagline`·`description` 필수, `baseurl` 빈 값, 배포 빌드의 `url` 형식(`https://도메인`, 끝 `/` 없음), `unlinked_html` 형식 |
 | 1 | `_branches/` 폴더: 파일 이름(슬러그) 형식·예약어, 하위 폴더 금지, front matter 있음, BOM 없음, 지점 1개 이상 |
-| 2 | 지점 필수 글자 항목(`title`·`short`·`description`·`region`·`address`), 알 수 없는 키(쓸 수 있는 키에 `talktalk_url` 포함) |
+| 2 | 지점 필수 글자 항목(`title`·`short`·`description`·`region`·`address`), 알 수 없는 키(쓸 수 있는 키에 `talktalk_url`·`map_latlng` 포함) |
 | 3 | 지점 `order`: 따옴표 없는 정수, 중복 없음 |
 | 4 | 지점 목록 항목: `plans`·`gallery`(1개 이상), `facilities`, `transport`, `hours` |
 | 5 | 이미지 경로: `/assets/images/`로 시작, 허용 확장자, 실제 파일(대소문자까지) 존재 |
-| 6 | 지점 `map_url`: 네이버 지도 `https://` 주소 |
+| 6 | 지점 `map_url`: 네이버 지도 `https://` 주소 / `map_latlng`: 따옴표 없는 숫자 2개 `[위도, 경도]`, 한국 범위 |
 | 7 | `_data/home.yml`: 키 이름, 필수 값, `features` 1~6개 |
-| 8 | `_data/site.yml`: 키 이름, 톡톡 공통 주소·아이콘·크기, 전화, 분석 ID 형식, `require_talktalk` / 지점 파일의 `talktalk_url` 형식 / `require_talktalk: true`일 때 지점마다 상담 주소 있음 |
+| 8 | `_data/site.yml`: 키 이름, 톡톡 공통 주소·아이콘·크기, 전화, 분석 ID·지도 Client ID 형식, `require_talktalk` / 지점 파일의 `talktalk_url` 형식 / `require_talktalk: true`일 때 지점마다 상담 주소 있음 |
 | 9 | 지점 본문: 순수 Markdown만(HTML·`{:`·`&#` 등 금지), 표 11칸 경고·12칸 이상 실패 |
 | 10 | 필수 파일(`og.png`·`favicon.svg`·제목 폰트), 이미지 500KB 이하(300KB 초과 경고), front matter 없는 `.html` 금지 |
 | 11 | 완성된 모든 페이지: `<title>`·설명이 있고 페이지끼리 서로 다름 |

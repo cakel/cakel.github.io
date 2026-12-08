@@ -28,7 +28,7 @@ module OfficeValley
     BOM = "\xEF\xBB\xBF".b.freeze
 
     BRANCH_KEYS = %w[title short description order region thumbnail hero_image image address
-                     map_url talktalk_url hours transport plans facilities gallery].freeze
+                     map_url map_latlng talktalk_url hours transport plans facilities gallery].freeze
     PLAN_KEYS = %w[name price note].freeze
     FACILITY_KEYS = %w[label icon].freeze
     GALLERY_KEYS = %w[src alt].freeze
@@ -39,7 +39,7 @@ module OfficeValley
     HOME_FAQ_KEYS = %w[q a].freeze
     HOME_BOTTOM_KEYS = %w[title cta_label].freeze
 
-    SITE_KEYS = %w[talktalk_url require_talktalk talktalk_icon talktalk_icon_size phone analytics business].freeze
+    SITE_KEYS = %w[talktalk_url require_talktalk talktalk_icon talktalk_icon_size naver_maps_client_id phone analytics business].freeze
     ANALYTICS_KEYS = %w[ga4_id naver_wcs_id].freeze
     BUSINESS_KEYS = %w[name ceo registration_no address email].freeze
 
@@ -182,7 +182,7 @@ module OfficeValley
       ctx = { site: site, report: r, static: static_paths.to_h { |p| [p, true] }, talktalk_branches: [] }
 
       check_config(ctx)          # 규칙 0
-      check_branches(ctx)        # 규칙 1~6, 8(지점 talktalk_url 형식), 9
+      check_branches(ctx)        # 규칙 1~6(6: map_url·map_latlng), 8(지점 talktalk_url 형식), 9
       check_home(ctx)            # 규칙 5, 7
       check_site_data(ctx)       # 규칙 8 (지점 정보를 쓰는 require_talktalk 판정 포함 — check_branches 뒤에 둠)
       check_static_files(ctx)    # 규칙 10
@@ -389,8 +389,9 @@ module OfficeValley
         end
       end
 
-      # 규칙 6: 지도 링크
+      # 규칙 6: 지도 링크·지도 좌표(2026-12-09 사용자 결정: 페이지 안 네이버 지도)
       check_map_url(ctx, rel, d["map_url"])
+      check_map_latlng(ctx, rel, d["map_latlng"])
 
       # 규칙 8: 지점 톡톡 주소(선택, 2026-12-08 사용자 결정). site.yml의 talktalk_url과 같은 형식 규칙(같은 함수).
       # require_talktalk 판정(유효 URL = 지점 주소, 없으면 공통 주소)은 site.yml을 읽은 뒤 check_site_data에서 한다.
@@ -488,6 +489,27 @@ module OfficeValley
       return if ok
 
       r.error(6, rel, "map_url은 https://map.naver.com/… 또는 https://naver.me/… 형식의 네이버 지도 주소여야 합니다(허용 호스트: #{MAP_HOSTS.join(', ')}) — #{hint}")
+    end
+
+    # 규칙 6: map_latlng(선택) = [위도, 경도] 따옴표 없는 숫자 2개, 한국 범위(위도 33~39, 경도 124~132).
+    # 비어 있으면(키 없음·nil·공백 문자열) "없음"으로 통과 — 그 지점은 지도 상자 없이 버튼만.
+    def self.check_map_latlng(ctx, rel, value)
+      return if value.nil? || (value.is_a?(String) && value.strip.empty?)
+
+      r = ctx[:report]
+      ex = "예: map_latlng: [37.3636107, 126.9405996]"
+      unless value.is_a?(Array) && value.size == 2
+        r.error(6, rel, "map_latlng는 [위도, 경도] 숫자 2개여야 합니다(#{ex}) — 현재 #{value.inspect}(#{describe_type(value)})")
+        return
+      end
+      lat, lng = value
+      unless [lat, lng].all? { |n| (n.is_a?(Integer) || n.is_a?(Float)) && n.to_f.finite? }
+        r.error(6, rel, "map_latlng의 위도·경도는 따옴표 없는 숫자여야 합니다(#{ex}) — 현재 #{value.inspect}")
+        return
+      end
+      unless lat.between?(33, 39) && lng.between?(124, 132)
+        r.error(6, rel, "map_latlng가 한국 밖 좌표입니다(위도 33~39, 경도 124~132). 위도·경도 순서가 바뀌지 않았는지 확인하세요(#{ex}) — 현재 #{value.inspect}")
+      end
     end
 
     def self.gfm_strikethrough?(el)
@@ -680,6 +702,12 @@ module OfficeValley
       wcs = analytics["naver_wcs_id"]
       if wcs.is_a?(String) && !wcs.strip.empty? && !wcs.strip.match?(/\A[A-Za-z0-9_]+\z/)
         r.error(8, where, "analytics.naver_wcs_id 형식이 틀렸습니다(영문·숫자·_만, 예: s_1a2b3c4d) — 현재 #{wcs.inspect}")
+      end
+
+      # 네이버 지도 API Client ID(선택, 2026-12-09 사용자 결정). 비어 있으면 지도 없음(버튼만)
+      mid = r.string(8, where, "naver_maps_client_id", data["naver_maps_client_id"], required: false)
+      if mid && !mid.strip.match?(/\A[A-Za-z0-9_-]{1,64}\z/)
+        r.error(8, where, "naver_maps_client_id 형식이 틀렸습니다(네이버 클라우드 콘솔의 Client ID를 그대로 — 영문·숫자·_·- 1~64자) — 현재 #{mid.inspect}")
       end
 
       phone = r.string(8, where, "phone", data["phone"], required: false)

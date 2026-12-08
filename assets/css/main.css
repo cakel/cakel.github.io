@@ -787,10 +787,56 @@ img {
   margin: 0;
 }
 
+/* 페이지 안 네이버 지도 (2026-12-09 사용자 결정). 비율로 자리를 먼저 잡아 지도가 늦게 와도 레이아웃이 밀리지 않는다.
+   지도 스크립트는 main.js 5번이 상자가 화면 가까이 왔을 때만 불러온다. 안내 문구: JS 있음 = "불러오는 중",
+   JS 없음(html.js 없음, head.html이 main.js 실패 때도 뗌) = 버튼 안내 */
+.branch-map {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 880px;
+  aspect-ratio: 4 / 3;
+  margin: 0 0 var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-bg-soft);
+  box-shadow: inset 0 0 0 1px #e3e8f5;
+}
+
+/* 지도가 들어오면 네이버가 만든 내부 요소가 가운데 정렬(flex)의 영향을 받지 않게 */
+.branch-map[data-state="ready"] {
+  display: block;
+}
+
+.branch-map__msg {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.branch-map__msg--nojs {
+  display: none;
+}
+
+html:not(.js) .branch-map__msg--loading {
+  display: none;
+}
+
+html:not(.js) .branch-map__msg--nojs {
+  display: block;
+}
+
 @media (min-width: 640px) {
   .info-list__row {
     grid-template-columns: 8em 1fr;
     gap: var(--space-4);
+  }
+
+  .branch-map {
+    aspect-ratio: 16 / 9;
   }
 }
 

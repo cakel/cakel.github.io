@@ -7,9 +7,14 @@ layout: default
   표지("주소", "운영시간", "교통편"), 버튼("이 지점 상담하기", "네이버 지도에서 보기")은 고정 UI 문구(스펙 §6).
   데이터에서 온 문자열은 모두 escape (스펙 §7). 선택 필드는 비거나 공백만 있으면 해당 요소·섹션을 숨긴다.
   헤더 메뉴의 현재 지점 aria-current="page"는 header.html이 처리한다.
+  페이지 안 네이버 지도(2026-12-09 사용자 결정): _data/site.yml의 naver_maps_client_id와 이 지점의 map_latlng가
+  둘 다 있을 때만 지도 상자를 출력한다. 상자는 자리만 잡아 두고(레이아웃 이동 없음), 지도 스크립트는 main.js가
+  상자가 화면 가까이 왔을 때만 불러온다(페이지 첫 로딩 성능 보호). 둘 중 하나라도 없으면 출력은 지도 기능 전과 같다.
 {%- endcomment -%}
 {%- assign b_map = page.map_url | default: "" | strip -%}
 {%- assign b_hours = page.hours | default: "" | strip -%}
+{%- assign b_map_id = site.data.site.naver_maps_client_id | default: "" | strip -%}
+{%- assign b_latlng_count = page.map_latlng | size -%}
 {%- assign b_transport_count = page.transport | size -%}
 {%- assign b_facility_count = page.facilities | size -%}
 {%- assign b_body = content | strip -%}
@@ -32,7 +37,7 @@ layout: default
     </div>
   </section>
 
-  {%- comment -%} 2. 기본 정보: 주소(필수), 운영시간·교통편(있을 때), 지도 버튼(map_url 있을 때) {%- endcomment %}
+  {%- comment -%} 2. 기본 정보: 주소(필수), 운영시간·교통편(있을 때), 지도(Client ID + map_latlng 있을 때), 지도 버튼(map_url 있을 때) {%- endcomment %}
   <section class="section info" aria-labelledby="info-title">
     <div class="container">
       <h2 class="section__title" id="info-title">기본 정보</h2>
@@ -60,6 +65,12 @@ layout: default
         </div>
         {%- endif %}
       </dl>
+      {%- if b_map_id != "" and b_latlng_count == 2 %}
+      <div class="branch-map" role="region" aria-label="{{ page.title | escape }} 위치 지도" data-client-id="{{ b_map_id | escape }}" data-lat="{{ page.map_latlng[0] | escape }}" data-lng="{{ page.map_latlng[1] | escape }}" data-title="{{ page.title | escape }}">
+        <p class="branch-map__msg branch-map__msg--loading">지도를 불러오는 중…</p>
+        <p class="branch-map__msg branch-map__msg--nojs">지도는 자바스크립트가 켜져 있어야 보입니다.{% if b_map != "" %} 아래 ‘네이버 지도에서 보기’ 버튼을 이용하세요.{% endif %}</p>
+      </div>
+      {%- endif %}
       {%- if b_map != "" %}
       <p class="info__actions">
         <a class="btn btn--outline" href="{{ b_map | escape }}" target="_blank" rel="noopener" aria-label="네이버 지도에서 보기 (새 창)">네이버 지도에서 보기</a>

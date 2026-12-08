@@ -22,7 +22,22 @@
         열린 플로팅 목록 높이를 <body>의 --tt-panel-h로 넣기(CSS 16절이 그만큼 푸터 아래 여백을 늘려 페이지 끝 마지막 줄을 가리지 않게).
       - Escape는 한 번에 하나만 처리한다: 포커스가 열린 상자 안에 있으면 그 상자만 닫고 그 버튼으로 포커스를 돌린 뒤
         preventDefault — 메뉴 처리(1번)는 e.defaultPrevented면 건너뛴다. 포커스가 상자 밖에 있으면 상자는 닫되 포커스는 옮기지 않는다
-        (아무 곳에도 포커스가 없을 때만 버튼으로). 상자 처리는 capture 단계라 메뉴 처리보다 먼저 돈다. */
+        (아무 곳에도 포커스가 없을 때만 버튼으로). 상자 처리는 capture 단계라 메뉴 처리보다 먼저 돈다.
+   5. 지점 페이지 안 네이버 지도 (_layouts/branch.html의 .branch-map — 2026-12-09 사용자 결정)
+      - 상자는 site.yml의 naver_maps_client_id와 지점 map_latlng가 둘 다 있을 때만 있다. 없으면 아무것도 하지 않는다.
+      - 지도 스크립트(네이버 클라우드 Maps JavaScript API v3)는 페이지를 열 때 받지 않는다. 페이지 load가 끝난 뒤부터
+        상자를 지켜보다가(IntersectionObserver, 화면 위아래 200px 여유), 다음 중 하나일 때 한 번만 넣는다(첫 로딩 성능 보호).
+        ① 사용자가 페이지를 스크롤했고 상자가 화면에서 200px 안쪽에 있음
+        ② 스크롤하지 않았어도 상자의 1/4 이상이 이미 화면에 보임(큰 화면)
+        "가까이 있음"만으로 받지 않는 이유(2026-12-09 실측): 군포점 상자는 휴대폰에서 화면 바로 아래(375×800에서 위쪽 876px)라
+        200px 여유만 두면 스크롤 없이 곧바로 받았고, Lighthouse 모바일 성능이 94~98 → 83~92로 떨어졌다.
+        IntersectionObserver가 없는 브라우저는 페이지 load 뒤에 바로 넣는다.
+      - 주소의 키 이름은 ncpKeyId(2025년 콘솔 통합 뒤 새로 받은 Client ID용). 예전 키는 ncpClientId였지만 새 키에는 쓰지 않는다.
+      - 지도는 마우스 휠로 확대·축소하지 않는다(scrollWheel: false) — 페이지를 스크롤하다 지도에 갇히지 않게.
+        대신 +·- 확대 버튼을 켠다(zoomControl: true, 기본값은 꺼짐).
+      - 스크립트를 못 받거나(error), 지도 생성 중 오류가 나거나, 네이버가 인증 실패를 알리면(window.navermap_authFailure)
+        만든 지도가 있으면 map.destroy()로 이벤트까지 지운 뒤 상자 안을 짧은 안내 문구로 바꾼다.
+        아래 "네이버 지도에서 보기" 버튼은 그대로 남고, 버튼이 없는 지점(map_url 없음)이면 버튼 안내 문장은 뺀다. */
 (function () {
   'use strict';
 
@@ -208,4 +223,140 @@
     }
     closeAll(inside);
   });
+})();
+
+(function () {
+  'use strict';
+
+  var boxes = document.querySelectorAll('.branch-map[data-client-id]');
+  if (!boxes.length) return;
+
+  var SDK = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=';
+  var state = 'idle'; // idle → loading → ready | failed
+  var made = []; // 만든 지도(실패 때 destroy)
+
+  function message(box, text) {
+    box.textContent = '';
+    var p = document.createElement('p');
+    p.className = 'branch-map__msg';
+    p.setAttribute('role', 'status');
+    p.textContent = text;
+    box.appendChild(p);
+  }
+
+  function fail() {
+    state = 'failed';
+    for (var m = 0; m < made.length; m++) {
+      try { made[m].destroy(); } catch (err) { /* 이미 지워졌거나 destroy가 없음 */ }
+    }
+    made = [];
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      var hasButton = box.parentNode && box.parentNode.querySelector('.info__actions a');
+      // 인증 실패 때 네이버가 상자에 남긴 인라인 스타일(인증 실패 무늬 배경)과 tabindex를 지운다
+      box.removeAttribute('style');
+      box.removeAttribute('tabindex');
+      box.setAttribute('data-state', 'failed');
+      message(box, '지도를 불러오지 못했습니다.' + (hasButton ? ' 아래 ‘네이버 지도에서 보기’ 버튼을 이용해 주세요.' : ''));
+    }
+  }
+
+  // 네이버 지도 API가 인증 실패(등록되지 않은 주소·잘못된 Client ID) 때 부르는 전역 함수
+  window.navermap_authFailure = fail;
+
+  // 마커는 누를 수 없게 만들어도(clickable: false) SDK가 마커 그림에 <area href="#">를 붙이고
+  // 이름을 "마커의 경위도는 경도,위도 입니다."로 단다(alt는 SDK가 나중에 다시 써서 바꿀 수 없다).
+  // 눌러도 아무 일이 없는 링크이므로 Tab 순서와 화면 낭독기에서 뺀다. 지점 이름은 지도 상자의
+  // aria-label("○○점 위치 지도")이 이미 알려 준다. SDK 구조가 바뀌어도 지도는 그대로 둔다.
+  function hideMarkerLink(marker) {
+    try {
+      var el = marker.getElement && marker.getElement();
+      var areas = el ? el.querySelectorAll('area') : [];
+      for (var k = 0; k < areas.length; k++) {
+        areas[k].setAttribute('tabindex', '-1');
+        areas[k].setAttribute('aria-hidden', 'true');
+      }
+    } catch (e) { /* 실패해도 지도는 그대로 */ }
+  }
+
+  function init() {
+    if (state !== 'loading') return;
+    var maps = window.naver && window.naver.maps;
+    if (!maps || typeof maps.Map !== 'function') { fail(); return; }
+    try {
+      for (var i = 0; i < boxes.length; i++) {
+        var box = boxes[i];
+        var center = new maps.LatLng(parseFloat(box.getAttribute('data-lat')), parseFloat(box.getAttribute('data-lng')));
+        box.textContent = '';
+        var map = new maps.Map(box, { center: center, zoom: 16, scrollWheel: false, zoomControl: true });
+        made.push(map);
+        var marker = new maps.Marker({ position: center, map: map, clickable: false });
+        hideMarkerLink(marker);
+        box.setAttribute('data-state', 'ready');
+      }
+      state = 'ready';
+    } catch (err) {
+      fail();
+    }
+  }
+
+  function load() {
+    if (state !== 'idle') return;
+    state = 'loading';
+    for (var i = 0; i < boxes.length; i++) boxes[i].setAttribute('data-state', 'loading');
+    var s = document.createElement('script');
+    s.src = SDK + encodeURIComponent(boxes[0].getAttribute('data-client-id'));
+    s.async = true;
+    s.addEventListener('load', init);
+    s.addEventListener('error', fail);
+    document.head.appendChild(s);
+  }
+
+  // 스크롤은 load 전부터 기록한다(load 전에 내린 경우도 ①로 본다)
+  var near = false;
+  var scrolled = false;
+  var io = null;
+
+  function maybe() {
+    if (!io || !near || !scrolled || state !== 'idle') return;
+    io.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    load();
+  }
+
+  function onScroll() {
+    scrolled = true;
+    maybe();
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  function watch() {
+    if (typeof window.IntersectionObserver !== 'function') {
+      window.removeEventListener('scroll', onScroll);
+      load();
+      return;
+    }
+    io = new window.IntersectionObserver(function (entries) {
+      near = false;
+      for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        if (!e.isIntersecting) continue;
+        near = true;
+        // ② 이미 1/4 이상 보이면 스크롤을 기다리지 않는다
+        var r = e.boundingClientRect;
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        if (shown >= r.height / 4) scrolled = true;
+      }
+      maybe();
+    }, { rootMargin: '200px 0px' });
+    for (var j = 0; j < boxes.length; j++) io.observe(boxes[j]);
+  }
+
+  if (document.readyState === 'complete') {
+    watch();
+  } else {
+    window.addEventListener('load', watch);
+  }
 })();
