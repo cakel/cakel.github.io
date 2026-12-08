@@ -16,6 +16,7 @@
   - v11: cycle 9 반영. 규칙 9의 IAL 판정을 `options[:ial]`·`:ald`로(링크·이미지·제목의 자체 attr은 허용), `{::nomarkdown}`·`{::options}` 금지, 롤백을 재실행 가능한 `scripts/rollback-todo.sh`(2단계, DRY_RUN 리허설)로, `unlinked_html` 접두어 1글자 이상·permalink 금지, 톡톡 아이콘 경로 규칙 통일
   - v12: cycle 10 반영. 롤백 1단계 완료 판정을 원격 트리 상태로(push 실패 후 재실행 가능), 태그 사전 확인, `DRY_RUN`→`SKIP_PAGES`, 확인 URL을 Pages API `html_url`에서, 함수로 감싼 스크립트, 빈 `talktalk_icon` 허용, 블록 IAL·`{::nomarkdown}` 음성 사례
   - v13: **2026-12-08 사용자 결정** — 지점마다 네이버 톡톡 계정이 따로 있음(지점 선택 방식). 지점 front matter에 `talktalk_url`(선택), `_data/site.yml`의 `talktalk_url`은 자기 주소가 없는 지점이 쓰는 공통 예비 주소, 지점 페이지의 플로팅·히어로 버튼은 그 지점 톡톡으로 바로, 메인의 플로팅·히어로·하단 버튼과 404의 플로팅 버튼은 지점 선택 상자(`<details>`, 유효 URL이 있는 지점이 1개면 바로 가는 링크), 분석 이벤트에 `branch`, `require_talktalk`은 지점마다 유효 URL을 강제(§5 규칙 2·8, §6, §7, §8, §10 성공 기준 2, §11 Q9, §12 R2)
+  - v13 보충(2026-12-09): 톡톡 버튼·지점 선택 항목을 진한 초록 `#00873d` + 흰 글자로(사용자 결정, §6 디자인 토큰)
   - v13 보충(2026-12-08, 배포 후): 사진 목록 넘침 판정을 `ResizeObserver`로(배포본 TBT 원인 수정, §8 "배포본 성능 진단·수정")
   - v13 보충(2026-12-08, 배포 후): 톡톡 아이콘으로 talk.naver.com 파비콘(192px) 사용 — 사용자 결정(§11 Q4, §12 R3). 템플릿·검증 규칙 변경 없음
   - v13 보충(2026-12-08, PR #1 검토 반영, 6fbd685): 링크 검사 포트 재시도(§3 `check-links`), 지점 페이지 SEO 메타를 `WebPage`로 하고 날짜 메타 제거(`_plugins/seo_undated.rb`, §5), 규칙 9의 `{::options}` 판정 정밀화(`handle_extension`, §5), `main.js`가 실패해도 메뉴가 펼쳐져 보이게 대비(§6). 본문에 "PR #1 검토 결정"으로 표시한 4곳이다. 버전 번호는 v13 그대로 둔다
@@ -463,7 +464,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   - `main.js`가 더하는 것: `<summary>`에 `aria-expanded` 동기화(클릭 순간과 `toggle` 이벤트 때), 하나를 열면 다른 상자는 닫음, `Escape`로 닫음(포커스가 그 상자 안에 있었거나 아무 곳에도 없었으면 여는 버튼으로 포커스 복귀, 다른 곳에 있었으면 그대로 둠 — 모바일 메뉴의 `Escape` 처리와 겹치지 않게 상자 처리가 먼저 돌고, 상자 안 포커스를 처리했으면 메뉴 처리는 건너뜀), 상자 바깥 클릭·항목 선택 시 닫음, 상자를 열면 모바일 메뉴를 닫음(둘이 함께 열려 있지 않게), 열린 플로팅 목록의 실제 높이를 `<body>`의 `--tt-panel-h`로 넣음(아래 가림 방지).
   - 여는 버튼의 접근 가능한 이름: 메인 히어로·하단은 보이는 글자 + 화면 밖 "(지점 선택)", 플로팅은 화면 밖 "톡톡 상담 (지점 선택)"(보이는 라벨은 `aria-hidden`). Chrome 접근성 트리에서 `DisclosureTriangle` 역할, 펼침 상태가 열고 닫힘에 따라 바뀐다(실측, §8 기록).
   - 플로팅: 목록이 버튼 **위로** 펼쳐지고 오른쪽을 버튼에 맞춘다(폭은 `min-width: min(14rem, calc(100vw - 32px))`·`max-width: calc(100vw - 32px)`라서 브라우저 기본 글자 크기를 키운 좁은 화면에서도 화면 밖으로 넘치지 않음, 높이가 화면보다 크면 목록 안에서 스크롤). 히어로·하단: 목록이 버튼 **아래 문서 흐름 안에** 펼쳐진다(겹침·잘림 없음, 폭 `min(20rem, 100%)`).
-  - 항목은 톡톡 초록 바탕 + 짙은 글자(`#0b1f13`), 패널은 흰 바탕. 포커스 링은 `:focus-visible`.
+  - 항목은 진한 톡톡 초록 바탕(`--color-talktalk-strong` `#00873d`) + 흰 글자(대비 4.63:1, 2026-12-09 사용자 결정), 패널은 흰 바탕. 포커스 링은 `:focus-visible`.
 - `_includes/talktalk-button.html`: 히어로·하단 CTA·지점 히어로 버튼. 매개변수 `label`, `location`, `class`, `branch`(지점 페이지만). `branch`가 있으면 바로 가는 링크, 없으면 `talktalk-picker.html`.
 - `_includes/talktalk-float.html`: 플로팅 버튼. `default` 레이아웃에 들어가므로 **404 포함 모든 페이지**에 나온다. 버튼 안쪽(아이콘·임시 버튼·라벨)은 이 파일에서 한 번만 만들어 링크와 지점 선택 상자가 같이 쓴다.
 - 모든 상담 링크에 `data-track="talktalk_click" data-location="<float|hero|cta|branch-hero>" data-branch="<지점 슬러그>"`.
@@ -504,13 +505,15 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   --color-muted: #5b6275;
   --color-bg: #ffffff;
   --color-bg-soft: #f3f6ff;
-  --color-talktalk: #03c75a;      /* 위에는 짙은 글자(#0b1f13)만 */
+  --color-talktalk: #03c75a;      /* 네이버 초록. 위에는 짙은 글자(#0b1f13)만 — 흰 글자 대비 2.25:1이라 금지(임시 플로팅 버튼용) */
+  --color-talktalk-strong: #00873d;  /* 글자가 있는 톡톡 버튼 바탕(2026-12-09 사용자 결정: 네이버처럼 흰 글자). 흰 글자 대비 4.63:1 */
   --radius: 16px;
   --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-heading: "OV Heading", "Pretendard Variable", Pretendard, sans-serif;  /* Gmarket Sans Bold 서브셋(R4 ②). R4 ①이면 --font-body와 같게 */
 }
 ```
 - 모든 텍스트는 WCAG AA 대비(본문 4.5:1, 큰 글자 3:1). 색 값은 이 조건 안에서 조정한다.
+- **톡톡 버튼 글자색 (2026-12-09 사용자 결정):** 네이버 톡톡처럼 흰 글자. 네이버 초록 `#03c75a` 위 흰 글자는 대비 2.25:1이라(버튼 글자 16~17px 굵게는 "큰 글자"가 아님) 바탕을 진한 초록 `#00873d`(대비 4.63:1)로 바꿨다. 대상: 히어로·하단 "톡톡으로 상담하기", 지점 히어로 "이 지점 상담하기"(`.btn--talktalk`), 지점 선택 항목 "○○점 톡톡 상담"(`.tt-picker__link`). 임시 플로팅 버튼(`.talktalk-float__fallback`)은 네이버 초록 + 짙은 글자 그대로.
 - 미리캔버스 원본 이미지·레이아웃을 복제하지 않는다.
 
 ---

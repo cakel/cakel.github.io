@@ -32,7 +32,8 @@
   --color-muted: #5b6275;
   --color-bg: #ffffff;
   --color-bg-soft: #f3f6ff;
-  --color-talktalk: #03c75a;      /* 위에는 짙은 글자(#0b1f13)만 */
+  --color-talktalk: #03c75a;      /* 네이버 초록. 위에는 짙은 글자(#0b1f13)만 — 흰 글자 대비 2.25:1이라 금지(임시 플로팅 버튼용) */
+  --color-talktalk-strong: #00873d;  /* 글자가 있는 톡톡 버튼 바탕(2026-12-09 사용자 결정: 네이버처럼 흰 글자). 흰 글자 대비 4.63:1 */
   --radius: 16px;
   --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-heading: "OV Heading", "Pretendard Variable", Pretendard, sans-serif;  /* R4 ①이면 --font-body와 같게 */
@@ -362,7 +363,8 @@ img {
 
 /* --------------------------------------------------------------------------
    7. 버튼
-   상담(톡톡) 버튼은 톡톡 초록 + 짙은 글자(#0b1f13, 대비 ≈ 8.6:1). 흰 글자 금지(스펙 §6 토큰).
+   상담(톡톡) 버튼은 진한 톡톡 초록(--color-talktalk-strong) + 흰 글자(대비 4.63:1, 2026-12-09 사용자 결정 —
+   네이버 톡톡 버튼처럼 흰 글자). 네이버 초록(--color-talktalk) 위 흰 글자는 대비 2.25:1이라 쓰지 않는다(스펙 §6 토큰).
    -------------------------------------------------------------------------- */
 .btn {
   display: inline-flex;
@@ -399,8 +401,8 @@ img {
 
 .btn--talktalk,
 .btn--talktalk:hover {
-  background: var(--color-talktalk);
-  color: #0b1f13;
+  background: var(--color-talktalk-strong);
+  color: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
 
@@ -1070,7 +1072,7 @@ img {
    - 플로팅: <details>가 .talktalk-float(고정 위치), 안쪽 <summary>가 아이콘·임시 버튼(15절 그대로).
      목록은 버튼 위로 펼쳐지고 오른쪽을 버튼에 맞추며 화면 폭 - 32px를 넘지 않는다.
    - 히어로·하단: 목록이 버튼 아래 문서 흐름 안에 펼쳐진다(겹침·잘림·가로 스크롤 없음).
-   항목은 톡톡 초록 + 짙은 글자(#0b1f13, 대비 ≈ 8.6:1), 패널은 흰 바탕 + 본문 글자.
+   항목은 진한 톡톡 초록 + 흰 글자(대비 4.63:1, 7절과 같음), 패널은 흰 바탕 + 본문 글자.
    -------------------------------------------------------------------------- */
 .tt-picker > summary {
   list-style: none;
@@ -1188,8 +1190,8 @@ body:has(details.talktalk-float[open]) .site-footer {
   min-height: 48px;
   padding: var(--space-2) var(--space-4);
   border-radius: 12px;
-  background: var(--color-talktalk);
-  color: #0b1f13;
+  background: var(--color-talktalk-strong);
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
