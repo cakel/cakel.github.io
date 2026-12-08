@@ -16,6 +16,7 @@
   - v11: cycle 9 반영. 규칙 9의 IAL 판정을 `options[:ial]`·`:ald`로(링크·이미지·제목의 자체 attr은 허용), `{::nomarkdown}`·`{::options}` 금지, 롤백을 재실행 가능한 `scripts/rollback-todo.sh`(2단계, DRY_RUN 리허설)로, `unlinked_html` 접두어 1글자 이상·permalink 금지, 톡톡 아이콘 경로 규칙 통일
   - v12: cycle 10 반영. 롤백 1단계 완료 판정을 원격 트리 상태로(push 실패 후 재실행 가능), 태그 사전 확인, `DRY_RUN`→`SKIP_PAGES`, 확인 URL을 Pages API `html_url`에서, 함수로 감싼 스크립트, 빈 `talktalk_icon` 허용, 블록 IAL·`{::nomarkdown}` 음성 사례
   - v13: **2026-12-08 사용자 결정** — 지점마다 네이버 톡톡 계정이 따로 있음(지점 선택 방식). 지점 front matter에 `talktalk_url`(선택), `_data/site.yml`의 `talktalk_url`은 자기 주소가 없는 지점이 쓰는 공통 예비 주소, 지점 페이지의 플로팅·히어로 버튼은 그 지점 톡톡으로 바로, 메인의 플로팅·히어로·하단 버튼과 404의 플로팅 버튼은 지점 선택 상자(`<details>`, 유효 URL이 있는 지점이 1개면 바로 가는 링크), 분석 이벤트에 `branch`, `require_talktalk`은 지점마다 유효 URL을 강제(§5 규칙 2·8, §6, §7, §8, §10 성공 기준 2, §11 Q9, §12 R2)
+  - v13 보충(2026-12-08, 배포 후): 톡톡 아이콘으로 talk.naver.com 파비콘(192px) 사용 — 사용자 결정(§11 Q4, §12 R3). 템플릿·검증 규칙 변경 없음
   - v13 보충(2026-12-08, PR #1 검토 반영, 6fbd685): 링크 검사 포트 재시도(§3 `check-links`), 지점 페이지 SEO 메타를 `WebPage`로 하고 날짜 메타 제거(`_plugins/seo_undated.rb`, §5), 규칙 9의 `{::options}` 판정 정밀화(`handle_extension`, §5), `main.js`가 실패해도 메뉴가 펼쳐져 보이게 대비(§6). 본문에 "PR #1 검토 결정"으로 표시한 4곳이다. 버전 번호는 v13 그대로 둔다
 
 ---
@@ -202,7 +203,7 @@ cakel.github.io/
 │   ├── js/main.js
 │   ├── fonts/                  # (R4 ②) OVHeading-Bold.woff2(Gmarket Sans Bold 서브셋) + OFL-GmarketSans.txt
 │   └── images/
-│       ├── common/             # hero, og.png, favicon.svg, talktalk.png(소유자 제공)
+│       ├── common/             # hero, og.png, favicon.svg, talktalk.png(2026-12-08: talk.naver.com 파비콘 192px, Q4)
 │       └── branches/<slug>/    # 지점별 사진
 └── docs/                       # 의도·스펙·수정 가이드. 빌드 제외(사이트에는 안 나옴)
                                 #  ※ 저장소가 public이라 GitHub에서는 누구나 볼 수 있음
@@ -728,7 +729,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 | Q1 | 로컬 미리보기 방식 | Jekyll + Ruby 로컬 설치. Python 빌드 대안 기각. |
 | Q2 | 제목 폰트 | 무료 폰트: Gmarket Sans Bold(제목, 셀프 호스팅) + Pretendard(본문, CDN). 라이선스는 R4. |
 | Q3 | 방문 분석 | 구조만 준비, 기본 꺼짐. 클릭 이벤트는 GA4만. |
-| Q4 | 톡톡 아이콘 | 네이버 공식 아이콘(소유자 제공). 없으면 임시 버튼. |
+| Q4 | 톡톡 아이콘 | 네이버 공식 아이콘(소유자 제공). 없으면 임시 버튼. **2026-12-08 사용자 결정:** 공식 상담 버튼 이미지 대신 talk.naver.com이 쓰는 아이콘 `https://talk.naver.com/nstatic/icons/android-chrome-192x192.png`(192×192, 투명 배경 PNG)를 `assets/images/common/talktalk.png`로 사용(`talktalk_icon_size: [56, 56]` 그대로, 표시 크기의 3배 이상 해상도). 공식 버튼 이미지를 받으면 같은 경로의 파일만 바꾼다(R3). |
 | Q5 | 실제 콘텐츠 | 임시 정보로 제작("(임시)", "OO만원" 표기). |
 | Q6 | CI/CD | GitHub Actions 배포 승인. |
 | Q7 | 첫 배포 시점 | 톡톡 URL을 받은 뒤 첫 배포(T12). |
@@ -741,7 +742,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 |---|---|---|
 | R1 | Pages 배포 전환 | 현재 legacy(`master` `/`), `https_enforced: false`(실측: `http://`가 200). T12에서 `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`로 전환, 배포 후 `-F https_enforced=true`. |
 | R2 | 톡톡 URL·공식 아이콘 | **URL: 2026-12-08 소유자 제공 — 지점마다 하나씩**(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`). 세 지점 front matter에 넣었고 검증 규칙 8을 그대로 통과했다(production 빌드, 규칙 수정 불필요). **T12 ①에서 할 일: 세 URL을 브라우저에서 하나씩 열어 각각 상담 대화 화면이 뜨는지 확인**(링크 검사는 외부 URL을 검사하지 않음). URL을 새로 받거나 바꿀 때도 검증 규칙 8을 통과하는지 먼저 보고, 통과하지 못하면 URL을 자르지 말고 규칙을 실제 형식에 맞게 고친다. 아이콘은 나중에 넣어도 됨(임시 버튼). |
-| R3 | 네이버 톡톡 아이콘 사용 가이드 | 파일을 받을 때 함께 확인. §6 플로팅 버튼 규칙보다 우선. 결과로 `talktalk_icon_size`와 라벨 결합 여부 확정. 원본은 표시 크기의 2배 이상 해상도로 받는다(Lighthouse `image-size-responsive`). |
+| R3 | 네이버 톡톡 아이콘 사용 가이드 | **2026-12-08: 사용자가 talk.naver.com 파비콘 사용을 결정(Q4).** 이 파일은 네이버의 "상담 버튼용" 배포 이미지가 아니므로, 네이버 톡톡 파트너센터에서 공식 버튼 이미지·사용 가이드를 받게 되면 아래 기준으로 교체를 검토한다. 파일을 받을 때 함께 확인. §6 플로팅 버튼 규칙보다 우선. 결과로 `talktalk_icon_size`와 라벨 결합 여부 확정. 원본은 표시 크기의 2배 이상 해상도로 받는다(Lighthouse `image-size-responsive`). |
 | R4 | Gmarket Sans 라이선스 | T2에서 제작사 원문으로 **셀프 호스팅·woff2 변환·서브셋** 허용 여부 확인, 라이선스 파일은 `.txt`로 저장(`.html`이면 링크 검사 도달성에 걸림). ① 셀프 호스팅 또는 변환 불허 → Pretendard 단일 폰트. ② 서브셋 허용 → **KS X 1001 한글 2,350자 + ASCII·문장부호**로 서브셋 후 preload. ③ 서브셋 불허 → 전체 woff2를 preload 없이 `font-display: swap`으로만, 성능 기준 미달 시 Pretendard 단일로 전환.<br>**T2 결정 (2026-12-07): 분기 ②.** 근거: 제작사 페이지(https://corp.gmarket.com/fonts/)가 "SIL Open Font License에 따라 개인 또는 기업이 영리적, 비영리적 목적으로 자유롭게 사용"이라고 밝히고, 배포 TTF(`GmarketSansTTF.zip`)의 name 테이블 라이선스 원문이 OFL 1.1 + **예약 폰트 이름(RFN) "Gmarket Sans Font"** 다. OFL은 수정(서브셋·형식 변환 포함 — OFL FAQ 2.2·2.6)과 재배포·셀프 호스팅(FAQ 2.1)을 허용하지만, 조건 3에 따라 **수정본은 예약 이름을 쓸 수 없다**(한국어 요약도 "수정 시 'G마켓산스 폰트'라는 명칭은 사용할 수 없습니다"). 그래서 서브셋 woff2의 name 테이블과 CSS `font-family`를 **`"OV Heading"`** 으로 바꿨다(계획의 `"GmarketSans"`에서 변경 — 예약 이름과 겹치는 이름을 피함). 결과물: `assets/fonts/OVHeading-Bold.woff2`(GmarketSansTTFBold.ttf → KS X 1001 한글 2,350자 + ASCII + 문장부호 일부, hinting 제거, 약 111KB), `assets/fonts/OFL-GmarketSans.txt`(수정 내역 + 원 저작권 표시 + OFL 원문). 만드는 방법: `uv run --with fonttools --with brotli`로 fontTools `subset`(flavor woff2, name ID 전체 유지 후 1·3·4·6 교체(3은 `1.000;OVHeading-Bold`로 원본 이름 없이), 10은 수정 고지 문구로 교체, 원본에서 RFN이 들어간 16·17·7 제거, 원본에 있던 ko-KR(1042) ID 2 `Regular`는 영문 `Bold`와 어긋나 제거, OS/2 fsSelection·head macStyle을 Bold로 맞춤 — 렌더링에는 영향 없음). `head.html`에서 preload, `@font-face`는 `font-weight: 700`, `font-display: swap`. 검증 규칙 10의 "R4 결과에 따른 폰트 파일" = 위 두 파일. |
 | R5 | 롤백 2종 | ① **개별 변경**: `git revert <커밋>`(merge 커밋이면 `-m 1`) → push. ② **전환 자체(To-Do 사이트 복귀)**: 아래 절차. |
 

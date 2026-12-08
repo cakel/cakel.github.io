@@ -68,7 +68,7 @@ JEKYLL_ENV=production bundle exec jekyll build
 node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site _site   # 둘 다 종료 코드 0
 git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대로)
 ```
-- 빌드 경고 1건(톡톡 아이콘 파일 없음, `[규칙 8]`)은 정상이다(R2: 아이콘은 나중에 받음).
+- 빌드 경고는 없어야 한다. 톡톡 아이콘은 2026-12-08부터 talk.naver.com 파비콘(`assets/images/common/talktalk.png`)을 쓴다(스펙 Q4·R3). 그 전에는 아이콘 파일이 없어 `[규칙 8]` 경고 1건이 정상이었다.
 - 링크 검사는 한 번 통과로 믿지 말고 여러 번(예: 10회) 돌려 매번 통과하는지 본다.
 
 ### 완료된 작업

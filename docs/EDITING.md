@@ -376,6 +376,8 @@ talktalk_icon: /assets/images/common/talktalk.png
 talktalk_icon_size: [56, 56]     # [가로, 세로] 표시 크기(px), 원본 비율대로
 ```
 
+지금 들어 있는 아이콘은 talk.naver.com 사이트가 쓰는 아이콘(초록 말풍선 안의 흰 N, 192×192 PNG)입니다(2026-12-08 결정). 네이버의 공식 상담 버튼 이미지를 받으면 아래 순서로 같은 자리의 파일을 바꿉니다.
+
 1. 네이버 톡톡 **공식 아이콘 파일과 사용 가이드**를 함께 받습니다. 원본은 표시 크기의 2배 이상 해상도(56px로 표시하면 112px 이상)로 받습니다.
 2. 파일을 `assets/images/common/talktalk.png`에 넣습니다(다른 이름이면 `talktalk_icon` 경로도 바꿈).
 3. `talktalk_icon_size`를 원본 비율에 맞춰 `[가로, 세로]` 양의 정수 2개로 씁니다.
@@ -470,7 +472,6 @@ phone: "031-123-4567"
 실제 출력 예(군포점 파일에서 `hours`를 `hour`로, `order: 1`을 `order: "1"`로, `site.yml`의 전화를 따옴표 없이 `phone: 0311234567`로 쓴 경우):
 
 ```text
-         콘텐츠 검증 경고: [규칙 8] _data/site.yml: talktalk_icon 파일 /assets/images/common/talktalk.png이 없습니다 — 공식 아이콘 대신 임시 "톡톡" 버튼이 표시됩니다
          콘텐츠 검증 실패: 3건 — 아래 내용을 고친 뒤 다시 빌드하세요
                     - [규칙 2] _branches/gunpo.md: 알 수 없는 키 "hour" — 오타인지 확인하세요(예: hour → hours). 쓸 수 있는 키: title, short, description, order, region, thumbnail, hero_image, image, address, map_url, talktalk_url, hours, transport, plans, facilities, gallery
                     - [규칙 3] _branches/gunpo.md: order는 따옴표 없는 정수여야 합니다 — 현재 "1"(문자열). 예: order: 1
