@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="730" viewBox="0 0 800 730" role="img" aria-labelledby="t d">
   <title id="t">콘텐츠 수정이 사이트에 반영되는 흐름</title>
-  <desc id="d">파일을 고쳐 push하면 GitHub Actions 워크플로 pages의 build job이 Jekyll 빌드(콘텐츠 검증 포함), 링크 검사기 자체 검사, 링크 검사를 차례로 실행한다. 하나라도 실패하면 배포하지 않고 직전 사이트가 유지된다. master 브랜치일 때만 Pages 산출물을 올리고 deploy job이 사이트에 반영한다. 다른 브랜치는 검사만 한다.</desc>
+  <desc id="d">파일을 고쳐 feature/officevalley 브랜치에 커밋·push하면 검사만 돌고, PR(feature/officevalley → master)을 열면 AI 리뷰가 돈다. 사용자가 PR을 merge(Create a merge commit)하면 master에서 같은 검사를 거쳐 배포한다. push하면 GitHub Actions 워크플로 pages의 build job이 Jekyll 빌드(콘텐츠 검증 포함), 링크 검사기 자체 검사, 링크 검사를 차례로 실행한다. 하나라도 실패하면 배포하지 않고 직전 사이트가 유지된다. master 브랜치일 때만 Pages 산출물을 올리고 deploy job이 사이트에 반영한다. 다른 브랜치는 검사만 한다.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#0b2f8a"/>
@@ -12,7 +12,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#5b6275"/>
     </marker>
   </defs>
-  <rect width="800" height="640" fill="#ffffff"/>
+  <rect width="800" height="730" fill="#ffffff"/>
   <g font-family="'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" fill="#1a1d26">
     <text x="40" y="36" font-size="20" font-weight="700" fill="#0b2f8a">콘텐츠 수정이 사이트에 반영되는 흐름</text>
 
@@ -22,12 +22,28 @@
     <text x="60" y="108" font-size="13" fill="#5b6275">_branches/*.md · _data/*.yml · 이미지</text>
     <line x1="220" y1="120" x2="220" y2="146" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
 
-    <!-- 2. 커밋·push -->
+    <!-- 2. feature 브랜치에 커밋·push -->
     <rect x="40" y="150" width="360" height="60" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
-    <text x="60" y="176" font-size="15" font-weight="700">2. 커밋 후 push</text>
-    <text x="60" y="198" font-size="13" fill="#5b6275">github.com 웹 편집기에서 커밋해도 같음</text>
-    <line x1="220" y1="210" x2="220" y2="262" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="60" y="176" font-size="15" font-weight="700">2. feature/officevalley에 커밋·push</text>
+    <text x="60" y="198" font-size="13" fill="#5b6275">github.com 웹 편집도 이 브랜치에서</text>
+    <line x1="400" y1="180" x2="436" y2="180" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="220" y1="210" x2="220" y2="352" stroke="#5b6275" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#am)"/>
+    <text x="230" y="290" font-size="12" fill="#5b6275">push마다 검사만</text>
 
+    <!-- 3. PR -->
+    <rect x="440" y="150" width="320" height="60" rx="12" fill="#f3f6ff" stroke="#1f5eff" stroke-width="1.5"/>
+    <text x="458" y="176" font-size="15" font-weight="700">3. PR 열기 → AI 리뷰</text>
+    <text x="458" y="198" font-size="13" fill="#5b6275">feature/officevalley → master</text>
+    <line x1="600" y1="210" x2="600" y2="236" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- 4. merge -->
+    <rect x="440" y="240" width="320" height="60" rx="12" fill="#1f5eff" stroke="#0b2f8a" stroke-width="1.5"/>
+    <text x="458" y="266" font-size="15" font-weight="700" fill="#ffffff">4. 사용자가 merge</text>
+    <text x="458" y="288" font-size="13" fill="#ffffff">Create a merge commit → master에 반영</text>
+    <polyline points="600,300 600,312 330,312 330,352" fill="none" stroke="#0b2f8a" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="340" y="347" font-size="12" fill="#0b2f8a">merge 뒤 master에서 검사 → 배포</text>
+
+    <g transform="translate(0,90)">
     <!-- Actions 틀 -->
     <rect x="20" y="236" width="760" height="384" rx="14" fill="none" stroke="#5b6275" stroke-width="1" stroke-dasharray="6 4"/>
     <text x="760" y="258" font-size="13" fill="#5b6275" text-anchor="end">GitHub Actions 워크플로 "pages"</text>
@@ -73,5 +89,6 @@
     <rect x="480" y="472" width="280" height="54" rx="12" fill="#f3f6ff" stroke="#5b6275" stroke-width="1"/>
     <text x="498" y="495" font-size="13">master가 아닌 브랜치는 여기서 끝</text>
     <text x="498" y="515" font-size="13" fill="#5b6275">(검사만 하고 배포하지 않음)</text>
+    </g>
   </g>
 </svg>

@@ -41,10 +41,12 @@
 | Markdown | `## 제목`, `- 목록`처럼 간단한 기호로 글 모양을 정하는 형식. 지점 파일의 front matter 아래 본문이 이 형식입니다. |
 | 슬러그 | 지점 파일 이름에서 `.md`를 뺀 부분. 그대로 주소가 됩니다(`gunpo.md` → `/gunpo/`). |
 | 커밋(commit) | 바꾼 내용을 저장소 기록에 한 단위로 남기는 일. |
-| push | 내 PC의 커밋을 GitHub 저장소로 올리는 일. `master` 브랜치에 push하면 사이트가 바뀝니다. |
-| 브랜치 | 저장소 안의 작업 갈래. 공개 사이트는 `master` 브랜치에서 만들어집니다. |
+| push | 내 PC의 커밋을 GitHub 저장소로 올리는 일. 작업 브랜치(`feature/officevalley`)에 push하면 검사만 돌고, 사이트는 PR을 merge해야 바뀝니다. |
+| 브랜치 | 저장소 안의 작업 갈래. 공개 사이트는 `master` 브랜치에서 만들어지고, 고치는 일은 `feature/officevalley` 브랜치에서 합니다. |
+| PR(pull request) | 작업 브랜치의 변경을 `master`에 합쳐 달라는 요청. 열면 AI 리뷰가 자동으로 돌고, 사용자가 GitHub에서 merge하면 사이트에 반영됩니다. |
+| merge | PR의 변경을 `master`에 합치는 일. 이 저장소는 **Create a merge commit** 방식으로 합칩니다. |
 | 빌드 | 원본 파일(YAML·Markdown·템플릿)을 실제 웹페이지(HTML)로 만드는 과정. 이때 콘텐츠 검증이 함께 돌아갑니다. |
-| CI | push할 때마다 GitHub가 자동으로 빌드·검사·배포를 실행하는 장치(GitHub Actions). |
+| CI | push할 때마다 GitHub가 자동으로 빌드·검사를 실행하고, `master`에 들어온 커밋만 배포하는 장치(GitHub Actions). |
 | job | CI 실행 하나를 이루는 작업 묶음. 이 사이트는 `build`(빌드·검사)와 `deploy`(배포) 두 개입니다. |
 | BOM | 일부 편집기가 파일 맨 앞에 몰래 넣는 보이지 않는 3바이트. 이 사이트에서는 오류가 됩니다. |
 | 스테이징 | 다음 커밋에 넣을 변경을 골라 둔 상태(`git add`로 만듦). |
@@ -62,26 +64,35 @@
 
 ## 1. 기본 흐름
 
-![콘텐츠 수정이 사이트에 반영되는 흐름: 파일 수정 → 커밋 후 push → build job(Jekyll 빌드(production, 콘텐츠 검증 포함), 링크 검사기 자체 검사, 링크 검사) → master만 산출물 업로드와 deploy job. 하나라도 실패하면 배포하지 않고 지금 사이트 유지](images/editing-flow.svg)
+![콘텐츠 수정이 사이트에 반영되는 흐름: 파일 수정 → feature/officevalley에 커밋·push(검사만) → PR 열기와 AI 리뷰 → 사용자가 merge → master에서 build job(Jekyll 빌드(production, 콘텐츠 검증 포함), 링크 검사기 자체 검사, 링크 검사) → master만 산출물 업로드와 deploy job. 하나라도 실패하면 배포하지 않고 지금 사이트 유지](images/editing-flow.svg)
 
-1. 파일을 고칩니다(어느 파일인지는 [2절](#2-무엇을-어디서-고치나)). **고치기 전에** `master`를 최신으로 맞춥니다. 다른 사람이나 github.com 웹 편집으로 바뀐 내용을 먼저 받아 와야 push가 거부되지 않습니다.
+**2026-12-10부터 `master`에는 직접 커밋·push하지 않습니다.** 고친 내용은 작업 브랜치 `feature/officevalley`에 올리고, PR로 `master`에 합칩니다. PR을 열면 AI 리뷰가 자동으로 한 번 더 봐 줍니다.
+
+1. **고치기 전에** 작업 브랜치를 최신으로 맞춥니다. 다른 사람이 바꾼 내용을 먼저 받아 와야 push가 거부되지 않습니다.
    ```bash
-   git switch master
+   git switch feature/officevalley
    git pull --ff-only
+   git merge --ff-only origin/master     # 지난번 PR merge 뒤 master에 생긴 merge 커밋까지 받아 옴
    ```
-2. 커밋하고 `master`에 push합니다.
+2. 파일을 고치고([2절](#2-무엇을-어디서-고치나)) 커밋한 뒤 작업 브랜치에 push합니다. 이때는 검사(빌드·링크 검사)만 돌고 사이트는 그대로입니다.
    ```bash
    git add -A
    git commit -m "군포점 요금 수정"
-   git push origin master
+   git push origin feature/officevalley
    ```
-   github.com에서 파일을 열고 연필(편집) 버튼으로 고친 뒤 **Commit changes**를 눌러도 똑같이 처리됩니다(이때 결과 확인 방법은 [11절](#11-배포-결과-확인-ci)의 웹 편집 주의를 봅니다).
-3. GitHub Actions가 빌드(콘텐츠 검증 포함) → 링크 검사 → 배포를 차례로 실행합니다. 보통 2~3분 걸립니다.
-4. **검사에서 하나라도 실패하면 배포되지 않고, 지금 공개된 사이트가 그대로 유지됩니다.** 실수해도 사이트가 깨지지 않으니, 오류 메시지를 보고 고쳐서 다시 push하면 됩니다. 결과 확인은 [11절](#11-배포-결과-확인-ci).
+   github.com에서 고칠 때는 파일 화면 왼쪽 위 브랜치를 `feature/officevalley`로 바꾼 뒤 연필(편집) 버튼으로 고치고 **Commit changes**를 누릅니다(`master`에 바로 커밋하지 않습니다).
+3. PR을 엽니다. github.com 저장소 화면의 **Compare & pull request** 버튼, 또는:
+   ```bash
+   gh pr create --base master --head feature/officevalley --title "군포점 요금 수정" --body "무엇을 바꿨는지"
+   ```
+   PR 화면에서 `build`(검사)와 `ai-review`(AI 리뷰) 결과를 봅니다. `deploy`는 `skipping`으로 나오는 것이 정상입니다(배포는 merge 뒤에 함). AI 리뷰가 고칠 점을 적으면 같은 브랜치에서 고쳐 다시 push합니다. 같은 PR에 자동으로 더해집니다.
+4. 사용자가 PR 화면에서 **Merge pull request**를 누릅니다. 방식은 **Create a merge commit**을 고릅니다(Squash·Rebase를 쓰면 작업 브랜치와 `master` 이력이 어긋납니다).
+5. merge하면 `master`에서 GitHub Actions가 빌드(콘텐츠 검증 포함) → 링크 검사 → 배포를 차례로 실행합니다. 보통 2~3분 걸립니다.
+6. **검사에서 하나라도 실패하면 배포되지 않고, 지금 공개된 사이트가 그대로 유지됩니다.** 실수해도 사이트가 깨지지 않으니, 오류 메시지를 보고 고쳐서 다시 push하면 됩니다. 결과 확인은 [11절](#11-배포-결과-확인-ci).
 
 ### 누가 무엇을 고치나
 
-| 바꾸는 것 | 누가 | push 전에 꼭 할 일 |
+| 바꾸는 것 | 누가 | PR을 열기 전에 꼭 할 일 |
 |---|---|---|
 | 콘텐츠(아래 ★ 파일, 이미지) | 소유자 | 없음. CI 검사(콘텐츠 검증 + 링크 검사)로 충분합니다. 로컬 미리보기는 권장 |
 | 레이아웃·CSS·JS·설정·워크플로, [고정 UI 문구](#9-고정-ui-문구-템플릿에-있는-글자) | 개발자 | 로컬 production 빌드 + 링크 검사 + 화면 확인 (아래) |
@@ -119,7 +130,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 | 바꾸고 싶은 것 | 파일 | 키 |
 |---|---|---|
 | 브랜드명, 메인 `<title>` 뒷부분, 기본 검색 설명 | `_config.yml` | `title`, `tagline`, `description` (이 셋만 소유자가 고칩니다) |
-| 메인 히어로 제목·사진·버튼 문구 | `_data/home.yml` ★ | `hero.title`, `hero.image`, `hero.cta_label` |
+| 메인 히어로 제목·사진·버튼 문구 | `_data/home.yml` ★ | `hero.title`, `hero.image`, `hero.image_small`(선택, 휴대폰용 가로 800px), `hero.cta_label` |
 | 메인 "모든 지점 공통 혜택" 카드 | `_data/home.yml` ★ | `features` (1~6개, 각 `icon`·`title`·`text`) |
 | 메인 "자주 묻는 질문" | `_data/home.yml` ★ | `faq` (각 `q`·`a`, 0개면 섹션이 사라짐) |
 | 메인 하단 상담 영역 제목·버튼 | `_data/home.yml` ★ | `bottom_cta.title`, `bottom_cta.cta_label` |
@@ -403,7 +414,7 @@ talktalk_url: "https://talk.naver.com/ct/wcst7v"
 - 주소를 바꾸는 순서:
   1. 새 주소를 브라우저에서 열어 **그 지점의 상담 대화 화면이 뜨는지** 확인합니다. 링크 검사는 외부 주소를 검사하지 않으므로 직접 봐야 합니다.
   2. 그 지점 파일의 `talktalk_url` 값만 바꿉니다. 다른 지점 파일의 주소와 헷갈리지 않게 파일 이름을 확인합니다.
-  3. 커밋·push 후 배포가 끝나면([11절](#11-배포-결과-확인-ci)) 공개 사이트에서 ① 그 지점 페이지의 "이 지점 상담하기" ② 메인 목록의 그 지점 항목을 눌러 새 주소가 열리는지 확인합니다.
+  3. PR을 merge해 배포가 끝나면([11절](#11-배포-결과-확인-ci)) 공개 사이트에서 ① 그 지점 페이지의 "이 지점 상담하기" ② 메인 목록의 그 지점 항목을 눌러 새 주소가 열리는지 확인합니다.
 
 ### 공통 예비 주소 (`_data/site.yml`의 `talktalk_url`)
 
@@ -480,15 +491,15 @@ phone: "031-123-4567"
    - `talktalk_url`: **새 지점의 톡톡 상담 주소**로 바꿉니다([7절](#지점-톡톡-주소-_branches슬러그md의-talktalk_url)). 복사해 온 파일의 다른 지점 주소가 남아 있으면 새 지점 상담이 그 지점으로 가므로 꼭 바꿉니다. 아직 계정이 없으면 줄을 지웁니다 — 이때 `require_talktalk: true`(지금 설정)이고 `_data/site.yml`의 공통 주소도 비어 있으면 빌드가 실패하므로, 공통 주소를 채우거나 `require_talktalk: false`로 바꿉니다.
    - 복사해 온 파일의 사진 경로가 남아 있지 않은지 확인합니다.
    - `map_latlng`(와 `map_url`)를 **새 지점 위치로** 바꾸거나, 아직 모르면 줄을 지웁니다. 복사해 온 군포점 좌표가 남아 있어도 한국 안의 좌표라 빌드는 통과하므로, 새 지점 페이지에 군포점 위치 지도가 조용히 나옵니다. 좌표 찾는 방법은 [2절 "지점 좌표 찾기"](#페이지-안-지도-naver_maps_client_id-map_latlng)에 있고, 넣은 뒤 지도 마커가 새 지점 건물 위에 있는지 확인합니다.
-5. 지점 구성이 바뀌었으니 `_config.yml`의 `description`(과 필요하면 `tagline`)을 고칩니다([3절](#사이트-이름설명-_configyml)).
-6. 커밋·push. 새 지점은 메인 카드, 헤더 메뉴, 푸터, 메인 히어로 부제, 다른 지점 페이지의 "다른 지점 보기", 메인·404의 톡톡 지점 선택 목록(상담 주소가 있을 때)에 **자동으로** 나타납니다.
+5. 지점 구성이 바뀌었으니 `_config.yml`의 `description`(과 필요하면 `tagline`)을 고칩니다([3절](#사이트-이름설명-_configyml)). 메인 공유 미리보기 그림 `assets/images/common/og.png`에도 지점 이름이 그림으로 들어 있으므로 새로 만듭니다(개발자에게 요청).
+6. 커밋·push하고 PR로 merge([1절](#1-기본-흐름)). 새 지점은 메인 카드, 헤더 메뉴, 푸터, 메인 히어로 부제, 다른 지점 페이지의 "다른 지점 보기", 메인·404의 톡톡 지점 선택 목록(상담 주소가 있을 때)에 **자동으로** 나타납니다.
 
 ### 지점 삭제 (폐점)
 
 1. `_branches/<슬러그>.md`를 지웁니다. **지점은 최소 1개** 남아 있어야 합니다.
 2. 그 지점의 사진 폴더(`assets/images/branches/<슬러그>/`)도 지웁니다(남아 있어도 빌드는 되지만 쓸모없는 파일이 공개됨).
 3. 다른 지점 본문이나 `home.yml` 문구에서 그 지점을 언급하거나 `/<슬러그>/`로 링크했으면 고칩니다(남은 링크는 링크 검사에서 실패합니다).
-4. `_config.yml`의 `description`·`tagline`에서 지점 이름을 고칩니다.
+4. `_config.yml`의 `description`·`tagline`에서 지점 이름을 고칩니다. 메인 공유 미리보기 그림 `assets/images/common/og.png`의 지점 이름도 새로 만들어야 합니다(개발자에게 요청).
 5. 지점이 1개만 남으면 "다른 지점 보기" 섹션은 자동으로 사라지고, 메인·404의 톡톡 버튼은 목록 없이 그 지점 톡톡으로 바로 갑니다. 지운 지점은 톡톡 지점 선택 목록에서도 저절로 빠집니다.
 
 - 슬러그(주소) 변경은 이미 알려진 주소가 바뀌는 일이라 개발자와 먼저 상의합니다.
@@ -515,6 +526,7 @@ phone: "031-123-4567"
 | "메뉴 열기"/"메뉴 닫기"(메뉴를 여닫을 때 바뀌는 이름) | `assets/js/main.js` |
 | 푸터 표지 "상호", "대표", "사업자등록번호", "주소", "전화", "이메일", "지점 바로가기", 저작권 줄 | `_includes/footer.html` |
 | 404 페이지 제목·설명·안내 문구·"홈으로 가기" | `404.html` |
+| 공간 사진 크게 보기 창의 이름 "공간 사진 크게 보기", 버튼 "닫기"·"이전 사진"·"다음 사진" | `assets/js/main.js` |
 
 메인 히어로·하단 버튼 문구(`hero.cta_label`, `bottom_cta.cta_label`)는 고정 문구가 아니라 `_data/home.yml`에서 바꿉니다.
 
@@ -633,7 +645,7 @@ phone: "031-123-4567"
 
 ## 11. 배포 결과 확인 (CI)
 
-push하고 2~3분 뒤 결과를 확인합니다.
+push하고 2~3분 뒤 결과를 확인합니다. 작업 브랜치에 push했을 때는 검사(`build`)만, PR을 merge한 뒤에는 `master`에서 검사와 배포(`deploy`)를 확인합니다.
 
 **`gh`(GitHub 명령줄 도구)가 있는 PC — 저장소 폴더의 Git Bash에서:**
 
@@ -641,17 +653,21 @@ push하고 2~3분 뒤 결과를 확인합니다.
 bash scripts/ci-status.sh
 ```
 
-- 방금 push한 커밋(현재 브랜치)의 실행을 찾아 끝날 때까지 기다린 뒤 job별 결과를 보여 줍니다. `master`라면 `build: success`, `deploy: success`가 나와야 사이트에 반영된 것입니다.
+- 방금 push한 커밋(현재 브랜치)의 실행을 찾아 끝날 때까지 기다린 뒤 job별 결과를 보여 줍니다. 작업 브랜치라면 `build: success`, `deploy: skipped`가 정상입니다.
+- **merge 뒤 배포 확인:** 이 스크립트는 지금 체크아웃한 브랜치의 실행만 찾으므로, `master` 배포는 아래 명령이나 Actions 탭에서 봅니다. 맨 위 줄이 방금 merge한 커밋이고 `completed success`면 사이트에 반영된 것입니다.
+  ```bash
+  gh run list --branch master --workflow pages.yml --limit 1
+  ```
 - 이 스크립트는 **내 PC 작업 폴더의 마지막 커밋**(`git rev-parse HEAD`)을 기준으로 실행을 찾습니다. **github.com 웹 편집기로 고쳤다면** 내 PC에는 그 커밋이 아직 없어서, 이미 끝난 예전 커밋의 결과(`success`)가 나올 수 있습니다. 이때는 먼저 웹에서 만든 커밋을 받아 온 뒤 실행하거나, 아래 **Actions** 탭에서 내 커밋 메시지가 있는 실행을 직접 확인합니다.
   ```bash
-  git switch master
+  git switch feature/officevalley
   git pull --ff-only
   bash scripts/ci-status.sh
   ```
 - 실패하면 실패한 단계의 로그를 출력하고 종료 코드 1로 끝납니다. 로그에서 [10절](#10-오류-메시지-읽는-법)의 메시지를 찾습니다.
 - 이 스크립트는 내용을 터미널에 붙여 넣지 말고 **반드시 `bash scripts/ci-status.sh`로 실행**합니다(붙여 넣으면 실패 시 터미널 창이 닫힐 수 있음).
 
-**`gh`가 없을 때:** GitHub 저장소 페이지의 **Actions** 탭 → 워크플로 `pages` → 내 커밋 메시지가 있는 실행을 엽니다. 초록 체크는 성공, 빨간 X는 실패입니다. 실패한 job → 빨간 단계를 펼치면 로그가 보입니다.
+**`gh`가 없을 때:** GitHub 저장소 페이지의 **Actions** 탭 → 워크플로 `pages` → 내 커밋 메시지(merge 뒤에는 "Merge pull request #…")가 있는 실행을 엽니다. 같은 탭의 `AI PR Code Review`는 PR의 AI 리뷰라 배포와는 관계없습니다. 초록 체크는 성공, 빨간 X는 실패입니다. 실패한 job → 빨간 단계를 펼치면 로그가 보입니다.
 
 - 짧은 간격으로 여러 번 push하면 중간 커밋의 실행이 `cancelled`(회색)로 끝날 수 있습니다. **실패가 아닙니다.** 가장 최근 커밋의 실행 결과만 보면 됩니다.
 - 실패해도 사이트는 직전 상태 그대로입니다. 원인을 고쳐 다시 push합니다.
@@ -671,7 +687,7 @@ GA4(Google Analytics 4)와 네이버 애널리틱스를 넣을 자리가 준비�
    ```
    - **실제 ID의 형식을 다시 확인합니다.** 위 형식과 다르면 빌드가 실패합니다. 실제 네이버 ID가 이 형식(영문·숫자·밑줄)에 맞지 않으면 ID를 고치지 말고 개발자에게 검증 규칙 조정을 요청합니다.
    - 하나만 써도 됩니다. 비워 두면 그 도구는 꺼집니다.
-3. push 후 배포가 끝나면 **실제로 수신되는지** 확인합니다. 분석 코드는 **배포된 사이트에만** 들어가고 로컬 미리보기에는 나오지 않습니다.
+3. PR을 merge해 배포가 끝나면 **실제로 수신되는지** 확인합니다. 분석 코드는 **배포된 사이트에만** 들어가고 로컬 미리보기에는 나오지 않습니다.
    - GA4: GA4 관리 화면의 실시간 보고서, 또는 DebugView(Google Tag Assistant로 디버그 모드를 켠 뒤)에서 내 방문과 상담 버튼 클릭 이벤트 `talktalk_click`이 보이는지 확인합니다(이벤트에는 누른 위치 `location`과 지점 `branch`가 함께 들어갑니다. 메인·404의 지점 선택 목록을 **여는** 클릭은 세지 않고, 목록에서 지점을 누른 클릭만 셉니다).
    - 네이버 애널리틱스: 실시간 분석 화면에서 내 방문이 잡히는지 확인합니다(네이버는 페이지 방문만 기록, 버튼 클릭 이벤트는 GA4만).
    - 각 서비스의 메뉴 위치는 바뀔 수 있으니 서비스 도움말을 따릅니다.
@@ -690,14 +706,19 @@ Google Search Console, 네이버 서치어드바이저가 주는 소유 확인�
 
 ## 14. 전용 도메인으로 옮기기
 
+지금은 전용 도메인이 없습니다(2026-12-10에 `officevalley.mooo.com`을 시도했다가 되돌림).
+
 사이트 안의 링크·이미지 주소는 도메인 없이 `/`로 시작하는 경로(예: `/gunpo/`)라서 도메인을 바꿔도 그대로 동작합니다. 도메인이 들어가는 전체 주소는 검색·공유용 정보(검색용 대표 주소 canonical, 공유 주소·이미지 `og:url`·`og:image`·`twitter:image`, 구조화 데이터)와 `sitemap.xml`·`robots.txt`의 사이트맵 주소뿐이고, 모두 `_config.yml`의 `url`로 만들어지므로 5단계에서 `url`만 바꾸면 됩니다. 아래 **순서대로** 합니다(자세한 화면 안내는 GitHub 문서: [Configuring a custom domain for your GitHub Pages site](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site)).
 
 1. **GitHub 계정에서 도메인 소유 확인:** GitHub 개인 설정 → Pages → 도메인 추가 → 안내된 TXT 레코드를 DNS에 넣고 확인(Verify). 남이 내 도메인을 가로채는 것을 막습니다.
 2. **DNS 설정:** 도메인 업체의 DNS 관리 화면에서 GitHub 문서가 안내하는 레코드를 넣습니다(`www` 같은 하위 도메인은 `CNAME` → `cakel.github.io`, 루트 도메인은 GitHub 문서에 나온 `A`/`AAAA` 주소). 값은 이 문서에 적지 않습니다. 바뀔 수 있으니 그때 GitHub 문서에서 확인합니다.
+   - **DNS가 실제로 `cakel.github.io`를 가리키는지 먼저 확인합니다**(예: `nslookup 새도메인`에 `cakel.github.io`가 나오는지). 확인 전에 3단계를 하면 사이트가 DNS 업체 안내 페이지로 열립니다.
 3. **저장소 Pages 설정에 Custom domain 등록:** 저장소 → Settings → Pages → Custom domain에 도메인 입력 → Save → DNS 확인이 통과할 때까지 기다립니다.
    - 이 사이트는 GitHub Actions로 배포하므로 **저장소에 `CNAME` 파일을 넣어도 무시됩니다.** 반드시 이 설정 화면에서 등록합니다.
+   - 등록하면 `cakel.github.io`가 새 도메인으로 영구 이동(301)하고, 브라우저가 이를 기억합니다. 등록을 지워 되돌린 뒤에도 브라우저 캐시를 지워야 원래 주소로 열립니다.
+   - 도메인을 바꾸면 HTTPS 강제가 꺼지고, 새 인증서가 나올 때까지 다시 켤 수 없습니다(4단계).
 4. **HTTPS 강제:** 같은 화면에서 인증서 발급이 끝나면 **Enforce HTTPS**를 켭니다(발급까지 시간이 걸릴 수 있음).
-5. **`_config.yml`의 `url` 변경:** `url: https://새도메인` (끝에 `/`나 하위 경로를 붙이지 않음). `baseurl`은 계속 `""`. 커밋·push하면 검색용 대표 주소(canonical)·공유 이미지 주소가 새 도메인으로 바뀝니다.
+5. **`_config.yml`의 `url` 변경:** `url: https://새도메인` (끝에 `/`나 하위 경로를 붙이지 않음). `baseurl`은 계속 `""`. PR로 merge하면 검색용 대표 주소(canonical)·공유 이미지 주소가 새 도메인으로 바뀝니다.
 6. **지도 주소 등록:** 네이버 클라우드 콘솔 → Maps Application → Web 서비스 URL에 `https://새도메인`을 추가합니다([2절 "페이지 안 지도"](#페이지-안-지도-naver_maps_client_id-map_latlng)). 빠뜨리면 새 도메인의 모든 지점 페이지에서 지도 자리에 "지도를 불러오지 못했습니다"가 나옵니다. 빌드와 링크 검사로는 잡히지 않습니다.
 7. **확인:**
    - 새 도메인으로 모든 페이지가 열리는지, `http://`가 `https://`로 넘어가는지 봅니다.
@@ -711,20 +732,25 @@ Google Search Console, 네이버 서치어드바이저가 주는 소유 확인�
 
 ## 15. 되돌리기 (롤백)
 
-![배포 후 문제가 생겼을 때: ① 개별 변경 되돌리기 — 커밋 찾기, git revert, push, ci-status.sh로 확인 / ② 전환 롤백(비상용) — master가 체크아웃된 작업 폴더에서 bash scripts/rollback-todo.sh, 1단계 git, 2단계 Pages 설정, 중간 실패 시 같은 명령 재실행(단, git commit 단계 실패는 먼저 정리 후 재실행)](images/rollback.svg)
+![배포 후 문제가 생겼을 때: ① 개별 변경 되돌리기 — 커밋 찾기, git revert, PR로 merge, 배포 확인 / ② 전환 롤백(비상용) — master가 체크아웃된 작업 폴더에서 bash scripts/rollback-todo.sh, 1단계 git, 2단계 Pages 설정, 중간 실패 시 같은 명령 재실행(단, 롤백 브랜치에서 커밋 전에 실패하면 먼저 정리 후 재실행)](images/rollback.svg)
 
 ### 15.1 개별 변경 되돌리기 (보통 이것)
 
-공개된 사이트에 문제가 생기면, 문제를 만든 커밋 하나를 취소하는 새 커밋을 만들어 push합니다. `master`를 체크아웃할 수 있는 작업 폴더에서 실행합니다([15.2절 "실행 위치"](#152-전환-롤백--새-사이트-전체를-예전-to-do-사이트로-비상용)와 같음).
+공개된 사이트에 문제가 생기면, 문제를 만든 변경을 취소하는 새 커밋을 만들어 **PR로** 올립니다([1절](#1-기본-흐름)과 같은 규칙).
 
-```bash
-git switch master
-git pull --ff-only
-git log --oneline -10            # 문제를 만든 커밋 찾기
-git revert --no-edit <커밋>      # merge 커밋이면: git revert --no-edit -m 1 <커밋>
-git push origin master
-bash scripts/ci-status.sh        # build·deploy 성공 확인
-```
+- **가장 쉬운 방법:** 문제를 만든 PR 화면 아래의 **Revert** 버튼을 누르면 되돌리는 PR이 새로 만들어집니다. 검사가 통과하면 그 PR을 merge합니다.
+- **명령으로 할 때:**
+  ```bash
+  git switch feature/officevalley
+  git pull --ff-only
+  git merge --ff-only origin/master
+  git log --oneline -10            # 문제를 만든 커밋 찾기
+  git revert --no-edit <커밋>      # merge 커밋(PR 하나 전체)이면: git revert --no-edit -m 1 <커밋>
+  git push origin feature/officevalley
+  gh pr create --base master --head feature/officevalley --title "되돌리기: <무엇>" --body "<이유>"
+  ```
+  merge한 뒤 `gh run list --branch master --workflow pages.yml --limit 1`로 배포 성공을 확인합니다.
+- 사이트 전체가 망가져 PR을 기다릴 수 없을 때만 15.2절의 비상 롤백 스크립트를 씁니다. 이 스크립트는 예외적으로 `master`에 직접 push합니다.
 
 - **성능이 나빠졌을 때도 같은 방법이 기본입니다.** 개발자 변경 후 배포된 사이트의 Lighthouse 점수(성능 90, 접근성 95, SEO 95, 권장사항 90 미만)가 기준보다 떨어지면 그 변경을 `git revert`합니다. 콘텐츠 변경으로 느려졌다면 큰 사진을 줄이는 것부터 확인합니다.
 
@@ -755,7 +781,7 @@ bash scripts/rollback-todo.sh
 ```
 
 - 중간에 실패하면 메시지대로 원인을 고친 뒤 **같은 명령을 다시 실행**합니다. 끝난 git 단계는 건너뛰고 이어서 진행합니다. 예: push가 거부됨, Pages 설정·빌드 오류, 사이트 확인 시간 초과.
-- **예외 — `git commit` 단계에서 실패한 경우:** 사용자 이름·이메일 미설정(`Author identity unknown`), commit hook 실패 등. 이때는 이미 `rollback/todo-site-<시각>` 브랜치로 옮겨 가 변경이 스테이징된 상태라, 그냥 다시 실행하면 "작업 트리에 변경이 있음"으로 멈춥니다. 원인을 고친 뒤 같은 작업 폴더에서 아래처럼 정리하고 다시 실행합니다(브랜치 이름은 `git branch`로 확인).
+- **예외 — `rollback/todo-site-<시각>` 브랜치로 옮긴 뒤, 커밋이 끝나기 전에 실패한 경우:** 가장 흔한 것은 `git commit` 단계 실패(사용자 이름·이메일 미설정 `Author identity unknown`, commit hook 실패 등)이고, 그 앞의 파일 지우기·되살리기 단계에서 실패해도 같습니다. 이때는 이미 `rollback/todo-site-<시각>` 브랜치로 옮겨 가 변경이 스테이징된 상태라, 그냥 다시 실행하면 "작업 트리에 변경이 있음"으로 멈춥니다. 원인을 고친 뒤 같은 작업 폴더에서 아래처럼 정리하고 다시 실행합니다(브랜치 이름은 `git branch`로 확인).
   ```bash
   git reset --hard; git switch master; git branch -D rollback/todo-site-<시각>
   bash scripts/rollback-todo.sh
@@ -781,7 +807,8 @@ bash scripts/rollback-todo.sh
    git revert --no-edit <위에서 나온 커밋>
    git push origin master
    ```
-3. `bash scripts/ci-status.sh`로 deploy 성공을 확인하고, HTTPS 강제가 켜져 있는지 확인합니다.
+   비상 롤백을 바로 되돌리는 이 단계만 예외로 `master`에 직접 push합니다(사이트가 예전 To-Do 상태라 빨리 되돌려야 하므로). 그 뒤 작업 브랜치를 `git switch feature/officevalley; git merge --ff-only origin/master`(안 되면 `git merge origin/master`)로 맞추고 push합니다.
+3. `master`에서 `bash scripts/ci-status.sh`로 deploy 성공을 확인하고, HTTPS 강제가 켜져 있는지 확인합니다.
    ```bash
    gh api repos/cakel/cakel.github.io/pages --jq .https_enforced    # true여야 함
    # false면: gh api -X PUT repos/cakel/cakel.github.io/pages -F https_enforced=true
@@ -805,6 +832,6 @@ bash scripts/rollback-todo.sh
 | 7 | `_data/home.yml`: 키 이름, 필수 값, `features` 1~6개 |
 | 8 | `_data/site.yml`: 키 이름, 톡톡 공통 주소·아이콘·크기, 전화, 분석 ID·지도 Client ID 형식, `require_talktalk` / 지점 파일의 `talktalk_url` 형식 / `require_talktalk: true`일 때 지점마다 상담 주소 있음 |
 | 9 | 지점 본문: 순수 Markdown만(HTML·`{:`·`&#` 등 금지), 표 11칸 경고·12칸 이상 실패 |
-| 10 | 필수 파일(`og.png`·`favicon.svg`·제목 폰트), 이미지 500KB 이하(300KB 초과 경고), front matter 없는 `.html` 금지 |
+| 10 | 필수 파일(`og.png`·`favicon.svg`·제목 폰트와 그 라이선스 파일), 이미지 500KB 이하(300KB 초과 경고), front matter 없는 `.html` 금지 |
 | 11 | 완성된 모든 페이지: `<title>`·설명이 있고 페이지끼리 서로 다름 |
 | 12 | 완성된 지점 본문의 링크 주소: `http(s):`·`mailto:`·`tel:`·`/`·`#`로 시작 |

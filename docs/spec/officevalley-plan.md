@@ -2,6 +2,7 @@
 
 - 상태: **v13 — v12(적대적 검토 10회 완료) + 2026-12-08 사용자 결정(지점별 톡톡 계정) 반영, 구현 기준판**
 - 변경 이력: v13(2026-12-08) — 지점별 톡톡 작업 추가(아래 "지점별 톡톡"), T12 ①을 "지점별 URL 3개를 각각 열어 상담 화면 확인"으로, §1 접근 방식 5·위험 표에 URL 입력·규칙 8 통과 기록
+- v13 보충(2026-12-09~10): 페이지 안 네이버 지도 작업(NAVER-MAP), 화성병점을 회의실·스터디룸 두 페이지로(톡톡 URL 4개), T12 완료 표시, 2026-12-10부터 master 반영은 PR로만(HANDOFF §4)
 - 작성일: 2026-12-06
 - 근거: [스펙](officevalley-site.md) · [의도](../intent/officevalley.md)
 
@@ -12,7 +13,7 @@
 1. **환경부터 증명:** Ruby와 `bundle install`이 실제로 성공해야 다음 단계로 간다.
 2. **검사기부터 증명:** 링크 검사(`scripts/check-links.mjs`)와 콘텐츠 검증 플러그인은 "깨진 입력을 실제로 실패시키는지"(음성 테스트)를 먼저 확인한 뒤에야 녹색 결과를 믿는다.
 3. **매 작업 끝 = 녹색:** 각 작업이 끝날 때마다 production 빌드와 링크 검사가 통과해야 한다. 그래서 검사·참조 대상이 되는 파일(`404.html`, 레이아웃, `home.yml`, 임시 이미지)은 그것을 쓰는 작업보다 먼저 최소 형태로 만든다.
-4. **브랜치 작업, master 동결:** 모든 작업은 `feature/officevalley`에서 한다. T12 전까지 `master`는 건드리지 않는다.
+4. **브랜치 작업, master 동결:** 모든 작업은 `feature/officevalley`에서 한다. T12 전까지 `master`는 건드리지 않는다. (T12는 2026-12-08 끝남. 2026-12-10부터 master에는 직접 push하지 않고 `feature/officevalley` → `master` PR로만 반영한다 — HANDOFF §4)
 5. **배포는 한 번:** T12는 **톡톡 URL 확보 + 사용자 승인** 후에만 한다(톡톡 URL은 2026-12-08 지점별로 받아 입력함 — 아래 "지점별 톡톡"). 그전에 같은 브랜치를 push해 CI build job을 먼저 통과시킨다.
 
 ## 2. 의존 관계
@@ -88,7 +89,7 @@ T0 Ruby 환경
   - Files: `Gemfile`, `Gemfile.lock`, `_config.yml`, `_config.dev.yml`, `.gitignore`, `.gitattributes`, `_layouts/default.html`, `index.html`, `404.html`, `assets/css/main.css`, `scripts/check-links.mjs`, `package.json`, `package-lock.json` (뼈대라 5개 초과 허용)
 
 - [ ] **T2: 디자인 토큰·폰트·head**
-  - Acceptance: R4 라이선스 확인 후 분기(①②③) 결정을 스펙 R4에 기록. 허용 시 woff2 변환(`uv run --with fonttools --with brotli`)·`@font-face`(`font-family: "OV Heading"`, `font-display: swap` — 원래 `"GmarketSans"`였으나 OFL 예약 폰트 이름 "Gmarket Sans Font" 때문에 변경, 스펙 R4 결정이 우선)·(분기 ②일 때만) `<link rel="preload" as="font" type="font/woff2" crossorigin>`. 불허 시 `--font-heading`을 본문 폰트로. Pretendard dynamic-subset CDN. viewport `viewport-fit=cover`. 디자인 토큰. 사용하지 않는 폰트는 preload하지 않음. CSS에서만 참조하는 자원 1개 이상(셀프 호스팅 폰트, 또는 R4 ①이면 히어로 장식 패턴 SVG) — 링크 검사 통과 조건 3의 근거. `check-links.mjs`의 `--no-css-proof` 제거. `head.html`에 `document.documentElement.classList.add('js')` 인라인 한 줄. Pretendard CDN URL은 정확한 릴리스 태그로 고정해 스펙 §2에 기록
+  - Acceptance: R4 라이선스 확인 후 분기(①②③) 결정을 스펙 R4에 기록. 허용 시 woff2 변환(`uv run --with fonttools --with brotli`)·`@font-face`(`font-family: "OV Heading"`, `font-display: swap` — 원래 `"GmarketSans"`였으나 OFL 예약 폰트 이름 "Gmarket Sans Font" 때문에 변경, 스펙 R4 결정이 우선)·(분기 ②일 때만) `<link rel="preload" as="font" type="font/woff2" crossorigin>`. 불허 시 `--font-heading`을 본문 폰트로. Pretendard dynamic-subset CDN. viewport `viewport-fit=cover`. 디자인 토큰. 사용하지 않는 폰트는 preload하지 않음. CSS에서만 참조하는 자원 1개 이상(셀프 호스팅 폰트, 또는 R4 ①이면 히어로 장식 패턴 SVG) — 링크 검사 통과 조건 3의 근거. `check-links.mjs`의 `--no-css-proof` 제거. `head.html`에 `document.documentElement.classList.add('js')` 인라인 한 줄. Pretendard CDN URL은 정확한 릴리스 태그로 고정해 스펙 §2에 기록 (본문 폰트는 2026-12-10 셀프 호스팅 "OV Body"로 바뀜 — 스펙 §2, §8 "폰트 변경 기록")
   - Verify: DevTools Computed에서 제목·본문 폰트 확인. **CSS 음성 테스트:** ① `main.css`에 `url(/assets/missing.woff2)` 임시 추가 → `check-links.mjs` 종료 코드 1 → 원복 ② 스크립트의 `checkCss`를 임시로 끔 → 통과 조건 3으로 종료 코드 1 → 원복 → 통과
   - Files: `_includes/head.html`, `assets/css/main.css`, `assets/fonts/*`(R4 ② 결과: `OVHeading-Bold.woff2`, `OFL-GmarketSans.txt`), `assets/images/common/pattern-grid.svg`(CSS에서만 참조하는 장식 패턴), `_layouts/default.html`, `scripts/check-links.mjs`
 
@@ -216,7 +217,7 @@ T0 Ruby 환경
   - Verify: production 빌드 + 링크 자체 검사 + 링크 검사 10회. 빈 ID → 5개 페이지 HTML이 이전과 같고 지도 요청 0. 저장소 복사본에 가짜 ID → 상자 출력, 스크롤 전 요청 0·후 1번, 가짜 `maps.js`(요청 가로채기)로 `Map`·`Marker` 호출값, 인증 실패·받기 실패 → 안내 문구·페이지 오류 0, JS 끔, axe 0건, 320/375/768/1280 넘침 0, Lighthouse 로컬 `/gunpo/` 가짜 ID ≥ 지도 없는 빌드. 검증 규칙 음성 테스트. 결과: 스펙 §8 "페이지 안 지도 기록"
   - Files: `_data/site.yml`, `_branches/gunpo.md`, `_layouts/branch.html`, `assets/js/main.js`(5번), `assets/css/main.css`(14절), `_plugins/validate_content.rb`, 문서(스펙·계획·의도·`docs/EDITING.md`·`docs/HANDOFF.md`)
 
-- [x] **T12: 배포 (진입 조건: 톡톡 URL 확보 + 사용자 승인)** — 2026-12-08 완료. 첫 master deploy는 `2b44c75`(PR #1 merge), 그 뒤 master는 `f7bca70`까지 deploy 성공. Pages `build_type: workflow`, `https_enforced: true`(2026-12-09 `gh api`로 확인). 이후 변경은 HANDOFF §4 "다음 배포" 순서로 올린다
+- [x] **T12: 배포 (진입 조건: 톡톡 URL 확보 + 사용자 승인)** — 2026-12-08 완료. 첫 master deploy는 `2b44c75`(PR #1 merge), 그 뒤 master는 2026-12-10 PR #5(`25060dd`)까지 deploy 성공. Pages `build_type: workflow`, `https_enforced: true`(2026-12-10 `gh api`로 다시 확인). 이후 변경은 HANDOFF §4 "다음 배포" 순서로 올린다
   - 진입 체크리스트: T9 긴 문자열 임시 지점(실제 지점 `hwaseong-byeongjeom-studyroom`과는 다름)·긴 문자열·깨진 링크 없음, T7·지점별 톡톡 변형 실험 원복, 실제 URL(지점 페이지별 4개 — 세 지점은 2026-12-08, 화성병점 스터디룸 `w4og0o`는 2026-12-09)이 검증 규칙 8 통과(스펙 R2 — 2026-12-08 통과 확인), 실제 URL로 성공 기준 2의 빌드 부분 통과(grep은 `escape`된 형태, 예: `&` → `&amp;`), `require_talktalk: true`, `todo-site-final` 태그 존재
   - 순서:
     1. 지점 페이지별 톡톡 URL 4개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 회의실 `https://talk.naver.com/ct/wgm3vua`, 화성병점 스터디룸 `https://talk.naver.com/ct/w4og0o` — 화성병점 두 페이지는 소유자가 정할 때까지의 임시 결정)를 브라우저에서 **하나씩 열어 각각 상담 대화 화면이 뜨는지** 확인(링크 검사는 외부 URL을 검사하지 않으므로). URL은 이미 지점 파일 4개의 front matter에 들어 있고 `require_talktalk: true`도 켜져 있다(2026-12-08, 아이콘은 없어도 됨 — 임시 버튼, 경고만). 화면이 뜨지 않는 URL이 있으면 멈추고 소유자에게 올바른 URL을 받는다 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
@@ -232,4 +233,4 @@ T0 Ruby 환경
 ## 6. 커밋·브랜치 방식
 
 - 작업 하나당 커밋 하나, `feature/officevalley` 브랜치. 메시지는 한국어, 예: `T4: 메인 페이지 섹션 추가`
-- T0~T11은 로컬 커밋만. push는 T11의 선택적 CI 실증(feature 브랜치, 승인 시)과 T12(승인 후)에서만. `master` push는 T12에서만.
+- T0~T11은 로컬 커밋만. push는 T11의 선택적 CI 실증(feature 브랜치, 승인 시)과 T12(승인 후)에서만. `master` push는 T12에서만. 2026-12-10부터 master에는 직접 push하지 않고 PR로만 반영한다(HANDOFF §4).
