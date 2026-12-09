@@ -1,8 +1,8 @@
 ---
-# 출처: 네이버 예약 "공유오피스 오피스밸리 평택점"(https://booking.naver.com/booking/10/bizes/1441943)과 사용자가 정리한 정보. 사진은 소유자 블로그 사진 폴더의 "네이버지도 - 오피스밸리 평택점" (2026-12-09 수집)
+# 출처: 네이버 예약 "공유오피스 오피스밸리 평택점"(https://booking.naver.com/booking/10/bizes/1441943)과 사용자가 정리한 정보. 사진은 소유자 블로그 사진 폴더의 "네이버지도 - 오피스밸리 평택점" (2026-12-09 수집). 2026-12-10 첫 공개는 보수적으로: 소유자 확인 전인 월 요금·입주사 회의실 무료·TV 크기·SRT 거리는 뺐다(docs/owner-check.md 3절)
 title: 평택점
 short: 평택
-description: "평택역 공유오피스. 1~2인실 월 20만 원부터 관리비 포함, 대회의실 1시간 15,000원, 사무실 1일 대여"
+description: "평택역 공유오피스. 월 단위 사무실·비상주 사무실, 대회의실 1시간 15,000원, 2인 사무실 1일 대여"
 order: 2
 region: 경기 평택시
 thumbnail: /assets/images/branches/pyeongtaek/thumb.webp
@@ -12,32 +12,30 @@ address: "경기도 평택시 중앙로 29, 은호빌딩 5층"
 map_url: "https://map.naver.com/p/entry/place/1353187173"
 map_latlng: [36.9952827, 127.0863951]   # 페이지 안 지도의 위치 [위도, 경도] (네이버 예약 업체 정보 기준)
 talktalk_url: "https://talk.naver.com/ct/wcea5e"   # 이 지점의 네이버 톡톡 상담 링크 그대로 (2026-12-08 사용자 제공)
-hours: "매일 24시간 (회의실·1일 사무실은 예약제)"
+hours: "회의실·1일 사무실은 24시간 예약 가능 (월 단위 사무실은 톡톡으로 문의)"
 transport:
   - "평택역(1호선) 1번 출구에서 걸어서 10분"
-  - "SRT 지제역에서 차로 10분"
   - "건물 주차장: 처음 30분 무료, 이후 10분당 500원 (SUV는 높이 제한으로 주차 불가 — 근처 공영주차장 이용)"
 plans:
-  - name: "1~2인실 (월 단위)"
-    price: "월 20만 원부터"
-    note: "관리비 전액 포함"
+  - name: "월 단위 사무실 (1~4인실)"
+    price: "톡톡으로 문의"
   - name: "비상주 사무실"
     price: "톡톡으로 문의"
-  - name: "대회의실 시간 대여 (10~12인)"
+  - name: "대회의실 시간 대여"
     price: "15,000원 / 1시간"
-    note: "최소 2시간 · 24시간 · 주말·공휴일도 가능 · 입주사는 무료"
+    note: "최소 2시간 · 24시간 · 주말·공휴일도 가능"
   - name: "사무실 1일 대여 (2인까지)"
     price: "3,500원 / 1시간"
     note: "최소 2시간 · 2인까지 추가 요금 없음"
 facilities:
   - icon: meeting
-    label: "대회의실 (10~12인, 55인치 TV·화이트보드)"
+    label: "대회의실 (대형 TV·화이트보드)"
   - icon: wifi
     label: "유·무선 인터넷 무료"
   - icon: printer
     label: "복합기 (A4 용지는 직접 준비)"
   - icon: clock
-    label: 24시간 이용
+    label: "회의실 24시간 예약"
   - icon: parcel
     label: 무인 택배 보관함
   - icon: parking

@@ -34,7 +34,7 @@ module OfficeValley
     GALLERY_KEYS = %w[src alt].freeze
 
     HOME_KEYS = %w[hero features faq bottom_cta].freeze
-    HOME_HERO_KEYS = %w[title image cta_label].freeze
+    HOME_HERO_KEYS = %w[title image image_small cta_label].freeze
     HOME_FEATURE_KEYS = %w[icon title text].freeze
     HOME_FAQ_KEYS = %w[q a].freeze
     HOME_BOTTOM_KEYS = %w[title cta_label].freeze
@@ -610,6 +610,8 @@ module OfficeValley
         r.string(7, where, "hero.title", hero["title"], required: true)
         r.string(7, where, "hero.cta_label", hero["cta_label"], required: true)
         check_image(ctx, 5, where, "hero.image", hero["image"], IMAGE_EXTS, required: true)
+        # 선택: 휴대폰용 작은 사진(가로 800px). 있으면 srcset으로 함께 내보낸다
+        check_image(ctx, 5, where, "hero.image_small", hero["image_small"], IMAGE_EXTS, required: false)
       else
         r.error(7, where, "hero는 title·image·cta_label을 가진 맵이어야 합니다 — 현재 #{describe_type(hero)}")
       end

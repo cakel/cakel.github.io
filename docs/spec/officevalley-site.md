@@ -316,7 +316,8 @@ business:                 # 푸터 사업자 정보 (빈 항목은 표시 안 �
 ```yaml
 hero:
   title: "필요한 만큼, 바로 시작하는 오피스"     # 필수
-  image: /assets/images/common/hero.svg         # 필수
+  image: /assets/images/common/hero.webp        # 필수
+  image_small: /assets/images/common/hero-800.webp   # 선택. 같은 사진을 가로 800px로 줄인 휴대폰용(srcset 800w). 경로 규칙은 image와 같다(검증 규칙 5)
   cta_label: "톡톡으로 상담하기"                 # 필수
   # 부제는 지점 목록(short)에서 자동 생성: "군포 · 평택 · 화성병점"
 features:                 # 1~6개. 각 항목 icon(선택), title(필수), text(필수)
