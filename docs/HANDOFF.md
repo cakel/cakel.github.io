@@ -1,17 +1,18 @@
-# 핸드오프: 오피스 밸리 사이트 구현 (T12 배포만 남음)
+# 핸드오프: 오피스 밸리 사이트 (첫 배포 끝남, 실제 지점 정보 반영을 다음 배포로 올릴 차례)
 
-- 갱신: 2026-12-08. T0~T11, T9 후속, 지점별 톡톡(bcb935b), PR #1 리뷰 반영(6fbd685)까지 끝난 상태. 롤백 태그 `todo-site-final`은 이미 원격에 있다
-- **새 clone 전에:** 이 문서를 고친 커밋까지 `feature/officevalley`가 원격에 push되어 있어야 한다. 원래 PC에서 `git ls-remote origin refs/heads/feature/officevalley`가 `git rev-parse HEAD`와 같은지 확인한다. 다르면 새 clone에 리뷰 반영 수정이 빠져 있어서, T12가 그 이전 상태를 배포하게 된다
-- 브랜치: `feature/officevalley` (PR #1, draft). **master는 T12 전까지 건드리지 않는다. PR #1도 T12 전에는 merge하지 않는다.**
+- 갱신: 2026-12-09. T0~T12가 모두 끝났다. **첫 배포(T12)는 2026-12-08에 했다.** 첫 master deploy는 `2b44c75`(PR #1 merge), 그 뒤 master는 `1e693b9`까지 deploy가 성공했다(2026-12-10, 지점 4개 실제 정보·페이지 안 지도·메인 CC0 사진 공개, run 48333719917). Pages는 Actions 방식(`build_type: workflow`)이고 HTTPS 강제(`https_enforced: true`)도 켜져 있다(2026-12-09 `gh api`로 확인). `https://cakel.github.io/`에는 오피스 밸리 사이트가 나온다
+- 2026-12-10에 군포·평택·화성병점(회의실·스터디룸) 실제 정보와 페이지 안 네이버 지도를 보수적인 내용으로 공개했다. 소유자 확인이 필요한 내용은 [docs/owner-check.md](owner-check.md)에 모았고, 답이 오면 고쳐서 다시 배포한다. 사진은 요청이 오면 새 사진을 검수(안내문 속 비밀번호·연락처, 얼굴, 상표)한 뒤 바꾼다.
+- **새 clone 전에:** 이 문서와 가린 사진을 포함해 모든 변경이 `feature/officevalley`에 커밋·push되어 있어야 한다. 원래 PC에서 `git ls-remote origin refs/heads/feature/officevalley`가 `git rev-parse HEAD`와 같은지 확인한다. 다르면 새 clone에 최신 상태가 빠져 있다
+- 롤백 태그 `todo-site-final`(8ef7c51, 예전 To-Do 사이트)은 원격에 있다. PR #1은 2026-12-08 merge됨
 - 근거 문서: [의도](intent/officevalley.md) · [스펙 v13](spec/officevalley-site.md) · [계획 v13](spec/officevalley-plan.md) · [콘텐츠 수정 가이드](EDITING.md)
 
-이 문서는 다른 PC나 새 세션에서 T12(배포)를 이어받는 데 필요한 내용을 다룬다. CP는 계획 §4의 검증 체크포인트(CP2: T6 후, CP3: T9 후, CP4: 배포 후), R번호는 스펙의 위험 항목(R2: 톡톡 아이콘, R5: 롤백)이다. "legacy 방식"은 GitHub Pages가 Actions 없이 master 브랜치를 직접 빌드하는 예전 설정을 말한다. §1 프롬프트를 붙여 넣고, §2 환경 준비 → §3 상태 확인 → §4 T12 순서로 읽는다. §6은 이전 작업에서 실제로 겪은 함정이다.
+이 문서는 다른 PC나 새 세션에서 작업을 이어받는 데 필요한 내용을 다룬다. CP는 계획 §4의 검증 체크포인트(CP2: T6 후, CP3: T9 후, CP4: 배포 후), R번호는 스펙의 위험 항목(R2: 톡톡 아이콘, R5: 롤백)이다. "fast-forward"는 master에 새 커밋만 덧붙이는 merge(`git merge --ff-only`)로, master의 기존 커밋을 바꾸지 않는다. §1 프롬프트를 붙여 넣고, §2 환경 준비 → §3 상태 확인 → §4 다음 배포 순서로 읽는다. §6은 이전 작업에서 실제로 겪은 함정이다.
 
 ## 목차
 1. [새 PC의 Claude Code에 붙여 넣을 프롬프트](#1-새-pc의-claude-code에-붙여-넣을-프롬프트)
 2. [환경 준비](#2-환경-준비-새-pc에서-한-번)
 3. [현재 상태 확인](#3-현재-상태-확인)
-4. [남은 작업: T12 배포](#4-남은-작업-t12-배포)
+4. [남은 작업: 다음 배포](#4-남은-작업-다음-배포)
 5. [지켜야 할 제약](#5-지켜야-할-제약-사용자-결정)
 6. [겪은 함정](#6-겪은-함정-다시-겪지-않도록)
 7. [작업 방식(워크플로 스크립트)](#7-작업-방식-워크플로-스크립트)
@@ -20,23 +21,23 @@
 
 ```text
 docs/HANDOFF.md를 끝까지 읽고 그대로 이어서 진행해 주세요.
-오피스 밸리 사이트의 T12(배포)를 진행합니다. 지점별 네이버 톡톡 URL 3개는 이미 지점 파일에 들어 있습니다(2026-12-08). T12 진행을 승인합니다.
+오피스 밸리 사이트는 이미 배포되어 있습니다(T12 완료, 2026-12-08). feature/officevalley의 실제 지점 정보를 다음 배포로 올리려고 합니다.
 - 먼저 HANDOFF.md §2의 환경 준비와 §3의 상태 확인을 하고, 결과가 문서와 다르면 멈추고 알려 주세요.
-- T12는 계획(docs/spec/officevalley-plan.md) T12의 진입 체크리스트와 순서 ①~⑤를 그대로 따릅니다. master를 체크아웃할 수 있는 폴더(§2의 새 clone, 또는 `git worktree list`에서 [master]가 붙은 폴더)에서 진행하고, ①의 커밋은 feature/officevalley에 만듭니다.
-- Pages 설정 변경(PUT)과 master push는 순서대로 하되, 각 단계 결과를 확인한 뒤 다음 단계로 넘어갑니다. 실패하면 멈추고 보고합니다.
+- 배포는 §4 "다음 배포" 순서대로, master를 체크아웃할 수 있는 폴더(§2의 새 clone, 또는 `git worktree list`에서 [master]가 붙은 폴더)에서 합니다. master push는 제가 승인한 뒤에만 합니다. Pages 설정은 바꾸지 않습니다.
+- 각 단계 결과를 확인한 뒤 다음 단계로 넘어갑니다. 실패하면 멈추고 보고합니다.
 - 리뷰는 Claude 서브에이전트만 씁니다(Codex·agy 사용 안 함).
 ```
 
 ## 2. 환경 준비 (새 PC에서 한 번)
 
 ```powershell
-# 저장소와 브랜치 (T12는 master로 전환해야 하므로 git worktree가 아닌 일반 clone 폴더에서 한다)
+# 저장소와 브랜치 (배포는 master로 전환해야 하므로 git worktree가 아닌 일반 clone 폴더에서 한다)
 git clone https://github.com/cakel/cakel.github.io.git
 cd cakel.github.io
 git switch feature/officevalley
 git log -1 --format=%h                     # 바로 아래 명령과 같은 값이어야 함(이 문서를 고친 커밋이 맨 위 = 최신 상태를 받음)
 git log -1 --format=%h -- docs/HANDOFF.md
-git merge-base --is-ancestor 6fbd685 HEAD; if ($LASTEXITCODE -eq 0) { 'ok' }   # ok가 나와야 함(PR #1 리뷰 반영 포함)
+git merge-base --is-ancestor origin/master HEAD; if ($LASTEXITCODE -eq 0) { 'ok' }   # ok가 나와야 함(배포된 master가 이 브랜치 안에 있음)
 git rev-parse todo-site-final              # 8ef7c51…이 나와야 함. 롤백 기준점(기존 To-Do 사이트 마지막 커밋)이며 이미 원격에 push됨
 # 태그가 없다고 나오면 git fetch origin --tags 후 다시 확인한다. 태그를 새로 만들지 않는다(이미 있으면 git tag가 "already exists"로 실패)
 
@@ -58,17 +59,20 @@ npm ci
 ## 3. 현재 상태 확인
 
 ```bash
-git log --oneline -13         # 맨 위는 이 문서를 고친 커밋(git log -1 --format=%h -- docs/HANDOFF.md 값)이고,
-                              # 그 아래로 6fbd685(PR #1 리뷰 반영), bcb935b(지점별 톡톡), b62827d, 6d4f903 … dab6619(T6), 87d488e 순서가 보여야 함
-                              # (이 문서를 고친 커밋이 6fbd685 자신이면 6fbd685가 맨 위이고 나머지는 같다)
+git fetch origin
+git log -1 --format=%h        # git log -1 --format=%h -- docs/HANDOFF.md 값과 같아야 함(이 문서를 고친 커밋이 맨 위)
 git status -sb                # feature/officevalley가 origin과 같아야 함(ahead·behind 표시 없음)
-git ls-remote origin refs/tags/todo-site-final   # 8ef7c51… (롤백 태그, 이미 원격에 있음)
+git ls-remote origin refs/heads/master           # f7bca70… 또는 그보다 새 커밋(배포된 사이트). 8ef7c51이면 문서와 다름 → 멈춤
+git merge-base --is-ancestor origin/master HEAD && echo ok   # ok: master에 없는 커밋은 이 브랜치에만 있음
+git log --oneline origin/master..HEAD            # 다음 배포로 올라갈 커밋 목록(실제 지점 정보 커밋 3개 + 이 문서 커밋 등)
+git ls-remote origin refs/tags/todo-site-final   # 8ef7c51… (롤백 태그, 원격에 있음)
+gh api repos/cakel/cakel.github.io/pages --jq '{build_type,https_enforced}'   # {"build_type":"workflow","https_enforced":true}
 rm -rf _site .jekyll-cache
 JEKYLL_ENV=production bundle exec jekyll build
 node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site _site   # 둘 다 종료 코드 0
-git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대로)
 ```
-- 빌드 경고 1건(톡톡 아이콘 파일 없음, `[규칙 8]`)은 정상이다(R2: 아이콘은 나중에 받음).
+- 커밋 해시는 §4의 사진 이력 정리(2026-12-09)로 바뀌었다. 그래서 위 확인은 특정 해시 대신 "origin/master가 HEAD의 조상인지"로 본다.
+- 빌드 경고는 없어야 한다. 톡톡 아이콘은 2026-12-08부터 talk.naver.com 파비콘(`assets/images/common/talktalk.png`)을 쓴다(스펙 Q4·R3). 그 전에는 아이콘 파일이 없어 `[규칙 8]` 경고 1건이 정상이었다.
 - 링크 검사는 한 번 통과로 믿지 말고 여러 번(예: 10회) 돌려 매번 통과하는지 본다.
 
 ### 완료된 작업
@@ -90,6 +94,8 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 | (문서) | b62827d | 이 핸드오프 문서를 T12만 남은 상태로 갱신 |
 | 지점별 톡톡 | bcb935b | 지점 페이지는 자기 지점 톡톡, 메인·404는 지점 선택 상자. URL 3개 입력, `require_talktalk: true` |
 | PR #1 리뷰 반영 | 6fbd685 | `_plugins/seo_undated.rb`(지점 페이지 SEO 타입), `main.js`가 실패해도 메뉴가 보이게 대비, 링크 검사 포트 재시도, 규칙 9 `{::options}` 정밀화 |
+| T12 배포 | 2b44c75 … f7bca70 | 2026-12-08. Pages를 Actions 방식으로 전환, master fast-forward, deploy 성공, HTTPS 강제. 배포 후 톡톡 아이콘(1a23e79)·성능 수정(69d6a02)·AI PR 리뷰 워크플로(PR #2) 반영 |
+| 실제 지점 정보 (master에 아직 없음) | 1aa2120, 652b1d6, 0949bb6 (§4 이력 정리 전 해시) | 군포·평택·화성병점 실제 정보와 사진(.webp), 페이지 안 네이버 지도(Client ID `d5y5el52b0`, 4개 지점 페이지 모두 좌표 있음), 화성병점을 회의실·스터디룸 두 페이지로 나눔(임시 결정, 스터디룸 톡톡 `w4og0o`) |
 
 ### 확인된 결과
 - **CP2:** 4개 페이지 × 375·1280px에서 이미지 정상, 가로 넘침 0.
@@ -103,21 +109,34 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
     |---|---|---|---|---|
     | `/` | 100 | 100 | 100 | 100 |
     | `/gunpo/` | 99 | 100 | 100 | 100 |
-- **CI:** `pages` 워크플로가 `feature/officevalley`에서 통과했다(build 성공, deploy는 master 전용이라 skip — 의도된 동작). T12 ②의 "CI 실증"은 사실상 끝난 상태지만, T12 ①의 커밋을 push한 뒤 다시 확인한다.
+- **CI:** `pages` 워크플로는 `feature/officevalley`에서는 build만 하고(deploy는 master 전용이라 skip — 의도된 동작), master push에서는 build와 deploy를 한다. master의 deploy는 2026-12-08 `2b44c75`부터 `f7bca70`까지 모두 성공했다.
+- **CP4(첫 배포 확인):** 배포본 Lighthouse와 성능 수정 기록은 스펙 §8 "배포본 성능 진단·수정"에 있다(`69d6a02` 배포 후 `/gunpo/`·`/` 모두 합격).
 
-## 4. 남은 작업: T12 배포
+## 4. 남은 작업: 다음 배포
 
-- **진입 조건:** 실제 네이버 톡톡 URL 확보 + 사용자 승인. 둘 다 없으면 시작하지 않는다. URL은 2026-12-08 지점별로 받아 `_branches/*.md`의 `talktalk_url`에 넣었고 `require_talktalk: true`도 켰다(스펙 §11 Q9, 계획 "지점별 톡톡").
-- **순서:** 계획 T12의 진입 체크리스트와 ①~⑤를 그대로 따른다. 요약하면 다음과 같다.
-  1. 지점별 URL 3개(군포 `wcst7v`, 평택 `wcea5e`, 화성병점 `wgm3vua` — 전체 주소는 계획 T12 ①)를 브라우저에서 하나씩 열어 각각 상담 화면이 뜨는지 확인 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
-  2. `git push origin todo-site-final`(태그는 이미 원격에 있어 `Everything up-to-date`가 정상이다. 다시 확인하는 의미) → feature 브랜치 push → `bash scripts/ci-status.sh`로 build 통과 확인
-  3. Pages를 Actions 방식으로 전환(`build_type=workflow`)하고 배포 브랜치 정책 확인
-  4. `git switch master && git merge --ff-only feature/officevalley && git push origin master` → deploy 성공 확인
-  5. `gh api -X PUT …/pages -F https_enforced=true`로 HTTPS 강제를 켜고 `true`인지 확인. 인증서 발급 전이라 거절되면 몇 분 간격으로 재시도하고 30분 넘게 실패하면 보고
-- ③의 422 대비 옵션과 배포 브랜치 정책 확인 방법은 계획 T12 ③에 있다.
-- **실행 위치:** ④의 `git switch master`는 master를 체크아웃할 수 있는 폴더에서만 된다. `git worktree list`에서 `[master]`가 붙은 폴더나 새 clone에서 진행한다(§6-9).
-- **확인(CP4):** `curl -sI http://cakel.github.io/`, `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정(스펙 §3의 반복문 주소를 `https://cakel.github.io/`로 바꿔 `/`와 `/gunpo/`를 각 3회 측정해 JSON을 만든 뒤 `node scripts/lh-median.mjs --prod <폴더>/lh-*.json`), 5개 페이지에서 톡톡 버튼 클릭.
+T12(첫 배포)는 끝났으므로 Pages 설정 전환(`build_type`)·HTTPS 강제·롤백 태그 push는 다시 하지 않는다. 남은 일은 `feature/officevalley`의 새 커밋을 master에 fast-forward로 올리는 것이다. 
+
+### 사진 이력 정리 (2026-12-09 끝남)
+- 공개하지 않기로 한 정보(화성병점 Wi-Fi 비밀번호, 군포 입구 안내문의 직원 휴대전화 번호, 평택 대회의실 벽의 Wi-Fi·화장실 안내문)가 보이던 사진 6장을 가렸다.
+- 가리기 전 원본이 들어 있던 feature 커밋 4개(1aa2120·652b1d6·0949bb6·dce3334)는 사용자 승인(2026-12-09)을 받아 가린 사진만 들어간 커밋 하나로 다시 쓰고 `--force-with-lease`로 push했다. origin/master에는 원본이 들어간 적이 없다.
+- 남은 일: 소유자가 Wi-Fi 비밀번호를 바꾼다([사장님 확인 목록](owner-check.md) 1절). 예전 커밋은 해시를 아는 사람에게 GitHub에서 한동안 열릴 수 있으므로, 완전히 지우려면 GitHub 지원에 예전 커밋·캐시 삭제를 요청한다.
+- 사진을 새로 넣을 때는 안내문·게시물·문 번호판에 비밀번호나 개인 연락처가 보이지 않는지 먼저 확인한다.
+
+### 다음 배포 순서
+1. **톡톡 확인:** 지점 페이지별 URL 4개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 회의실 `https://talk.naver.com/ct/wgm3vua`, 화성병점 스터디룸 `https://talk.naver.com/ct/w4og0o`)를 브라우저에서 하나씩 열어 각각 상담 화면이 뜨는지 본다(링크 검사는 외부 URL을 검사하지 않는다). 스터디룸 주소는 2026-12-09에 받아 아직 배포본에서 확인한 적이 없다.
+2. **feature 브랜치 확인:** `git fetch origin` → `git merge-base --is-ancestor origin/master HEAD`. 조상이 아니면(누가 master에 따로 커밋했으면) `git merge origin/master`로 먼저 합친다. 그다음 `rm -rf _site .jekyll-cache` → production 빌드 → `check-links.mjs --self-test` → `--site _site` 10회 모두 종료 코드 0 → feature 브랜치 push → `bash scripts/ci-status.sh`로 build 통과 확인.
+3. **master fast-forward (사용자 승인 후):** master가 체크아웃된 폴더에서 `git switch master && git pull --ff-only origin master && git merge --ff-only feature/officevalley && git push origin master`. 이 PC의 `[master]` worktree(`C:/Work/cakel.github.io`)는 아직 `8ef7c51`에 머물러 있으므로 `git pull --ff-only`를 빼면 안 된다. 그 뒤 `bash scripts/ci-status.sh`(master·push 실행)로 **deploy job `conclusion: success`** 확인.
+4. **배포본 확인(CP4와 같은 방법):** `curl -sI http://cakel.github.io/`(301 → `https://`), `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정(스펙 §3의 반복문 주소를 `https://cakel.github.io/`로 바꿔 `/`와 `/gunpo/`를 각 3회 측정해 JSON을 만든 뒤 `node scripts/lh-median.mjs --prod <폴더>/lh-*.json`), 6개 페이지(메인, 404, 지점 페이지 4개 `/gunpo/` `/pyeongtaek/` `/hwaseong-byeongjeom/` `/hwaseong-byeongjeom-studyroom/`)에서 톡톡 버튼 클릭(메인·404는 지점 선택 상자의 네 항목), 지점 페이지 4개의 지도(아래 "페이지 안 네이버 지도").
+- **실행 위치:** ③의 `git switch master`는 master를 체크아웃할 수 있는 폴더에서만 된다. `git worktree list`에서 `[master]`가 붙은 폴더나 새 clone에서 진행한다(§6-9).
+- **화성병점 두 페이지:** 화성병점점은 지금 회의실 페이지(`/hwaseong-byeongjeom/`)와 스터디룸 페이지(`/hwaseong-byeongjeom-studyroom/`)로 나뉘어 있다. 소유자가 정할 때까지의 임시 결정(2026-12-09 사용자)이며, 톡톡 계정·네이버 예약 업체가 서로 다르기 때문이다. 합치기로 하면 이미 공개된 `_branches/hwaseong-byeongjeom.md`를 남긴다. 스터디룸 내용을 그 파일로 옮기고, 남길 사진을 `assets/images/branches/hwaseong-byeongjeom-studyroom/`에서 `assets/images/branches/hwaseong-byeongjeom/`로 옮겨 경로를 고친 **뒤에만** 스터디룸 파일과 사진 폴더를 지운다(가이드 8절 "지점 삭제" 1~3단계). 순서를 바꾸면 옮긴 사진 경로가 지워진 폴더를 가리켜 빌드가 규칙 5로 멈춘다. 마지막으로 톡톡 주소를 하나(`wgm3vua` 또는 `w4og0o`)로 정한다(가이드 7절).
+- **메인 첫 화면 배경 사진:** 2026-12-10에 임시 그림 `hero.svg`를 지우고 자유 이용 사진 `assets/images/common/hero.webp`(Wikimedia Commons "LOOM office seating", Loominade, CC0, https://commons.wikimedia.org/wiki/File:LOOM_office_seating.jpg)로 바꿨다. Unsplash 사이트는 자동 접근을 막아서 Commons에 올라온 CC0 사진을 썼다. 소유자가 실제 사진을 주면 검수(안내문 속 비밀번호·연락처, 얼굴, 상표) 후 바꾼다.
+- **메인 "모든 지점 공통 혜택"·FAQ:** 2026-12-09에 `_data/home.yml`의 "(임시)" 문구 7개를 지웠다. 지금은 지점 페이지 4개에 모두 있는 내용(Wi-Fi, 시간 단위 대여, 복합기, 주차)과 확인된 FAQ 2개(회의실 당일 취소·환불 불가, 사업자 등록 주소는 문의)만 남겼다. "24시간 이용"(화성병점 회의실 페이지에 이용 시간이 없음), "라운지·음료"(평택·화성병점 회의실에 없음), FAQ "계약 기간은 최소 얼마인가요?"(1개월 단위 미확인)·"방문 상담이 가능한가요?"는 뺐다. 소유자가 확인하면 다시 넣는다.
 - **문제가 생기면:** 개별 변경은 `git revert`, 사이트 전체는 `bash scripts/rollback-todo.sh`(스펙 R5, 가이드 §15). 흐름은 [롤백 다이어그램](images/rollback.svg)에 있다.
+
+### 페이지 안 네이버 지도 (2026-12-09 사용자 결정, 배포를 막지 않음)
+- 지점 페이지에 네이버 지도가 켜져 있다. `_data/site.yml`의 `naver_maps_client_id`에 실제 Client ID `d5y5el52b0`이 들어 있고, 이 ID는 네이버 클라우드 콘솔에 `https://cakel.github.io`와 `http://localhost:4000` 두 주소로만 등록돼 있다. 지점 파일 4개(`gunpo`, `pyeongtaek`, `hwaseong-byeongjeom`, `hwaseong-byeongjeom-studyroom`) 모두에 `map_latlng`가 있다. 받는 방법·좌표 넣는 방법은 [가이드 2절 "페이지 안 지도"](EDITING.md#페이지-안-지도-naver_maps_client_id-map_latlng), 동작 규칙은 스펙 §6 "페이지 안 지도".
+- 로컬에서 실제 지도를 보려면 production 빌드를 **정확히 `http://localhost:4000`**에서 연다. 다른 포트나 `127.0.0.1`에서는 인증 실패 문구("지도를 불러오지 못했습니다…")가 나오는 것이 정상이다.
+- 배포 뒤 할 일: 배포본 지점 페이지 4개(`/gunpo/`, `/pyeongtaek/`, `/hwaseong-byeongjeom/`, `/hwaseong-byeongjeom-studyroom/`)에서 각각 지도까지 스크롤해 지도·마커가 그 지점 건물에 보이는지, 인증 실패 문구가 나오지 않는지 확인하고, Lighthouse `--prod`로 `/gunpo/` 성능이 떨어지지 않았는지 본다(Lighthouse는 스크롤하지 않으므로 지도 스크립트가 측정에 들어가지 않는 것이 정상).
 
 ### 남은 minor 지적 (배포를 막지 않음)
 - `og.png`에 지점 목록이 그림으로 들어 있어 지점을 추가하면 다시 만들어야 한다.
@@ -128,9 +147,9 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 
 ## 5. 지켜야 할 제약 (사용자 결정)
 
-- **push:** 사용자가 승인한 범위에서만 한다. `feature/officevalley` push는 승인됨(2026-12-08). 롤백 태그 `todo-site-final`(8ef7c51)은 이미 원격에 push되어 있다. master push는 T12 승인과 함께 한다.
-- **master:** T12까지 건드리지 않는다. PR #1도 **T12 전에는 merge 금지**다. Pages가 지금 legacy 방식으로 master를 빌드하고 있어서, merge하면 기존 사이트가 깨진다.
-- **첫 배포:** 실제 톡톡 URL을 받은 뒤에만 한다.
+- **push:** 사용자가 승인한 범위에서만 한다. `feature/officevalley` push는 승인됨(2026-12-08). 롤백 태그 `todo-site-final`(8ef7c51)은 원격에 있다. master push(= 배포)와 force-push(§4 사진 이력 정리)는 그때마다 사용자 승인을 받는다.
+- **master:** master push는 곧 공개 배포다(Pages가 Actions 방식으로 master를 배포). fast-forward로만 올리고, master 이력을 다시 쓰지 않는다. 공개하면 안 되는 내용이 든 커밋은 master에 올리기 전에 feature 브랜치에서 정리한다(§4).
+- **공개하지 않는 정보:** 출입문·방 비밀번호, Wi-Fi 비밀번호, 직원 휴대전화 번호, 스터디룸 입금 계좌는 페이지에도 사진에도 넣지 않는다(2026-12-09 사용자 결정). 사진에 보이면 그 부분을 가린 뒤 커밋한다.
 - **디자인:** 미리캔버스 템플릿은 분위기만 참고하고 복제하지 않는다.
 - **리뷰어:** Claude 서브에이전트만 쓴다(Codex·agy 사용 안 함).
 - **리뷰 수렴 기준:** 설계·보안·순서·내부 모순만 blocker·major로 센다. 실행하면 드러나는 도구 동작 세부 사항은 "구현 시 확인" 항목으로 분리한다.
@@ -160,14 +179,14 @@ git ls-remote origin refs/heads/master    # 8ef7c51… (To-Do 사이트 그대�
 8. **kramdown 설정:**
    - `auto_id_prefix: "c-"`, `header_offset: 1`이다. 본문의 `##`은 `<h3>`으로 출력된다.
    - 검증 규칙 9는 이 설정 그대로 AST를 만든다.
-9. **git worktree에서는 master로 전환할 수 없다:** master가 다른 폴더에 체크아웃되어 있으면 `git switch master`가 `fatal: 'master' is already used by worktree at …`로 실패한다(종료 코드 128, 손상은 없음). T12 ④와 롤백 스크립트는 `[master]`가 붙은 폴더나 새 clone에서 실행한다.
+9. **git worktree에서는 master로 전환할 수 없다:** master가 다른 폴더에 체크아웃되어 있으면 `git switch master`가 `fatal: 'master' is already used by worktree at …`로 실패한다(종료 코드 128, 손상은 없음). §4 "다음 배포 순서" ③(master fast-forward)과 롤백 스크립트는 `[master]`가 붙은 폴더나 새 clone에서 실행한다.
 10. **git 사용자 정보가 없는 PC:** 커밋이 `Author identity unknown`으로 실패한다. 특히 `rollback-todo.sh`가 커밋 단계에서 실패하면 다시 실행해도 이어서 진행되지 않고 손으로 정리해야 한다(스펙 R5 ② "사전 조건·예외"). 작업 전에 `git config user.name`·`user.email`을 확인한다.
 11. **스크린샷 검사와 지연 로딩:** 카드·갤러리 이미지는 `loading="lazy"`라서 페이지를 끝까지 스크롤하지 않고 검사하면 "깨진 이미지"로 잘못 나온다. 스크롤한 뒤 검사한다. 또 명령줄 headless Chrome(`--screenshot --window-size=375,…`)은 375px 레이아웃을 제대로 만들지 않으므로 puppeteer·Playwright로 viewport를 지정한다.
 12. **favicon.ico 404:** 브라우저가 기본으로 `/favicon.ico`를 요청한다. 사이트는 `favicon.svg`를 `<link rel="icon">`으로 알리므로 이 404는 무시해도 된다.
 
 ## 7. 작업 방식 (워크플로 스크립트)
 
-T6~T11은 작업마다 아래 워크플로 스크립트를 Workflow 도구로 실행했다(ultracode 승인 상태). T12는 원격 설정을 바꾸는 단계가 많아 순서대로 직접 진행하고, 코드 수정이 생기면 이 스크립트로 검증한다.
+T6~T11은 작업마다 아래 워크플로 스크립트를 Workflow 도구로 실행했다(ultracode 승인 상태). T12(첫 배포, 끝남)와 다음 배포는 원격을 바꾸는 단계라 순서대로 직접 진행하고, 코드 수정이 생기면 이 스크립트로 검증한다.
 
 - `docs/handoff/workflows/officevalley-task.js`
   - 진행 순서: 구현 → 독립 검증(계획 Verify를 전부 다시 실행하고, 링크 검사를 20회 반복) → 적대적 리뷰 → 수정. 최대 3라운드.

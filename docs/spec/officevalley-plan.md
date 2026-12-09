@@ -158,7 +158,7 @@ T0 Ruby 환경
 
 - [ ] **T8: SEO·404 마감·도메인 독립성·메타 중복 검사**
   - Acceptance: `{% seo %}`, `head.html`의 `noindex` 메타, favicon 링크. 검증 규칙 11(`:post_render` 메타 중복). `index.html`에 `title` 없음 확인. 메인 `<title>`이 성공 기준 9와 다르면 스펙 §5의 대안(`{% seo title=false %}` + 직접 출력) 적용
-  - Verify: `_site`에서 성공 기준 9의 title 3종 형식, og:image·canonical이 `https://cakel.github.io/`로 시작, og:image 파일 실재, `sitemap.xml`(4개 페이지, 404 없음), 404 `noindex`, `<html lang="ko-KR">`. 두 지점의 `description`을 같게 바꾼 빌드 → 실패 + 한국어 메시지 → 원복. 스펙 §8 도메인 독립성 grep 2종 0건
+  - Verify: `_site`에서 성공 기준 9의 title 3종 형식, og:image·canonical이 `https://cakel.github.io/`로 시작, og:image 파일 실재, `sitemap.xml`(메인과 지점 페이지 전부, 404 없음. T8 때는 4개, 화성병점점을 두 페이지로 나눈 지금은 5개), 404 `noindex`, `<html lang="ko-KR">`. 두 지점의 `description`을 같게 바꾼 빌드 → 실패 + 한국어 메시지 → 원복. 스펙 §8 도메인 독립성 grep 2종 0건
   - Files: `_layouts/default.html`, `_includes/head.html`, `404.html`, `_plugins/validate_content.rb`
 
 - [ ] **T9: 반응형·접근성·성능 점검 및 수정**
@@ -210,16 +210,22 @@ T0 Ruby 환경
     - 출력 이스케이프(스펙 §8, 임시 지점에도 `talktalk_url`)와 본문 규칙 9가지 재실행
   - Files: `_branches/*.md`, `_data/site.yml`, `_includes/talktalk-url.html`·`talktalk-link.html`(새)·`talktalk-picker.html`(새)·`talktalk-button.html`·`talktalk-float.html`, `_layouts/home.html`·`branch.html`, `assets/css/main.css`(16절), `assets/js/main.js`, `_plugins/validate_content.rb`, 문서(스펙·계획·의도·`docs/EDITING.md`)
 
-- [ ] **T12: 배포 (진입 조건: 톡톡 URL 확보 + 사용자 승인)**
-  - 진입 체크리스트: 임시 4번째 지점·긴 문자열·깨진 링크 없음, T7·지점별 톡톡 변형 실험 원복, 실제 URL(지점별 3개)이 검증 규칙 8 통과(스펙 R2 — 2026-12-08 통과 확인), 실제 URL로 성공 기준 2의 빌드 부분 통과(grep은 `escape`된 형태, 예: `&` → `&amp;`), `require_talktalk: true`, `todo-site-final` 태그 존재
+- [ ] **NAVER-MAP: 지점 페이지 안 네이버 지도 (2026-12-09 사용자 결정)**
+  - 결정: 지점 페이지에 네이버 지도를 넣는다. map.naver.com은 iframe을 거부(`X-Frame-Options: DENY`, 실측)하므로 네이버 클라우드 Maps JavaScript API v3. Client ID는 사용자가 `https://cakel.github.io`(+ `http://localhost:4000`)로 등록해 2026-12-09에 주었고 `d5y5el52b0`으로 들어가 있다(지도 켜짐)
+  - Acceptance: 스펙 §5(`naver_maps_client_id`, `map_latlng`, 규칙 2·6·8), §6 "페이지 안 지도", §13. 지점 파일 4개 모두 `map_latlng`가 있다(네이버 예약 업체 정보, 예: 군포점 `[37.3636107, 126.9405996]`). 지도 스크립트는 첫 로딩 때 받지 않음, preconnect는 측정으로 결정
+  - Verify: production 빌드 + 링크 자체 검사 + 링크 검사 10회. 빈 ID → 5개 페이지 HTML이 이전과 같고 지도 요청 0. 저장소 복사본에 가짜 ID → 상자 출력, 스크롤 전 요청 0·후 1번, 가짜 `maps.js`(요청 가로채기)로 `Map`·`Marker` 호출값, 인증 실패·받기 실패 → 안내 문구·페이지 오류 0, JS 끔, axe 0건, 320/375/768/1280 넘침 0, Lighthouse 로컬 `/gunpo/` 가짜 ID ≥ 지도 없는 빌드. 검증 규칙 음성 테스트. 결과: 스펙 §8 "페이지 안 지도 기록"
+  - Files: `_data/site.yml`, `_branches/gunpo.md`, `_layouts/branch.html`, `assets/js/main.js`(5번), `assets/css/main.css`(14절), `_plugins/validate_content.rb`, 문서(스펙·계획·의도·`docs/EDITING.md`·`docs/HANDOFF.md`)
+
+- [x] **T12: 배포 (진입 조건: 톡톡 URL 확보 + 사용자 승인)** — 2026-12-08 완료. 첫 master deploy는 `2b44c75`(PR #1 merge), 그 뒤 master는 `f7bca70`까지 deploy 성공. Pages `build_type: workflow`, `https_enforced: true`(2026-12-09 `gh api`로 확인). 이후 변경은 HANDOFF §4 "다음 배포" 순서로 올린다
+  - 진입 체크리스트: T9 긴 문자열 임시 지점(실제 지점 `hwaseong-byeongjeom-studyroom`과는 다름)·긴 문자열·깨진 링크 없음, T7·지점별 톡톡 변형 실험 원복, 실제 URL(지점 페이지별 4개 — 세 지점은 2026-12-08, 화성병점 스터디룸 `w4og0o`는 2026-12-09)이 검증 규칙 8 통과(스펙 R2 — 2026-12-08 통과 확인), 실제 URL로 성공 기준 2의 빌드 부분 통과(grep은 `escape`된 형태, 예: `&` → `&amp;`), `require_talktalk: true`, `todo-site-final` 태그 존재
   - 순서:
-    1. 지점별 톡톡 URL 3개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`)를 브라우저에서 **하나씩 열어 각각 상담 대화 화면이 뜨는지** 확인(링크 검사는 외부 URL을 검사하지 않으므로). URL은 이미 세 지점 front matter에 들어 있고 `require_talktalk: true`도 켜져 있다(2026-12-08, 아이콘은 없어도 됨 — 임시 버튼, 경고만). 화면이 뜨지 않는 URL이 있으면 멈추고 소유자에게 올바른 URL을 받는다 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
+    1. 지점 페이지별 톡톡 URL 4개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 회의실 `https://talk.naver.com/ct/wgm3vua`, 화성병점 스터디룸 `https://talk.naver.com/ct/w4og0o` — 화성병점 두 페이지는 소유자가 정할 때까지의 임시 결정)를 브라우저에서 **하나씩 열어 각각 상담 대화 화면이 뜨는지** 확인(링크 검사는 외부 URL을 검사하지 않으므로). URL은 이미 지점 파일 4개의 front matter에 들어 있고 `require_talktalk: true`도 켜져 있다(2026-12-08, 아이콘은 없어도 됨 — 임시 버튼, 경고만). 화면이 뜨지 않는 URL이 있으면 멈추고 소유자에게 올바른 URL을 받는다 → production 빌드·링크 검사 → (바뀐 것이 있으면) 커밋
     2. (승인 후) `git push origin todo-site-final`(롤백 기준점을 새 사이트 배포 전에 원격에 확보. 2026-12-08에 이미 push되어 있어 `Everything up-to-date`가 정상이며, 다시 확인하는 의미) → `git push -u origin feature/officevalley`(새 clone에서 진행한다면 clone 전에 이미 최신 커밋까지 push되어 있어야 한다 — HANDOFF §2) → `bash scripts/ci-status.sh`로 **build job 통과** 확인(deploy job은 건너뜀)
     3. `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`(422면 `-f "source[branch]=master" -f "source[path]=/"`를 함께 보냄) → `gh api repos/cakel/cakel.github.io/environments/github-pages --jq .deployment_branch_policy`: `null`이면 제한 없음, `custom_branch_policies: true`면 `gh api repos/cakel/cakel.github.io/environments/github-pages/deployment-branch-policies`에 `master`가 있는지 확인(없으면 사용자 승인 후 추가). 환경이 404면 첫 deploy에서 생성되므로 진행
     4. `git switch master && git merge --ff-only feature/officevalley && git push origin master` → `bash scripts/ci-status.sh`(현재 브랜치 master·push 이벤트로 feature 실행과 구분)로 **deploy job `conclusion: success`** 확인
     5. `gh api -X PUT repos/cakel/cakel.github.io/pages -F https_enforced=true` → `gh api repos/cakel/cakel.github.io/pages --jq .https_enforced`가 `true`인지 확인. 인증서 발급 전이라 거절되면 몇 분 간격으로 재시도하고, 30분 넘게 실패하면 사용자에게 보고
   - Acceptance: 성공 기준 1, 2, 4, 5를 실사이트에서 통과
-  - Verify: `curl -sI http://cakel.github.io/ | grep -iE '^(HTTP/|location:)'`, `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정, 5개 페이지에서 톡톡 버튼 클릭(지점 페이지는 그 지점 톡톡이 열림, 메인·404는 지점 선택 상자의 세 항목이 각 지점 톡톡을 엶) → **CP4**
+  - Verify: `curl -sI http://cakel.github.io/ | grep -iE '^(HTTP/|location:)'`, `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정, 6개 페이지(메인, 404, 지점 페이지 4개)에서 톡톡 버튼 클릭(지점 페이지는 그 지점 톡톡이 열림, 메인·404는 지점 선택 상자의 네 항목이 각 지점 페이지의 톡톡을 엶) → **CP4**
   - 실패 시: ④ build/deploy 실패 → 직전 사이트 유지, 원인 수정 후 재push. 배포 후 심각한 문제 → 스펙 R5
   - Files: (URL·`require_talktalk`은 2026-12-08 입력됨 — ①에서 바뀌는 것이 있을 때만 `_branches/*.md`·`_data/site.yml`) (+ 설정 변경, push)
 

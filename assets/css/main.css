@@ -9,8 +9,30 @@
    제목: OV Heading = Gmarket Sans TTF Bold의 서브셋(KS X 1001 한글 2,350자 + ASCII·문장부호).
    SIL OFL 1.1의 예약 폰트 이름("Gmarket Sans Font") 조건 때문에 수정본은 이름을 바꿔 쓴다.
    라이선스: /assets/fonts/OFL-GmarketSans.txt (스펙 R4)
-   본문: Pretendard Variable — head.html의 jsDelivr CDN 스타일시트
+   본문: OV Body — Pretendard Variable(v1.3.9)을 셀프 호스팅용으로 줄인 것(2026-12-10, 스펙 §2). 굵기 400~700 가변.
+   SIL OFL 1.1의 예약 폰트 이름 "Pretendard" 때문에 수정본은 이름을 바꿔 쓴다. 라이선스: /assets/fonts/OFL-Pretendard.txt
+   파일 두 개: OVBody-Variable.woff2(지금 사이트에 쓰는 글자, head.html이 preload) +
+   OVBody-Variable-ext.woff2(나머지 자주 쓰는 한글 2,350자·기호). 같은 이름의 @font-face는 나중에 적은 것부터 찾으므로
+   기본 파일을 아래에 둔다. 기본 파일에 없는 글자를 페이지가 쓸 때만 브라우저가 -ext 파일을 받는다.
+   다시 만들기: scripts/build-body-font.py (글자를 새로 넣은 뒤 사이트를 빌드하고 실행)
    -------------------------------------------------------------------------- */
+@font-face {
+  font-family: "OV Body";
+  src: url("/assets/fonts/OVBody-Variable-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00A0-00FF, U+2000-206F, U+20A0-20CF, U+2100-21FF, U+2460-27BF, U+3000-33FF, U+AC00-D7A3;
+}
+
+@font-face {
+  font-family: "OV Body";
+  src: url("/assets/fonts/OVBody-Variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "OV Heading";
   src: url("/assets/fonts/OVHeading-Bold.woff2") format("woff2");
@@ -32,10 +54,11 @@
   --color-muted: #5b6275;
   --color-bg: #ffffff;
   --color-bg-soft: #f3f6ff;
-  --color-talktalk: #03c75a;      /* 위에는 짙은 글자(#0b1f13)만 */
+  --color-talktalk: #03c75a;      /* 네이버 초록. 위에는 짙은 글자(#0b1f13)만 — 흰 글자 대비 2.25:1이라 금지(임시 플로팅 버튼용) */
+  --color-talktalk-strong: #00873d;  /* 글자가 있는 톡톡 버튼 바탕(2026-12-09 사용자 결정: 네이버처럼 흰 글자). 흰 글자 대비 4.63:1 */
   --radius: 16px;
-  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-heading: "OV Heading", "Pretendard Variable", Pretendard, sans-serif;  /* R4 ①이면 --font-body와 같게 */
+  --font-body: "OV Body", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-heading: "OV Heading", "OV Body", system-ui, sans-serif;  /* R4 ①이면 --font-body와 같게 */
 
   /* 레이아웃 */
   --container: 1200px;
@@ -362,7 +385,8 @@ img {
 
 /* --------------------------------------------------------------------------
    7. 버튼
-   상담(톡톡) 버튼은 톡톡 초록 + 짙은 글자(#0b1f13, 대비 ≈ 8.6:1). 흰 글자 금지(스펙 §6 토큰).
+   상담(톡톡) 버튼은 진한 톡톡 초록(--color-talktalk-strong) + 흰 글자(대비 4.63:1, 2026-12-09 사용자 결정 —
+   네이버 톡톡 버튼처럼 흰 글자). 네이버 초록(--color-talktalk) 위 흰 글자는 대비 2.25:1이라 쓰지 않는다(스펙 §6 토큰).
    -------------------------------------------------------------------------- */
 .btn {
   display: inline-flex;
@@ -399,8 +423,8 @@ img {
 
 .btn--talktalk,
 .btn--talktalk:hover {
-  background: var(--color-talktalk);
-  color: #0b1f13;
+  background: var(--color-talktalk-strong);
+  color: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
 
@@ -785,10 +809,56 @@ img {
   margin: 0;
 }
 
+/* 페이지 안 네이버 지도 (2026-12-09 사용자 결정). 비율로 자리를 먼저 잡아 지도가 늦게 와도 레이아웃이 밀리지 않는다.
+   지도 스크립트는 main.js 5번이 상자가 화면 가까이 왔을 때만 불러온다. 안내 문구: JS 있음 = "불러오는 중",
+   JS 없음(html.js 없음, head.html이 main.js 실패 때도 뗌) = 버튼 안내 */
+.branch-map {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 880px;
+  aspect-ratio: 4 / 3;
+  margin: 0 0 var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-bg-soft);
+  box-shadow: inset 0 0 0 1px #e3e8f5;
+}
+
+/* 지도가 들어오면 네이버가 만든 내부 요소가 가운데 정렬(flex)의 영향을 받지 않게 */
+.branch-map[data-state="ready"] {
+  display: block;
+}
+
+.branch-map__msg {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.branch-map__msg--nojs {
+  display: none;
+}
+
+html:not(.js) .branch-map__msg--loading {
+  display: none;
+}
+
+html:not(.js) .branch-map__msg--nojs {
+  display: block;
+}
+
 @media (min-width: 640px) {
   .info-list__row {
     grid-template-columns: 8em 1fr;
     gap: var(--space-4);
+  }
+
+  .branch-map {
+    aspect-ratio: 16 / 9;
   }
 }
 
@@ -838,6 +908,139 @@ img {
 @media (min-width: 1024px) {
   .gallery__list {
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+
+/* 공간 사진 크게 보기 (main.js 6절). 사진 링크 + 화면 위 <dialog> */
+.gallery__link {
+  display: block;
+  border-radius: var(--radius);
+  cursor: zoom-in;
+}
+
+.gallery__link:focus-visible {
+  outline-offset: 3px;
+}
+
+html.lightbox-open {
+  overflow: hidden;
+}
+
+.lightbox {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: var(--space-7) var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overscroll-behavior: contain;
+}
+
+.lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox::backdrop {
+  background: rgb(5 10 25 / 0.92);
+}
+
+.lightbox__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(1200px, 100%);
+  max-height: 100%;
+  margin: 0;
+}
+
+.lightbox__img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 140px);
+  object-fit: contain;
+  border-radius: 8px;
+  background: #111;
+}
+
+.lightbox__caption {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  max-width: 100%;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.lightbox__count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.lightbox__btn {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox__btn:hover {
+  background: rgb(255 255 255 / 0.3);
+}
+
+.lightbox__btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.lightbox__close {
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.lightbox__prev,
+.lightbox__next {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox__prev {
+  left: var(--space-2);
+}
+
+.lightbox__next {
+  right: var(--space-2);
+}
+
+/* 휴대폰: 좌우 버튼을 사진 아래쪽 가장자리로 내려 사진을 가리지 않게 */
+@media (max-width: 639px) {
+  .lightbox__prev,
+  .lightbox__next {
+    top: auto;
+    bottom: var(--space-2);
+    transform: none;
+  }
+
+  .lightbox {
+    padding-bottom: calc(48px + var(--space-4));
   }
 }
 
@@ -1070,7 +1273,7 @@ img {
    - 플로팅: <details>가 .talktalk-float(고정 위치), 안쪽 <summary>가 아이콘·임시 버튼(15절 그대로).
      목록은 버튼 위로 펼쳐지고 오른쪽을 버튼에 맞추며 화면 폭 - 32px를 넘지 않는다.
    - 히어로·하단: 목록이 버튼 아래 문서 흐름 안에 펼쳐진다(겹침·잘림·가로 스크롤 없음).
-   항목은 톡톡 초록 + 짙은 글자(#0b1f13, 대비 ≈ 8.6:1), 패널은 흰 바탕 + 본문 글자.
+   항목은 진한 톡톡 초록 + 흰 글자(대비 4.63:1, 7절과 같음), 패널은 흰 바탕 + 본문 글자.
    -------------------------------------------------------------------------- */
 .tt-picker > summary {
   list-style: none;
@@ -1188,8 +1391,8 @@ body:has(details.talktalk-float[open]) .site-footer {
   min-height: 48px;
   padding: var(--space-2) var(--space-4);
   border-radius: 12px;
-  background: var(--color-talktalk);
-  color: #0b1f13;
+  background: var(--color-talktalk-strong);
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;

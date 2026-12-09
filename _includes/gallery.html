@@ -3,6 +3,10 @@
   4:3 고정 비율 상자 + object-fit: cover, width="1200" height="900"(스펙 §5 이미지 비율 정책), loading="lazy".
   모바일: 가로 스크롤(scroll-snap) — 스크롤 영역은 키보드로도 움직이도록 tabindex="0" + 이름. PC: 그리드.
   스크롤이 없는 그리드(640px 이상)에서는 main.js가 tabindex를 지워 빈 탭 정지를 없앤다(JS 없으면 그대로 둠).
+  사진마다 원본으로 가는 링크(.gallery__link)로 감싼다. JS가 있으면 main.js 6절이 링크 대신 화면 위 큰 사진 창(<dialog>)을 열고,
+  JS가 없으면 링크가 사진 파일을 그대로 연다(2026-12-10 사용자 요청).
+  같은 폴더에 "<이름>-600.webp"(가로 600px)가 있으면 srcset으로 함께 내보내 휴대폰은 작은 사진을 받는다(_plugins/responsive_variant.rb).
+  큰 사진 창은 링크(원본)를 연다.
   섹션 제목 "공간 사진"은 고정 UI 문구. 항목이 없으면(검증 규칙 4가 막지만) 섹션 전체를 출력하지 않는다.
 {%- endcomment -%}
 {%- assign _items = include.items -%}
@@ -13,7 +17,8 @@
     <h2 class="section__title" id="gallery-title">공간 사진</h2>
     <ul class="gallery__list" tabindex="0" aria-labelledby="gallery-title">
       {%- for g in _items %}
-      <li class="gallery__item"><img class="gallery__img media-4x3" src="{{ g.src | relative_url | escape }}" alt="{{ g.alt | escape }}" width="1200" height="900" loading="lazy" decoding="async"></li>
+      {%- assign _sm = g.src | responsive_variant: 600 %}
+      <li class="gallery__item"><a class="gallery__link" href="{{ g.src | relative_url | escape }}" data-lightbox aria-haspopup="dialog"><img class="gallery__img media-4x3" src="{{ g.src | relative_url | escape }}" {% if _sm != "" %}srcset="{{ _sm | relative_url | escape }} 600w, {{ g.src | relative_url | escape }} 1200w" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 82vw" {% endif %}alt="{{ g.alt | escape }}" width="1200" height="900" loading="lazy" decoding="async"></a></li>
       {%- endfor %}
     </ul>
   </div>

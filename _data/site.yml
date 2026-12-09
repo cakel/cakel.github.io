@@ -4,8 +4,14 @@ talktalk_url: ""          # 선택. 공통 예비 주소 — 자기 talktalk_url
                           # 형식: 네이버가 준 상담 링크 그대로 https://talk.naver.com/ct/xxxxxx (?frm=… 같은 쿼리 허용)
 require_talktalk: true    # true + 배포 빌드에서 상담 주소(지점 주소, 없으면 위 공통 주소)가 없는 지점이 있으면 빌드 실패
                           # (상담 버튼이 조용히 사라지는 것 방지). false면 주소 없는 지점은 상담 버튼만 빠짐. 공식 아이콘 누락은 항상 경고만
-talktalk_icon: /assets/images/common/talktalk.png   # 네이버 공식 아이콘. 파일이 없으면 임시 버튼(경고만 출력)
+talktalk_icon: /assets/images/common/talktalk.png   # 톡톡 아이콘(2026-12-08: talk.naver.com 파비콘 192px). 파일이 없으면 임시 버튼(경고만 출력)
 talktalk_icon_size: [56, 56]                        # 공식 아이콘의 표시 크기 [가로, 세로] (원본 비율)
+naver_maps_client_id: "d5y5el52b0"  # 선택. 네이버 지도 API의 Client ID. 비어 있으면 지점 페이지에 지도를 넣지 않음(버튼만)
+                          # 받는 법: 네이버 클라우드 플랫폼(NCP) 콘솔 → Services → Application Services → Maps →
+                          #   Application 등록 → API 선택에서 "Dynamic Map" 체크 → Web 서비스 URL에
+                          #   https://cakel.github.io 와 http://localhost:4000 (PC 미리보기용) 두 개 등록 →
+                          #   만들어진 Application의 "인증 정보"에 있는 Client ID를 따옴표 안에 그대로 붙여 넣기
+                          # 형식: 영문·숫자·_·- 1~64자 (빌드 때 검사, 검증 규칙 8). 지도는 지점 파일에 map_latlng가 있는 지점만 표시
 phone: ""                 # 선택. 있으면 푸터·하단 CTA에 전화 링크로 표시. 꼭 따옴표로 감싸기 (예: "031-123-4567")
 analytics:                # 구조만 준비. 배포 빌드 + 값이 있을 때만 출력
   ga4_id: ""              # 형식 G-XXXXXXXXXX
