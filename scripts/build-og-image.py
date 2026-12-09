@@ -44,7 +44,7 @@ def main():
     assert px is not None
     for y in range(H):
         for x in range(W):
-            px[x, y] = grad((x / W + y / H) / 2)  # 왼쪽 위 → 오른쪽 아래 (CSS linear-gradient 135deg와 같은 방향)
+            px[x, y] = grad((x / W + y / H) / 2)  # 왼쪽 위 → 오른쪽 아래 45도 대각선
     d = ImageDraw.Draw(img, "RGBA")
     # 분위기용 건물 막대·원 (메인 히어로와 같은 모티프)
     for i, (x, h) in enumerate([(70, 150), (190, 210), (310, 120), (790, 170), (910, 220), (1030, 140)]):
