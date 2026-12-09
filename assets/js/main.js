@@ -37,7 +37,13 @@
         대신 +·- 확대 버튼을 켠다(zoomControl: true, 기본값은 꺼짐).
       - 스크립트를 못 받거나(error), 지도 생성 중 오류가 나거나, 네이버가 인증 실패를 알리면(window.navermap_authFailure)
         만든 지도가 있으면 map.destroy()로 이벤트까지 지운 뒤 상자 안을 짧은 안내 문구로 바꾼다.
-        아래 "네이버 지도에서 보기" 버튼은 그대로 남고, 버튼이 없는 지점(map_url 없음)이면 버튼 안내 문장은 뺀다. */
+        아래 "네이버 지도에서 보기" 버튼은 그대로 남고, 버튼이 없는 지점(map_url 없음)이면 버튼 안내 문장은 뺀다.
+   6. 공간 사진 크게 보기 (_includes/gallery.html의 .gallery__link — 2026-12-10 사용자 요청)
+      - 사진을 누르면 링크로 이동하는 대신 화면 위에 어두운 바탕과 큰 사진 창을 연다(<dialog>.showModal()).
+        창이 열려 있는 동안 뒤 페이지는 스크롤되지 않고 Tab 포커스도 창 안에만 머문다(브라우저 기본 동작).
+      - 닫기: × 버튼, Escape, 사진 바깥 어두운 바탕 누르기. 닫으면 누른 사진 링크로 포커스를 돌린다.
+      - 넘기기: ‹ › 버튼, 왼쪽·오른쪽 화살표 키, 휴대폰에서 좌우로 밀기. 끝에서 처음으로 돌아간다. "3 / 10" 순서와 사진 설명(alt)을 함께 보인다.
+      - <dialog>를 지원하지 않는 브라우저와 JS가 없을 때는 링크가 사진 파일을 그대로 연다. */
 (function () {
   'use strict';
 
@@ -359,4 +365,123 @@
   } else {
     window.addEventListener('load', watch);
   }
+})();
+
+(function () {
+  'use strict';
+
+  var links = document.querySelectorAll('a[data-lightbox]');
+  if (!links.length) return;
+  var probe = document.createElement('dialog');
+  if (typeof probe.showModal !== 'function') return;   // 지원하지 않으면 링크 그대로
+
+  var items = [];
+  for (var i = 0; i < links.length; i++) {
+    var img = links[i].querySelector('img');
+    items.push({ link: links[i], src: links[i].getAttribute('href'), alt: img ? img.getAttribute('alt') || '' : '' });
+  }
+
+  function button(cls, label, text) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lightbox__btn ' + cls;
+    b.setAttribute('aria-label', label);
+    b.textContent = text;
+    return b;
+  }
+
+  var dlg = document.createElement('dialog');
+  dlg.className = 'lightbox';
+  dlg.setAttribute('aria-label', '공간 사진 크게 보기');
+  var fig = document.createElement('figure');
+  fig.className = 'lightbox__figure';
+  var big = document.createElement('img');
+  big.className = 'lightbox__img';
+  big.width = 1200;
+  big.height = 900;
+  big.decoding = 'async';
+  var cap = document.createElement('figcaption');
+  cap.className = 'lightbox__caption';
+  var count = document.createElement('span');
+  count.className = 'lightbox__count';
+  var text = document.createElement('span');
+  cap.appendChild(count);
+  cap.appendChild(text);
+  fig.appendChild(big);
+  fig.appendChild(cap);
+  var close = button('lightbox__close', '닫기', '×');
+  var prev = button('lightbox__prev', '이전 사진', '‹');
+  var next = button('lightbox__next', '다음 사진', '›');
+  dlg.appendChild(fig);
+  dlg.appendChild(prev);
+  dlg.appendChild(next);
+  dlg.appendChild(close);
+  if (items.length < 2) { prev.hidden = true; next.hidden = true; }
+  document.body.appendChild(dlg);
+
+  var current = 0;
+  var opener = null;
+
+  function show(n) {
+    current = (n + items.length) % items.length;
+    var it = items[current];
+    big.src = it.src;
+    big.alt = it.alt;
+    count.textContent = (current + 1) + ' / ' + items.length;
+    text.textContent = it.alt;
+  }
+
+  function open(n, from) {
+    opener = from;
+    show(n);
+    document.documentElement.classList.add('lightbox-open');
+    dlg.showModal();
+    close.focus();
+  }
+
+  dlg.addEventListener('close', function () {
+    document.documentElement.classList.remove('lightbox-open');
+    big.removeAttribute('src');
+    if (opener && typeof opener.focus === 'function') opener.focus();
+  });
+
+  for (var j = 0; j < items.length; j++) {
+    (function (n) {
+      items[n].link.addEventListener('click', function (e) {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // 새 탭으로 열기는 그대로
+        e.preventDefault();
+        open(n, items[n].link);
+      });
+    })(j);
+  }
+
+  close.addEventListener('click', function () { dlg.close(); });
+  prev.addEventListener('click', function () { show(current - 1); });
+  next.addEventListener('click', function () { show(current + 1); });
+
+  // 사진·버튼 바깥(어두운 바탕)을 누르면 닫는다. 바탕을 누르면 target이 <dialog> 자신이다.
+  dlg.addEventListener('click', function (e) {
+    if (e.target === dlg) dlg.close();
+  });
+
+  dlg.addEventListener('keydown', function (e) {
+    if (items.length < 2) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
+  });
+
+  // 휴대폰: 좌우로 50px 넘게 밀면 넘긴다(세로 움직임이 더 크면 무시)
+  var sx = null, sy = 0;
+  dlg.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { sx = null; return; }
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+  }, { passive: true });
+  dlg.addEventListener('touchend', function (e) {
+    if (sx === null || items.length < 2) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
+  }, { passive: true });
 })();
