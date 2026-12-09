@@ -376,6 +376,7 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   | 지점 카드 `thumbnail` | 4:3 | `width="800" height="600"` |
   | 지점 히어로 `hero_image`, 메인 히어로 | 배경(컨테이너를 꽉 채움) | `width="1600" height="900"` |
   | 갤러리 | 4:3 | `width="1200" height="900"` |
+  - (2026-12-10) 갤러리·지점 배경 사진은 같은 폴더에 `<이름>-600.webp`·`hero-800.webp`가 있으면 `srcset`(600w/1200w, 800w/1600w)으로 함께 내보낸다(`_plugins/responsive_variant.rb`의 `responsive_variant` 필터, 파일이 없으면 원본만). 실사이트 Lighthouse "이미지 전송 개선" 대응.
   | 톡톡 아이콘 | `talktalk_icon_size` | 데이터 값 |
 
 - Markdown 본문 이미지는 크기 속성이 없으므로 `.prose img { max-width: 100%; height: auto; }`로 표시하고 레이아웃 이동은 감수한다(§8 진단에서 본문 이미지 제외). 수정 가이드에 "본문 이미지는 꼭 필요할 때만" 적는다.
