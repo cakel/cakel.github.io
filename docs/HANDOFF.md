@@ -165,11 +165,10 @@ T12(첫 배포)는 끝났으므로 Pages 설정 전환(`build_type`)·HTTPS 강�
 - 다시 시도할 때 순서(사용자가 요청할 때만): ① FreeDNS에 CNAME `officevalley` → `cakel.github.io`를 저장하고 `nslookup officevalley.mooo.com ns1.afraid.org`로 CNAME이 나오는지 확인 → ② Pages 사용자 지정 도메인 설정 → ③ `_config.yml`의 `url` 변경(PR) → ④ 네이버 클라우드 콘솔에 새 주소 추가 → ⑤ 인증서가 나오면 Enforce HTTPS 켜기.
 
 ### 남은 minor 지적 (배포를 막지 않음)
-- `og.png`(메인 공유 미리보기)에 지점 목록이 그림으로 들어 있어 지점을 추가·삭제하면 다시 만들어야 한다. 2026-12-10에 "(임시)" 배지를 빼고 `scripts/build-og-image.py`로 다시 만들 수 있게 했다.
-- `transport`·`facilities`에 공백만 넣으면 빈 항목이 보인다(가이드에 안내, 템플릿은 그대로).
-- 롤백 스크립트의 "다시 실행하면 이어서 진행"이 안 되는 예외는 브랜치 전환과 커밋 사이 어디서 실패해도 생기는데, 문서에는 `git commit` 단계로만 적혀 있다.
-- 규칙 11·12의 `--incremental` 빌드 동작이 스펙에 적혀 있지 않다.
-- `scripts/*.sh`는 실행 권한 없이(100644) 커밋되어 있다. 문서는 모두 `bash scripts/…`로 실행한다.
+- `og.png`(메인 공유 미리보기)에 지점 목록이 그림으로 들어 있어 지점을 추가·삭제하면 `scripts/build-og-image.py`로 다시 만들어야 한다(2026-12-10에 "(임시)" 배지를 뺌).
+- master 브랜치 보호는 켜져 있지 않다. "PR로만"은 작업 규칙이고 GitHub가 직접 push를 막지는 않는다. 켜려면 비상 롤백 스크립트(`rollback-todo.sh`, master에 직접 push)를 예외로 둘 방법을 함께 정한다.
+
+2026-12-10에 정리한 것: 규칙 10에 본문 폰트 파일 3개 추가(지우면 빌드 실패), 선택 목록(`transport`·`facilities`)에 빈 값·공백만 넣으면 규칙 4로 실패(전에는 빈 항목이 화면에 보였음), 롤백 예외 범위 문서화(가이드 15.2절, 스크립트는 그대로), 규칙 11·12의 `--incremental` 동작을 스펙 §5에 기록, `scripts/*.sh` 실행 권한(100755).
 
 ## 5. 지켜야 할 제약 (사용자 결정)
 

@@ -56,6 +56,10 @@ module OfficeValley
       # R4 ② 결과 폰트 (스펙 §12 R4)
       "assets/fonts/OVHeading-Bold.woff2",
       "assets/fonts/OFL-GmarketSans.txt",
+      # 본문 폰트 OV Body (2026-12-10 셀프 호스팅, 스펙 §2) — 다시 만들기: scripts/build-body-font.py
+      "assets/fonts/OVBody-Variable.woff2",
+      "assets/fonts/OVBody-Variable-ext.woff2",
+      "assets/fonts/OFL-Pretendard.txt",
     ].freeze
     IMAGE_MAX_BYTES = 500 * 1024
     IMAGE_WARN_BYTES = 300 * 1024
@@ -434,6 +438,11 @@ module OfficeValley
     # 목록 필드: 필수면 1개 이상. 각 항목을 블록에 넘김
     def self.check_list(ctx, rel, key, value, required:)
       r = ctx[:report]
+      if value.is_a?(String) && value.strip.empty? && !required
+        # 선택 목록에 빈 문자열·공백만 넣으면 템플릿이 글자 수를 목록 길이로 세어 빈 항목이 화면에 보인다(2026-12-10)
+        r.error(4, rel, "#{key}: 값이 비어 있습니다 — 쓰지 않으려면 줄을 통째로 지우거나 #{key}: []로 쓰세요")
+        return
+      end
       if value.nil? || (value.is_a?(String) && value.strip.empty?) || (value.is_a?(Array) && value.empty?)
         r.error(4, rel, "#{key}: 1개 이상 있어야 합니다(필수 목록)") if required
         return
