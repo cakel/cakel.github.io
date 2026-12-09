@@ -110,6 +110,20 @@ node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site 
     | `/` | 100 | 100 | 100 | 100 |
     | `/gunpo/` | 99 | 100 | 100 | 100 |
 - **CI:** `pages` 워크플로는 `feature/officevalley`에서는 build만 하고(deploy는 master 전용이라 skip — 의도된 동작), master push에서는 build와 deploy를 한다. master의 deploy는 2026-12-08 `2b44c75`부터 `f7bca70`까지 모두 성공했다.
+- **배포 방식과 별도 deploy job이 있는 이유 (2026-12-10 정리):**
+  - GitHub Pages의 사이트 게시 방식은 두 가지다. 이 저장소는 ②를 쓴다(`gh api repos/cakel/cakel.github.io/pages`의 `build_type=workflow`, T12에서 바꿈).
+
+    | | ① 브랜치에서 게시(GitHub 기본값) | ② GitHub Actions(이 저장소) |
+    |---|---|---|
+    | 게시하는 주체 | GitHub 내장 `pages-build-deployment`가 브랜치를 직접 Jekyll로 빌드 | 우리 워크플로(`.github/workflows/pages.yml`)가 빌드하고 `actions/deploy-pages`로 게시 |
+    | deploy job | 필요 없음 | **필요**(`pages.yml`의 `deploy`) |
+    | Jekyll 버전 | GitHub가 정한 3.x | `Gemfile`의 `jekyll ~> 4.4` |
+    | `_plugins/` 코드 | 실행 안 됨(허용 목록 플러그인만) | 실행됨 |
+    | 게시 전 검사 | 없음 | 빌드·내용 검사·링크 검사가 실패하면 게시 안 함 |
+
+  - ②를 쓰는 이유: ①이면 `_plugins/`의 `validate_content.rb`(빌드 때 내용 검사), `responsive_variant.rb`(휴대폰용 작은 사진 고르기), `seo_undated.rb`가 돌지 않고 Jekyll 4.4도 쓸 수 없다. 검사를 통과한 결과만 게시되게 하는 것도 ②에서만 된다.
+  - **deploy가 도는 때:** master에 커밋이 들어올 때만이다(PR 머지, 또는 Actions → pages → Run workflow에서 master를 골라 수동 실행). PR 화면에 보이는 `deploy skipping`은 feature 브랜치 push로 돈 `pages` 실행이 같은 커밋이라 PR에 함께 표시된 것이다. `if: github.ref == 'refs/heads/master'` 조건 때문에 master가 아니면 건너뛰며, 정상이다. 배포 확인은 PR 화면이 아니라 Actions 탭의 master 실행에서 한다.
+  - ①로 되돌리려면 사용자 플러그인과 그 기능을 버리고 Jekyll 3.x에 맞춰야 하므로, 지금 구조에서는 ②를 유지한다.
 - **CP4(첫 배포 확인):** 배포본 Lighthouse와 성능 수정 기록은 스펙 §8 "배포본 성능 진단·수정"에 있다(`69d6a02` 배포 후 `/gunpo/`·`/` 모두 합격).
 
 ## 4. 남은 작업: 다음 배포
