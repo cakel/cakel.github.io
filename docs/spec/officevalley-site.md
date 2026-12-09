@@ -54,7 +54,7 @@
 | 스타일 | 순수 CSS 1개 파일 (CSS 변수, Grid/Flex) | 빌드 단순 |
 | 스크립트 | 바닐라 JS 최소 사용 (모바일 메뉴, 분석 이벤트) | 의존성 없음 |
 | 플러그인 | `jekyll-seo-tag`, `jekyll-sitemap` | 메타 태그·sitemap 자동화 |
-| 폰트 | 본문 **Pretendard** (jsDelivr dynamic-subset, OFL, **릴리스 태그 고정:** `https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css` — T2 확인 시점 최신 릴리스 v1.3.9) / 제목 **Gmarket Sans Bold 1종의 서브셋** (셀프 호스팅, OFL 예약 폰트 이름 조건으로 `"OV Heading"`이라는 이름으로 사용 — R4) | Gmarket Sans는 공식 CDN 없음 |
+| 폰트 | 본문 **OV Body** — Pretendard Variable v1.3.9(OFL)를 사이트용으로 줄여 셀프 호스팅(2026-12-10 사용자 결정, 아래 "폰트 변경 기록"). 파일 두 개: `assets/fonts/OVBody-Variable.woff2`(사이트에 쓰는 글자, preload)·`OVBody-Variable-ext.woff2`(나머지 KS X 1001 한글 2,350자·기호, 필요할 때만). 굵기 400~700 가변. OFL 예약 이름 "Pretendard" 때문에 "OV Body"로 개명, 라이선스 `assets/fonts/OFL-Pretendard.txt`, 다시 만들기 `scripts/build-body-font.py` / 제목 목 **Gmarket Sans Bold 1종의 서브셋** (셀프 호스팅, OFL 예약 폰트 이름 조건으로 `"OV Heading"`이라는 이름으로 사용 — R4) | Gmarket Sans는 공식 CDN 없음 |
 
 외부 JS 라이브러리, CSS 프레임워크는 쓰지 않는다. 예외: 분석 ID가 설정된 production 빌드의 GA4(`gtag.js`)·네이버 애널리틱스(`wcslog.js`).
 
@@ -528,8 +528,8 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   --color-talktalk: #03c75a;      /* 네이버 초록. 위에는 짙은 글자(#0b1f13)만 — 흰 글자 대비 2.25:1이라 금지(임시 플로팅 버튼용) */
   --color-talktalk-strong: #00873d;  /* 글자가 있는 톡톡 버튼 바탕(2026-12-09 사용자 결정: 네이버처럼 흰 글자). 흰 글자 대비 4.63:1 */
   --radius: 16px;
-  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-heading: "OV Heading", "Pretendard Variable", Pretendard, sans-serif;  /* Gmarket Sans Bold 서브셋(R4 ②). R4 ①이면 --font-body와 같게 */
+  --font-body: "OV Body", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;  /* 2026-12-10 셀프 호스팅으로 변경 */
+  --font-heading: "OV Heading", "OV Body", system-ui, sans-serif;  /* Gmarket Sans Bold 서브셋(R4 ②). R4 ①이면 --font-body와 같게 */
 }
 ```
 - 모든 텍스트는 WCAG AA 대비(본문 4.5:1, 큰 글자 3:1). 색 값은 이 조건 안에서 조정한다.
@@ -711,6 +711,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 - **페이지 안 지도 기록 (2026-12-09 사용자 결정, Jekyll production 빌드, Chrome headless, puppeteer-core 24.43.1, axe-core 4.14.1 wcag2a·2aa·21aa, Lighthouse 13.7.0):** ① 실제 트리(Client ID 빈 값, 군포점 `map_latlng` 있음): 5개 페이지 HTML이 지도 기능 전 빌드와 바이트 단위로 같음(`cmp`, 다른 파일은 `main.css`·`main.js`와 `sitemap.xml`의 `lastmod`뿐), 끝까지 스크롤해도 `oapi.map.naver.com` 요청 0, axe 0건, 320·375·768·1280·1920px 가로 넘침 0. ② 저장소 복사본에 가짜 ID `fakeId_123-x`: `/gunpo/`에만 상자(다른 4페이지 0개·요청 0), 화면 폭 320·375·412·768·1280·1920(높이 800)에서 load 뒤 1.5초 동안 요청 0, 상자까지 스크롤하면 `maps.js?ncpKeyId=fakeId_123-x` 1번(끝까지 스크롤해도 스크립트 1개), 10px만 스크롤해도(상자가 200px 안쪽) 1번, 맨 아래로 갔다가 돌아오면 그때 1번. 1920×1200(상자 1/4 이상 보임)은 스크롤 없이 load 뒤 1번, 1920×1080·1350×940·412×823은 0. 가짜 `maps.js`(요청 가로채기로 `naver.maps.Map/LatLng/Marker` 기록용 구현을 돌려줌): `Map`이 상자에 `center` 37.3636107, 126.9405996·`zoom: 16`·`scrollWheel: false`·`zoomControl: true`로 1번, `Marker`가 같은 위치·`map` 있음·title "군포점"으로 1번, 상자 `data-state="ready"`. 인증 실패(`navermap_authFailure` 호출, 만든 지도의 `destroy` 1번)·스크립트 받기 실패·`naver` 전역 없음 → 모두 실패 문구, 버튼 남음, 페이지 오류 0. `map_url`을 지운 변형에서는 실패·JS 끔 문구에 버튼 안내 문장이 없음. **실제 네이버 `maps.js` + 가짜 ID**(`http://localhost:4000`, 네이버 요청만 허용): 스크롤 전 네이버 요청 0, 스크롤 뒤 29개(인증 요청 401), `navermap_authFailure` 1번 호출 → 상자가 실패 문구 하나로 바뀜, 화면 폭을 바꾸고 스크롤해도 그대로·페이지 오류 0. JS 끔 → JS 없음 문구만 보임·요청 0. `IntersectionObserver` 없음 → 스크롤 없이 load 뒤 지도. 상자 크기는 스크립트 전후 같음(320px 280×210, 375px 335×251, 768px 728×410, 1280·1920px 880×495), 넘침 0. axe 0건(처음·지도 뒤·실패 뒤). 출력 이스케이프: 지점명에 `"<img src=x onerror=alert(1)>'&`을 넣은 변형 → `aria-label`·`data-title`이 `&quot;&lt;img …&gt;&#39;&amp;`로 출력, HTML을 파싱해 `on*` 속성 0·`<img src=x>` 0·JSON-LD 파싱 성공. 검증 규칙 음성 테스트(복사본, 각각 빌드 → 원복): `naver_maps_client_id` `"bad id!"`·65자 → `[규칙 8]` 형식, 따옴표 없는 `12345` → `[규칙 8]` 따옴표 안내, 64자·공백만 → 통과; `map_latlng` `"37.36,126.94"`·`[37.36]`·원소 3개 → `[규칙 6]` 숫자 2개, `["37.36", "126.94"]`·`[.nan, …]`·`[true, …]` → `[규칙 6]` 따옴표 없는 숫자, `[126.94, 37.36]` → `[규칙 6]` 한국 밖·순서 확인, 값 없음·`[37, 127]` → 통과, 키 오타 `map_lating` → `[규칙 2]`. ③ Lighthouse 로컬 `/gunpo/`(모바일 기본값, 이 PC는 "CPU가 느림" 경고와 함께 TBT가 65~1289ms로 크게 흔들림): **처음 구현(200px 안쪽이면 바로 받음)**은 스크롤 없이 네이버 요청 27개가 측정 중에 일어나 성능 83/84/92(같은 때 지도 없는 빌드 94/96/98), 권장사항 77(가짜 ID의 401 콘솔 오류, `http://` 페이지에서의 http 요청) → "스크롤했거나 1/4 이상 보일 때"로 고침. 고친 뒤 8회씩 번갈아 측정: 지도 없는 빌드 성능 93·88·88·90·95·98·83·85(중앙값 89), 가짜 ID 빌드 75·89·90·93·94·79·73·92(중앙값 89.5), 두 빌드 모두 네이버 요청 0, 접근성·SEO·권장사항 100, CLS 0~0.020(지도 없는 빌드에도 있던 값). preconnect 변형(`/gunpo/`에 `oapi.map.naver.com` preconnect)은 82·91·94에 "Unused preconnect" 경고 → 넣지 않음.
 
 - **배포본 성능 진단·수정 (2026-12-08, CP4 이후):** 배포본 `/gunpo/` 성능이 3회 중앙값 84~91로 흔들렸다(9회 중 6회 90 미만, `/`는 92~97). 점수를 깎은 것은 TBT(418~680ms)였고, 원인은 `main.js`의 사진 목록 넘침 판정이었다. 스크립트가 실행되자마자 `scrollWidth`를 읽어 페이지 첫 전체 레이아웃(약 227개 객체, 4배 CPU 감속에서 약 1.1초)을 스크립트 안에서 강제로 하게 했고, Lighthouse는 이 긴 작업을 첫 페인트 뒤로 보고 TBT에 넣었다. 사진 목록이 없는 메인은 영향이 없었다. 확인 방법: 실사이트 트레이스에서 `main.js` 실행 1155ms 안에 `Layout` 1121ms. 웹 폰트를 막아도 레이아웃 비용은 남았으므로 폰트 문제는 아니다. 수정: 처음 실행 때 판정하지 않고 `ResizeObserver`(목록과 첫 사진 칸)가 레이아웃 뒤에 부를 때 판정한다. `ResizeObserver`가 없는 브라우저는 이전처럼 `resize`·`load` 때 판정한다. 수정 후 로컬 트레이스에서 `main.js` 실행은 8~13ms. `tabindex` 동작(640px 미만에서만 넘침 → `tabindex="0"`, 폭을 바꾸면 다시 판정, JS 없으면 HTML의 `tabindex="0"` 유지)은 그대로다. 배포(`69d6a02`) 후 실사이트 3회씩 두 번: `/gunpo/` 93(85/93/99)·91(91/92/87), `/` 91·93, 접근성·SEO·권장사항 모두 100 → 두 번 다 합격. 남은 TBT(200~460ms)는 웹 폰트가 도착해 글자를 다시 배치하는 레이아웃 작업이다(트레이스에 `main.js` 코드 실행 없음). Pretendard dynamic-subset(CDN, 파일 11개)이 시차를 두고 도착하는 구조라 점수 여유가 작다. 줄이려면 폰트 구성 변경(셀프 호스팅·서브셋 축소 등)이 필요하며, 이는 §2 폰트 결정을 바꾸는 일이라 사용자와 정한다.
+- **폰트 변경 기록 (2026-12-10):** 실사이트 Lighthouse(모바일, 중앙값)가 `/gunpo/` 81~85, 다른 지점 78~88로 90 아래였다. CPU 4배 느림 추적에서 `/gunpo/`의 첫 배치(Layout)가 1.16s, 2.2s 무렵 다시 배치가 0.72s였고, jsDelivr dynamic-subset이 글자 묶음 woff2 14개를 따로 받으며 받을 때마다 다시 배치하는 것이 가장 큰 원인이었다(웹 폰트를 막으면 TBT 2.8s → 1.6~1.9s). 사용자 결정(1안)으로 본문 폰트를 셀프 호스팅 "OV Body"로 바꿨다. 같은 PC 같은 조건 3회 비교: 배치 합계 1.2~1.6s → 0.46~0.58s, TBT 추정 2.0~2.3s → 1.2~1.6s. 기본 파일 69KB(사이트 글자 553자, 한글 403자), 추가 파일 244KB(한글 1,947자)는 기본 파일에 없는 글자를 쓰는 페이지에서만 받는 것을 확인했다(기본 페이지 5곳 요청 없음, 드문 글자를 넣은 시험 페이지만 요청).
 
 ---
 
@@ -755,7 +756,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 | # | 질문 | 결정 |
 |---|---|---|
 | Q1 | 로컬 미리보기 방식 | Jekyll + Ruby 로컬 설치. Python 빌드 대안 기각. |
-| Q2 | 제목 폰트 | 무료 폰트: Gmarket Sans Bold(제목, 셀프 호스팅) + Pretendard(본문, CDN). 라이선스는 R4. |
+| Q2 | 제목 폰트 | 무료 폰트: Gmarket Sans Bold(제목, 셀프 호스팅) + Pretendard(본문 — 처음엔 CDN, 2026-12-10부터 셀프 호스팅 "OV Body"). 라이선스는 R4·assets/fonts/OFL-Pretendard.txt. |
 | Q3 | 방문 분석 | 구조만 준비, 기본 꺼짐. 클릭 이벤트는 GA4만. |
 | Q4 | 톡톡 아이콘 | 네이버 공식 아이콘(소유자 제공). 없으면 임시 버튼. **2026-12-08 사용자 결정:** 공식 상담 버튼 이미지 대신 talk.naver.com이 쓰는 아이콘 `https://talk.naver.com/nstatic/icons/android-chrome-192x192.png`(192×192, 투명 배경 PNG)를 `assets/images/common/talktalk.png`로 사용(`talktalk_icon_size: [56, 56]` 그대로, 표시 크기의 3배 이상 해상도). 공식 버튼 이미지를 받으면 같은 경로의 파일만 바꾼다(R3). |
 | Q5 | 실제 콘텐츠 | 임시 정보로 제작("(임시)", "OO만원" 표기). |

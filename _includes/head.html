@@ -17,12 +17,10 @@
 <link rel="icon" href="{{ '/assets/images/common/favicon.svg' | relative_url }}" type="image/svg+xml">
 {%- comment -%}
   폰트 (스펙 R4 분기 ②): 제목 = OV Heading(Gmarket Sans Bold 서브셋, 셀프 호스팅, preload)
-  본문 = Pretendard Variable dynamic-subset (jsDelivr, 릴리스 태그 v1.3.9 고정 — 스펙 §2)
+  본문 = OV Body(Pretendard Variable v1.3.9를 줄인 셀프 호스팅 폰트, preload — 2026-12-10 스펙 §2 변경.
+  예전 jsDelivr dynamic-subset은 글자 묶음 파일을 따로 받을 때마다 페이지를 다시 배치해 실사이트 성능을 깎았다)
   preload 경로는 main.css의 @font-face url()과 정확히 같아야 다시 받지 않는다.
-  Pretendard 스타일시트에도 crossorigin: preconnect(crossorigin)로 연 익명 연결을 같이 쓰게 한다(jsDelivr는 ACAO *).
-  integrity(SRI)는 넣지 않는다: .min.css는 jsDelivr가 즉석에서 최소화한 파일이고, 파일 머리말이 SRI를 쓰지 말라고 한다.
 {%- endcomment %}
 <link rel="preload" href="{{ '/assets/fonts/OVHeading-Bold.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
+<link rel="preload" href="{{ '/assets/fonts/OVBody-Variable.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
