@@ -166,7 +166,7 @@ try { $env:JEKYLL_ENV = "production"; bundle exec jekyll build } finally { Remov
 - 위 표에 없는 키는 쓸 수 없습니다. 오타(`hour`, `prise`)도 빌드 오류로 알려 줍니다. `layout`, `permalink`, `published` 같은 키도 금지입니다(자동으로 정해짐).
 - 선택 항목을 쓰지 않을 때:
   - 글자 값인 `hours`·`map_url`은 줄을 지우거나 값을 비우면(`hours: ""`, 공백만 있어도) 화면에서 해당 부분이 사라집니다. `talktalk_url`도 같지만, 지금 설정에서는 공통 주소가 없으면 빌드가 실패합니다([7절](#7-톡톡-상담-주소아이콘전화번호)).
-  - 목록인 `transport`·`facilities`는 **줄을 통째로 지우거나 `transport: []`처럼 빈 목록으로** 씁니다. `transport: " "`처럼 공백만 넣으면 빌드는 통과하지만 화면에 빈 항목이 하나 생깁니다.
+  - 목록인 `transport`·`facilities`는 **줄을 통째로 지우거나 `transport: []`처럼 빈 목록으로** 씁니다. `transport: " "`나 `transport: ""`처럼 빈 값·공백만 넣으면 빌드가 "값이 비어 있습니다"(규칙 4)로 멈춥니다.
   - `image`는 줄을 통째로 지워야 합니다(빈 값 금지).
   - `map_latlng`는 줄을 지우면 그 지점은 지도 없이 "네이버 지도에서 보기" 버튼만 나옵니다.
 
@@ -832,6 +832,6 @@ bash scripts/rollback-todo.sh
 | 7 | `_data/home.yml`: 키 이름, 필수 값, `features` 1~6개 |
 | 8 | `_data/site.yml`: 키 이름, 톡톡 공통 주소·아이콘·크기, 전화, 분석 ID·지도 Client ID 형식, `require_talktalk` / 지점 파일의 `talktalk_url` 형식 / `require_talktalk: true`일 때 지점마다 상담 주소 있음 |
 | 9 | 지점 본문: 순수 Markdown만(HTML·`{:`·`&#` 등 금지), 표 11칸 경고·12칸 이상 실패 |
-| 10 | 필수 파일(`og.png`·`favicon.svg`·제목 폰트와 그 라이선스 파일), 이미지 500KB 이하(300KB 초과 경고), front matter 없는 `.html` 금지 |
+| 10 | 필수 파일(`og.png`·`favicon.svg`·제목 폰트·본문 폰트 두 개와 각 라이선스 파일), 이미지 500KB 이하(300KB 초과 경고), front matter 없는 `.html` 금지 |
 | 11 | 완성된 모든 페이지: `<title>`·설명이 있고 페이지끼리 서로 다름 |
 | 12 | 완성된 지점 본문의 링크 주소: `http(s):`·`mailto:`·`tel:`·`/`·`#`로 시작 |
