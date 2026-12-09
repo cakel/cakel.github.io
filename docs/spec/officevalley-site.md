@@ -22,6 +22,8 @@
   - v13 보충(2026-12-08, 배포 후): 사진 목록 넘침 판정을 `ResizeObserver`로(배포본 TBT 원인 수정, §8 "배포본 성능 진단·수정")
   - v13 보충(2026-12-08, 배포 후): 톡톡 아이콘으로 talk.naver.com 파비콘(192px) 사용 — 사용자 결정(§11 Q4, §12 R3). 템플릿·검증 규칙 변경 없음
   - v13 보충(2026-12-08, PR #1 검토 반영, 6fbd685): 링크 검사 포트 재시도(§3 `check-links`), 지점 페이지 SEO 메타를 `WebPage`로 하고 날짜 메타 제거(`_plugins/seo_undated.rb`, §5), 규칙 9의 `{::options}` 판정 정밀화(`handle_extension`, §5), `main.js`가 실패해도 메뉴가 펼쳐져 보이게 대비(§6). 본문에 "PR #1 검토 결정"으로 표시한 4곳이다. 버전 번호는 v13 그대로 둔다
+  - v13 보충(2026-12-09~10): 실제 지점 정보·사진과 페이지 안 네이버 지도(§6 "페이지 안 지도"), 화성병점을 회의실·스터디룸 두 페이지로(§11 Q9), 메인 배경 CC0 사진(`hero.webp`·`hero_image_small`)
+  - v13 보충(2026-12-10): 공간 사진 크게 보기 `<dialog>`(§6 지점 페이지), 공간 사진·배경 사진의 휴대폰용 작은 사진 `srcset`(`_plugins/responsive_variant.rb`, §5 이미지 비율 정책), 본문 폰트를 셀프 호스팅 "OV Body"로(§2, §8 "폰트 변경 기록"), master 반영은 PR로만(§4 "기존 파일 처리와 브랜치")
 
 ---
 
@@ -52,11 +54,11 @@
 | 링크·이미지 검사 | **linkinator 8.1.0** (`--check-css`)을 감싼 **`scripts/check-links.mjs`** — 로컬·CI 공통 | linkinator 단독 종료 코드로는 "아무것도 검사하지 않음"을 못 잡으므로 도달성까지 확인 |
 | 템플릿 | Liquid (`_layouts`, `_includes`) | Jekyll 기본 |
 | 스타일 | 순수 CSS 1개 파일 (CSS 변수, Grid/Flex) | 빌드 단순 |
-| 스크립트 | 바닐라 JS 최소 사용 (모바일 메뉴, 분석 이벤트) | 의존성 없음 |
+| 스크립트 | 바닐라 JS 최소 사용 (모바일 메뉴, 분석 이벤트, 톡톡 지점 선택, 페이지 안 지도, 사진 크게 보기) | 의존성 없음 |
 | 플러그인 | `jekyll-seo-tag`, `jekyll-sitemap` | 메타 태그·sitemap 자동화 |
 | 폰트 | 본문 **OV Body** — Pretendard Variable v1.3.9(OFL)를 사이트용으로 줄여 셀프 호스팅(2026-12-10 사용자 결정, 아래 "폰트 변경 기록"). 파일 두 개: `assets/fonts/OVBody-Variable.woff2`(사이트에 쓰는 글자, preload)·`OVBody-Variable-ext.woff2`(나머지 KS X 1001 한글 2,350자·기호, 필요할 때만). 굵기 400~700 가변. OFL 예약 이름 "Pretendard" 때문에 "OV Body"로 개명, 라이선스 `assets/fonts/OFL-Pretendard.txt`, 다시 만들기 `scripts/build-body-font.py` / 제목 목 **Gmarket Sans Bold 1종의 서브셋** (셀프 호스팅, OFL 예약 폰트 이름 조건으로 `"OV Heading"`이라는 이름으로 사용 — R4) | Gmarket Sans는 공식 CDN 없음 |
 
-외부 JS 라이브러리, CSS 프레임워크는 쓰지 않는다. 예외: 분석 ID가 설정된 production 빌드의 GA4(`gtag.js`)·네이버 애널리틱스(`wcslog.js`).
+외부 JS 라이브러리, CSS 프레임워크는 쓰지 않는다. 예외: 분석 ID가 설정된 production 빌드의 GA4(`gtag.js`)·네이버 애널리틱스(`wcslog.js`), Client ID와 좌표가 있는 지점 페이지에서 지도 근처에 왔을 때만 받는 네이버 지도 Maps JavaScript API v3(§6 "페이지 안 지도").
 
 ---
 
@@ -66,13 +68,16 @@
 
 ### 콘텐츠 수정·배포 (소유자)
 ```bash
+git switch feature/officevalley && git pull --ff-only && git merge --ff-only origin/master
 git add -A
 git commit -m "지점 요금 수정"
-git push origin master
-# GitHub Actions: 빌드(콘텐츠 검증 포함) → 링크 검사 → 배포 (2~3분)
+git push origin feature/officevalley      # 검사(build)만
+gh pr create --base master --head feature/officevalley --title "지점 요금 수정" --body "…"
+# PR: build + AI 리뷰(ai-review.yml). 사용자가 GitHub에서 Create a merge commit으로 merge
+# merge 뒤 master에서: 빌드(콘텐츠 검증 포함) → 링크 검사 → 배포 (2~3분)
 # 검사 실패 시 배포되지 않고 직전 사이트가 유지됨
 ```
-github.com 웹 편집기에서 직접 수정·커밋해도 같은 검사를 거친다.
+2026-12-10부터 `master`에는 직접 커밋·push하지 않고 PR로만 반영한다(사용자 결정, 소유자 콘텐츠 수정 포함. 예외는 비상 롤백 스크립트와 그 되돌리기 — EDITING.md 15절). github.com 웹 편집기로 고칠 때도 브랜치를 `feature/officevalley`로 바꿔 커밋한 뒤 PR을 연다.
 
 ### 빌드·배포 상태 확인 (방금 push한 커밋 기준)
 ```bash
@@ -188,7 +193,8 @@ cakel.github.io/
 ├── Gemfile / Gemfile.lock      # Jekyll 4.4 + 플러그인. lock 플랫폼: x64-mingw-ucrt, x86_64-linux, x86_64-linux-gnu
 ├── .gitignore                  # _site/, .jekyll-cache/, .jekyll-metadata, vendor/, .bundle/, node_modules/, .DS_Store, Thumbs.db, desktop.ini
 ├── .gitattributes              # * text=auto eol=lf
-├── .github/workflows/pages.yml # CI/CD
+├── .github/workflows/pages.yml # CI/CD (빌드·검사, master면 배포)
+├── .github/workflows/ai-review.yml # PR AI 코드 리뷰
 ├── index.html                  # 메인 (layout: home, title 없음 — §5)
 ├── 404.html                    # 404 (고유 title·description, sitemap 제외, noindex)
 ├── _data/
@@ -197,7 +203,8 @@ cakel.github.io/
 ├── _branches/                  # ★ 지점 컬렉션 — 파일 1개 = 지점 페이지 1개 (하위 폴더 금지), 지점별 톡톡 URL 포함
 │   ├── gunpo.md
 │   ├── pyeongtaek.md
-│   └── hwaseong-byeongjeom.md
+│   ├── hwaseong-byeongjeom.md
+│   └── hwaseong-byeongjeom-studyroom.md
 ├── _layouts/  default.html · home.html · branch.html
 ├── _includes/ head.html · header.html · footer.html · analytics.html · icon.html
 │              talktalk-url.html · talktalk-link.html · talktalk-picker.html · talktalk-icon.html · talktalk-button.html · talktalk-float.html
@@ -205,10 +212,10 @@ cakel.github.io/
 ├── assets/
 │   ├── css/main.css
 │   ├── js/main.js
-│   ├── fonts/                  # (R4 ②) OVHeading-Bold.woff2(Gmarket Sans Bold 서브셋) + OFL-GmarketSans.txt
+│   ├── fonts/                  # (R4 ②) OVHeading-Bold.woff2(Gmarket Sans Bold 서브셋) + OFL-GmarketSans.txt, 본문 OVBody-Variable.woff2·OVBody-Variable-ext.woff2(§2) + OFL-Pretendard.txt
 │   └── images/
-│       ├── common/             # hero, og.png, favicon.svg, talktalk.png(2026-12-08: talk.naver.com 파비콘 192px, Q4)
-│       └── branches/<slug>/    # 지점별 사진
+│       ├── common/             # hero.webp·hero-800.webp(CC0), og.png, favicon.svg, pattern-grid.svg(CSS 전용 장식), talktalk.png(2026-12-08: talk.naver.com 파비콘 192px, Q4)
+│       └── branches/<slug>/    # 지점별 사진: thumb.webp, hero.webp·hero-800.webp, og.jpg, <번호>-<이름>.webp·-600.webp
 └── docs/                       # 의도·스펙·수정 가이드. 빌드 제외(사이트에는 안 나옴)
                                 #  ※ 저장소가 public이라 GitHub에서는 누구나 볼 수 있음
 ```
@@ -228,7 +235,8 @@ cakel.github.io/
 | 메인 | `/` |
 | 군포점 | `/gunpo/` |
 | 평택점 | `/pyeongtaek/` |
-| 화성병점점 | `/hwaseong-byeongjeom/` |
+| 화성병점점 회의실 | `/hwaseong-byeongjeom/` |
+| 화성병점점 스터디룸 | `/hwaseong-byeongjeom-studyroom/` |
 | 404 | `/404.html` |
 
 - 지점 파일명 = 슬러그 = URL. **영문 소문자·숫자·하이픈만**, 확장자 `.md`, `_branches/` 바로 아래에만.
@@ -237,7 +245,7 @@ cakel.github.io/
 - 지점 삭제(폐점)는 허용하되 **최소 1개**는 있어야 한다(검증 규칙 1). 세 지점의 존재는 강제하지 않는다.
 
 ### 기존 파일 처리와 브랜치
-- 작업은 `feature/officevalley` 브랜치에서 한다. T12 전까지 **`master`는 동결**(소유자의 github.com 편집 포함). 동결 중 `master`에 push하면 legacy 빌더가 공개 배포하기 때문이다.
+- 작업은 `feature/officevalley` 브랜치에서 한다. T12 전까지 **`master`는 동결**(소유자의 github.com 편집 포함). 동결 중 `master`에 push하면 legacy 빌더가 공개 배포하기 때문이다. T12는 2026-12-08에 끝났고, 2026-12-10부터 모든 변경(소유자 콘텐츠 수정 포함)은 master에 직접 push하지 않고 `feature/officevalley` → `master` PR로만 반영한다(AI 리뷰 `.github/workflows/ai-review.yml` 뒤 사용자가 merge commit으로 머지, HANDOFF §4).
 - T1에서 `git ls-files`로 전체 목록을 확인하고, `docs/`를 제외한 To-Do 사이트 파일(현재 `index.html`, `style.css`, `js/`, `img/`)을 삭제한다.
 - To-Do 사이트의 마지막 커밋 `8ef7c51`에 T1에서 태그 `todo-site-final`을 붙인다(전환 롤백 기준점, R5).
 
@@ -319,7 +327,7 @@ hero:
   image: /assets/images/common/hero.webp        # 필수
   image_small: /assets/images/common/hero-800.webp   # 선택. 같은 사진을 가로 800px로 줄인 휴대폰용(srcset 800w). 경로 규칙은 image와 같다(검증 규칙 5)
   cta_label: "톡톡으로 상담하기"                 # 필수
-  # 부제는 지점 목록(short)에서 자동 생성: "군포 · 평택 · 화성병점"
+  # 부제는 지점 목록(short)에서 자동 생성: "군포 · 평택 · 병점 회의실 · 병점 스터디룸"
 features:                 # 1~6개. 각 항목 icon(선택), title(필수), text(필수)
   - icon: wifi
     title: "인터넷"
@@ -340,9 +348,9 @@ short: 군포                       # 필수. 메뉴·히어로 부제용 짧은
 description: "금정역 도보 5분, 1인실부터 10인실까지"   # 필수. 카드 요약·meta description (지점끼리 달라야 함)
 order: 1                          # 필수. 정수(따옴표 없이), 지점끼리 중복 불가
 region: 경기 군포시                # 필수
-thumbnail: /assets/images/branches/gunpo/thumb.svg    # 필수. 메인·다른 지점 카드 사진 (4:3으로 잘려 표시)
+thumbnail: /assets/images/branches/gunpo/thumb.webp    # 필수. 메인·다른 지점 카드 사진 (4:3으로 잘려 표시)
 hero_image: /assets/images/branches/gunpo/hero.svg    # 필수. 지점 페이지 상단 배경 사진 (화면 크기에 맞춰 잘려 표시)
-# image: /assets/images/branches/gunpo/og.png         # 선택. 공유 미리보기(1200×630 권장). 쓰지 않을 때는 키를 아예 지움(빈 값 금지)
+# image: /assets/images/branches/gunpo/og.jpg         # 선택. 공유 미리보기(1200×630 권장). 쓰지 않을 때는 키를 아예 지움(빈 값 금지)
 address: "(임시) 경기도 군포시 ..."   # 필수
 map_url: "https://map.naver.com/p/search/..."   # 선택. https://map.naver.com/ 또는 https://naver.me/ 로 시작. 없으면 지도 버튼 숨김
 map_latlng: [37.3636107, 126.9405996]   # 선택(2026-12-09). 페이지 안 지도의 [위도, 경도], 따옴표 없는 숫자. site.yml의 Client ID도 있어야 지도가 나옴
@@ -358,7 +366,7 @@ facilities:                       # 선택. 각 항목 label 필수, icon 선택
   - icon: meeting
     label: 회의실
 gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필수 (4:3으로 잘려 표시)
-  - src: /assets/images/branches/gunpo/01.svg
+  - src: /assets/images/branches/gunpo/01-entrance.webp
     alt: "군포점 라운지"
 ---
 본문(Markdown): 지점 소개 자유 서술. 본문 이미지는 표준 Markdown `![설명](/assets/...)` (루트 배포 전용, §7).
@@ -376,8 +384,8 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
   | 지점 카드 `thumbnail` | 4:3 | `width="800" height="600"` |
   | 지점 히어로 `hero_image`, 메인 히어로 | 배경(컨테이너를 꽉 채움) | `width="1600" height="900"` |
   | 갤러리 | 4:3 | `width="1200" height="900"` |
-  - (2026-12-10) 갤러리·지점 배경 사진은 같은 폴더에 `<이름>-600.webp`·`hero-800.webp`가 있으면 `srcset`(600w/1200w, 800w/1600w)으로 함께 내보낸다(`_plugins/responsive_variant.rb`의 `responsive_variant` 필터, 파일이 없으면 원본만). 실사이트 Lighthouse "이미지 전송 개선" 대응.
   | 톡톡 아이콘 | `talktalk_icon_size` | 데이터 값 |
+  - (2026-12-10) 갤러리·지점 배경 사진은 같은 폴더에 `<이름>-600.webp`·`hero-800.webp`가 있으면 `srcset`(600w/1200w, 800w/1600w)으로 함께 내보낸다(`_plugins/responsive_variant.rb`의 `responsive_variant` 필터, 파일이 없으면 원본만). 메인 히어로는 `home.yml`의 `hero.image_small`(800w)로 같은 효과를 낸다.
 
 - Markdown 본문 이미지는 크기 속성이 없으므로 `.prose img { max-width: 100%; height: auto; }`로 표시하고 레이아웃 이동은 감수한다(§8 진단에서 본문 이미지 제외). 수정 가이드에 "본문 이미지는 꼭 필요할 때만" 적는다.
 
@@ -390,10 +398,10 @@ gallery:                          # 필수. 1개 이상. 각 항목 src·alt 필
 2. **지점 필수 필드 — 원본 front matter 기준:** Jekyll은 `title`이 없으면 파일명으로 자동으로 채우므로(`Document#populate_title`), 필수 키는 **각 파일의 원본 front matter를 다시 읽어** 확인한다. 읽기는 Jekyll과 같은 방식(`site.file_read_opts`, `Jekyll::Document::YAML_FRONT_MATTER_REGEXP`로 추출, `SafeYAML.load`)을 재사용한다(CRLF 파일에서 Jekyll과 판정이 어긋나지 않게). `title`, `short`, `description`, `region`, `address`는 비어 있지 않은 문자열. `thumbnail`, `hero_image`는 이미지 경로. **키 허용 목록:** 원본 front matter의 키는 위 스키마의 키(`title short description order region thumbnail hero_image image address map_url map_latlng talktalk_url hours transport plans facilities gallery`)만 허용한다(`talktalk_url`은 2026-12-08 사용자 결정으로 추가, 형식은 규칙 8. `map_latlng`는 2026-12-09 사용자 결정으로 추가, 형식은 규칙 6). 그 밖의 키는 "알 수 없는 키 — 오타인지 확인하세요(예: hour → hours)"로 실패. Jekyll 동작을 바꾸는 키(`permalink`, `layout`, `published`, `sitemap`, `noindex`, `canonical_url`, `date`, `lang` 등)도 이 규칙으로 막힌다. 목록 항목의 하위 키(`plans[]`, `facilities[]`, `gallery[]`)도 스키마의 키만 허용. 출력 URL이 `/<슬러그>/`인지도 확인.
 3. **`order`:** 정수(원본 기준), 지점끼리 중복 없음.
 4. **목록 필드:** `plans`(목록, 1개 이상, 각 항목은 맵이고 `name`·`price` 문자열), `gallery`(목록, 1개 이상, 각 `src`·`alt`), `facilities`(목록, 각 `label`), `transport`(문자열 목록). 선택 문자열 `hours`는 있으면 문자열.
-5. **이미지 경로:** 지점 `thumbnail`·`hero_image`·`image`·`gallery[].src`, `home.yml` `hero.image`, `defaults`의 `image`는 `/assets/images/`로 시작하고, 확장자가 `.jpg .jpeg .png .webp .svg` 중 하나(공유 미리보기용인 지점 `image`와 defaults `image`는 `.jpg .jpeg .png`만 — 메신저·SNS가 SVG·일부 WebP를 표시하지 않음)이며, **`site.static_files`의 `relative_path`(`\`를 `/`로 바꾼 값)와 대소문자까지 정확히 일치**하는 파일이 있다. (Ruby의 `StaticFile#path`는 OS 절대 경로이므로 쓰지 않는다.) `image` 키가 있으면 빈 값 금지.
+5. **이미지 경로:** 지점 `thumbnail`·`hero_image`·`image`·`gallery[].src`, `home.yml` `hero.image`·`hero.image_small`(선택), `defaults`의 `image`는 `/assets/images/`로 시작하고, 확장자가 `.jpg .jpeg .png .webp .svg` 중 하나(공유 미리보기용인 지점 `image`와 defaults `image`는 `.jpg .jpeg .png`만 — 메신저·SNS가 SVG·일부 WebP를 표시하지 않음)이며, **`site.static_files`의 `relative_path`(`\`를 `/`로 바꾼 값)와 대소문자까지 정확히 일치**하는 파일이 있다. (Ruby의 `StaticFile#path`는 OS 절대 경로이므로 쓰지 않는다.) `image` 키가 있으면 빈 값 금지.
 6. **외부 링크:** `map_url`은 비어 있거나, `URI.parse` 결과가 `scheme == "https"`, 호스트가 `map.naver.com`·`m.map.naver.com`·`place.naver.com`·`m.place.naver.com`·`naver.me` 중 하나, 경로가 `/`보다 길고, `userinfo`가 없고, 문자열에 공백·따옴표·`<`·`>`가 없다. 한글 등 비ASCII 문자는 허용하지 않으며, 오류 메시지에 "브라우저 주소창에서 복사한 `%`로 인코딩된 주소를 그대로 붙여 넣으세요"를 안내한다.
    - **`map_latlng`(2026-12-09 사용자 결정):** 비어 있으면(키 없음·`nil`·공백 문자열) 통과("없음" — 그 지점은 지도 상자 없이 버튼만). 값이 있으면 원소 2개의 목록 `[위도, 경도]`이고, 둘 다 따옴표 없는 숫자(정수 또는 실수, 유한값 — 따옴표 친 문자열·`true`·`.nan`은 실패)이며, 위도 33~39·경도 124~132(한국 범위 — 위도·경도를 바꿔 쓰면 이 검사로 실패하고 메시지가 순서를 확인하라고 안내)여야 한다. 위반은 `[규칙 6] _branches/<슬러그>.md:`로 보고.
-7. **`home.yml`:** 최상위 키는 `hero features faq bottom_cta`만, `hero`는 `title image cta_label`, `bottom_cta`는 `title cta_label`, 항목 하위 키도 스키마 키만(그 밖은 "알 수 없는 키" 실패). 최상위·`hero`·`bottom_cta`는 맵, `features`는 목록(1~6개), `faq`는 없거나 목록. 각 필수 항목은 비어 있지 않은 문자열.
+7. **`home.yml`:** 최상위 키는 `hero features faq bottom_cta`만, `hero`는 `title image image_small cta_label`(`image_small`은 선택), `bottom_cta`는 `title cta_label`, 항목 하위 키도 스키마 키만(그 밖은 "알 수 없는 키" 실패). 최상위·`hero`·`bottom_cta`는 맵, `features`는 목록(1~6개), `faq`는 없거나 목록. 각 필수 항목은 비어 있지 않은 문자열.
 8. **`site.yml`:** 최상위는 맵이고 키는 스키마 키(`talktalk_url require_talktalk talktalk_icon talktalk_icon_size naver_maps_client_id phone analytics business`)만, `analytics`·`business`의 하위 키도 스키마 키만. `require_talktalk`은 없거나 true/false. `analytics`·`business`는 없거나 맵, 그 안의 값은 없거나 문자열. `talktalk_icon_size`만 목록.
    - `talktalk_url`(`site.yml`의 공통 예비 주소와 **지점 front matter의 `talktalk_url`** — 2026-12-08 사용자 결정, 둘 다 이 규칙으로 같은 함수가 검사하고 위반은 `[규칙 8] <파일>:`로 보고): 비어 있으면 통과("없음"). 비어 있지 않으면 문자열이어야 하고, `strip`한 값을 Ruby `URI.parse`로 `scheme == "https"`, `host == "talk.naver.com"`, 경로가 `/`보다 김, 문자열 전체에 공백·따옴표·`<`·`>`가 없음. 쿼리·프래그먼트는 허용.
    - `analytics.ga4_id`: 비어 있거나 `\AG-[A-Z0-9]+\z`. `analytics.naver_wcs_id`: 비어 있거나 `\A[A-Za-z0-9_]+\z`.
@@ -724,7 +732,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
   - 검증 산출물은 저장소 밖(`mktemp -d`)에 저장
   - 테스트용 임시 데이터(긴 문자열, 임시 지점, 설정 변형, 깨진 링크)는 확인 후 즉시 원복
 - **먼저 묻기 (Ask first)**
-  - 모든 push (`master`는 즉시 공개 배포, 다른 브랜치도 public 저장소에 공개)
+  - 모든 push (`master`는 PR 머지로만 바뀌고 머지 즉시 공개 배포, 다른 브랜치도 public 저장소에 공개)
   - 새 플러그인·외부 스크립트·폰트 추가, 분석 도구 활성화
   - 배포 워크플로의 검사 항목 완화·제거, 저장소·Pages 설정 변경
   - URL 구조(슬러그) 변경
@@ -733,7 +741,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
   - 비밀 값을 저장소에 커밋
   - 문의 폼·개인정보 수집·결제 기능 (범위 밖)
   - 톡톡 URL 없이 첫 배포 (§11 Q7)
-  - T12 전에 `master`에 push
+  - `master`에 직접 push (T12 전에는 동결, 2026-12-10부터는 PR로만 — HANDOFF §4)
 
 ---
 
@@ -763,13 +771,13 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 | Q6 | CI/CD | GitHub Actions 배포 승인. |
 | Q7 | 첫 배포 시점 | 톡톡 URL을 받은 뒤 첫 배포(T12). |
 | Q8 | 빌드 구성 | Jekyll 4.4 + linkinator. `github-pages` gem·html-proofer 사용 안 함. |
-| Q9 | 톡톡 계정 (2026-12-08 사용자 결정) | 지점마다 따로(군포 `wcst7v`, 평택 `wcea5e`, 화성병점 `wgm3vua`). 지점 front matter `talktalk_url`, 공통 `talktalk_url`은 예비 주소. 메인·404는 **지점 선택**, 지점 페이지는 그 지점으로 바로. `require_talktalk: true`(첫 배포 조건, 지점마다 유효 URL). |
+| Q9 | 톡톡 계정 (2026-12-08 사용자 결정) | 지점마다 따로(군포 `wcst7v`, 평택 `wcea5e`, 화성병점 `wgm3vua`). 지점 front matter `talktalk_url`, 공통 `talktalk_url`은 예비 주소. 메인·404는 **지점 선택**, 지점 페이지는 그 지점으로 바로. `require_talktalk: true`(첫 배포 조건, 지점마다 유효 URL). 2026-12-09 화성병점 스터디룸 `w4og0o` 추가(화성병점을 두 페이지로 나눈 임시 결정). |
 
 ## 12. 남은 확인 사항
 
 | # | 내용 | 처리 |
 |---|---|---|
-| R1 | Pages 배포 전환 | 현재 legacy(`master` `/`), `https_enforced: false`(실측: `http://`가 200). T12에서 `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`로 전환, 배포 후 `-F https_enforced=true`. |
+| R1 | Pages 배포 전환 | **처리 완료(T12, 2026-12-08):** `build_type: workflow`, `https_enforced: true`(2026-12-10 `gh api` 확인, 사용자 지정 도메인 없음). 전환 전에는 legacy(`master` `/`), `https_enforced: false`(실측: `http://`가 200)였다. T12에서 `gh api -X PUT repos/cakel/cakel.github.io/pages -f build_type=workflow`로 전환, 배포 후 `-F https_enforced=true`. |
 | R2 | 톡톡 URL·공식 아이콘 | **URL: 2026-12-08 소유자 제공 — 지점마다 하나씩**(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 `https://talk.naver.com/ct/wgm3vua`, 2026-12-09 화성병점 스터디룸 `https://talk.naver.com/ct/w4og0o` 추가). 지점 front matter에 넣었고 검증 규칙 8을 그대로 통과했다(production 빌드, 규칙 수정 불필요). **T12 ①에서 할 일: 네 URL을 브라우저에서 하나씩 열어 각각 상담 대화 화면이 뜨는지 확인**(링크 검사는 외부 URL을 검사하지 않음). URL을 새로 받거나 바꿀 때도 검증 규칙 8을 통과하는지 먼저 보고, 통과하지 못하면 URL을 자르지 말고 규칙을 실제 형식에 맞게 고친다. 아이콘은 나중에 넣어도 됨(임시 버튼). |
 | R3 | 네이버 톡톡 아이콘 사용 가이드 | **2026-12-08: 사용자가 talk.naver.com 파비콘 사용을 결정(Q4).** 이 파일은 네이버의 "상담 버튼용" 배포 이미지가 아니므로, 네이버 톡톡 파트너센터에서 공식 버튼 이미지·사용 가이드를 받게 되면 아래 기준으로 교체를 검토한다. 파일을 받을 때 함께 확인. §6 플로팅 버튼 규칙보다 우선. 결과로 `talktalk_icon_size`와 라벨 결합 여부 확정. 원본은 표시 크기의 2배 이상 해상도로 받는다(Lighthouse `image-size-responsive`). |
 | R4 | Gmarket Sans 라이선스 | T2에서 제작사 원문으로 **셀프 호스팅·woff2 변환·서브셋** 허용 여부 확인, 라이선스 파일은 `.txt`로 저장(`.html`이면 링크 검사 도달성에 걸림). ① 셀프 호스팅 또는 변환 불허 → Pretendard 단일 폰트. ② 서브셋 허용 → **KS X 1001 한글 2,350자 + ASCII·문장부호**로 서브셋 후 preload. ③ 서브셋 불허 → 전체 woff2를 preload 없이 `font-display: swap`으로만, 성능 기준 미달 시 Pretendard 단일로 전환.<br>**T2 결정 (2026-12-07): 분기 ②.** 근거: 제작사 페이지(https://corp.gmarket.com/fonts/)가 "SIL Open Font License에 따라 개인 또는 기업이 영리적, 비영리적 목적으로 자유롭게 사용"이라고 밝히고, 배포 TTF(`GmarketSansTTF.zip`)의 name 테이블 라이선스 원문이 OFL 1.1 + **예약 폰트 이름(RFN) "Gmarket Sans Font"** 다. OFL은 수정(서브셋·형식 변환 포함 — OFL FAQ 2.2·2.6)과 재배포·셀프 호스팅(FAQ 2.1)을 허용하지만, 조건 3에 따라 **수정본은 예약 이름을 쓸 수 없다**(한국어 요약도 "수정 시 'G마켓산스 폰트'라는 명칭은 사용할 수 없습니다"). 그래서 서브셋 woff2의 name 테이블과 CSS `font-family`를 **`"OV Heading"`** 으로 바꿨다(계획의 `"GmarketSans"`에서 변경 — 예약 이름과 겹치는 이름을 피함). 결과물: `assets/fonts/OVHeading-Bold.woff2`(GmarketSansTTFBold.ttf → KS X 1001 한글 2,350자 + ASCII + 문장부호 일부, hinting 제거, 약 111KB), `assets/fonts/OFL-GmarketSans.txt`(수정 내역 + 원 저작권 표시 + OFL 원문). 만드는 방법: `uv run --with fonttools --with brotli`로 fontTools `subset`(flavor woff2, name ID 전체 유지 후 1·3·4·6 교체(3은 `1.000;OVHeading-Bold`로 원본 이름 없이), 10은 수정 고지 문구로 교체, 원본에서 RFN이 들어간 16·17·7 제거, 원본에 있던 ko-KR(1042) ID 2 `Regular`는 영문 `Bold`와 어긋나 제거, OS/2 fsSelection·head macStyle을 Bold로 맞춤 — 렌더링에는 영향 없음). `head.html`에서 preload, `@font-face`는 `font-weight: 700`, `font-display: swap`. 검증 규칙 10의 "R4 결과에 따른 폰트 파일" = 위 두 파일. |
