@@ -1,7 +1,7 @@
 # 핸드오프: 오피스 밸리 사이트 (첫 배포 끝남, 실제 지점 정보 반영을 다음 배포로 올릴 차례)
 
-- 갱신: 2026-12-09. T0~T12가 모두 끝났다. **첫 배포(T12)는 2026-12-08에 했다.** 첫 master deploy는 `2b44c75`(PR #1 merge), 그 뒤 master는 `f7bca70`까지 deploy가 성공했다. Pages는 Actions 방식(`build_type: workflow`)이고 HTTPS 강제(`https_enforced: true`)도 켜져 있다(2026-12-09 `gh api`로 확인). `https://cakel.github.io/`에는 오피스 밸리 사이트가 나온다
-- `feature/officevalley`에는 master 이후의 작업(군포·평택·화성병점 실제 정보, 페이지 안 네이버 지도, 화성병점 두 페이지)이 있고, 아직 master에 올리지 않았다. 사진 이력 정리는 끝났다(§4). 소유자 확인이 필요한 내용은 [docs/owner-check.md](owner-check.md)에 모았다
+- 갱신: 2026-12-09. T0~T12가 모두 끝났다. **첫 배포(T12)는 2026-12-08에 했다.** 첫 master deploy는 `2b44c75`(PR #1 merge), 그 뒤 master는 `1e693b9`까지 deploy가 성공했다(2026-12-10, 지점 4개 실제 정보·페이지 안 지도·메인 CC0 사진 공개, run 48333719917). Pages는 Actions 방식(`build_type: workflow`)이고 HTTPS 강제(`https_enforced: true`)도 켜져 있다(2026-12-09 `gh api`로 확인). `https://cakel.github.io/`에는 오피스 밸리 사이트가 나온다
+- 2026-12-10에 군포·평택·화성병점(회의실·스터디룸) 실제 정보와 페이지 안 네이버 지도를 보수적인 내용으로 공개했다. 소유자 확인이 필요한 내용은 [docs/owner-check.md](owner-check.md)에 모았고, 답이 오면 고쳐서 다시 배포한다. 사진은 요청이 오면 새 사진을 검수(안내문 속 비밀번호·연락처, 얼굴, 상표)한 뒤 바꾼다.
 - **새 clone 전에:** 이 문서와 가린 사진을 포함해 모든 변경이 `feature/officevalley`에 커밋·push되어 있어야 한다. 원래 PC에서 `git ls-remote origin refs/heads/feature/officevalley`가 `git rev-parse HEAD`와 같은지 확인한다. 다르면 새 clone에 최신 상태가 빠져 있다
 - 롤백 태그 `todo-site-final`(8ef7c51, 예전 To-Do 사이트)은 원격에 있다. PR #1은 2026-12-08 merge됨
 - 근거 문서: [의도](intent/officevalley.md) · [스펙 v13](spec/officevalley-site.md) · [계획 v13](spec/officevalley-plan.md) · [콘텐츠 수정 가이드](EDITING.md)
