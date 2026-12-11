@@ -201,6 +201,7 @@ function selfTest() {
   eq('옮긴 주소(대소문자·따옴표 없음)', isRedirectHtml('<META HTTP-EQUIV=Refresh content="0; url=/a/">'), true);
   eq('옮긴 주소(일반 페이지)', isRedirectHtml('<head><meta name="description" content="refresh"></head>'), false);
   eq('옮긴 주소(다른 http-equiv)', isRedirectHtml('<meta http-equiv="refresh-x" content="1">'), false);
+  eq('옮긴 주소(뒤에 다른 속성)', isRedirectHtml('<meta http-equiv="refresh" charset="utf-8" content="0; url=/a/">'), true);
   // 건너뛰기 정규식 (--base): 같은 호스트는 검사, 접두어만 같은 다른 호스트는 건너뜀
   const skip = new RegExp(`^https?://(?!${escapeRegex('cakel.github.io')}(?:[/:]|$))`);
   eq('건너뛰기(base) 같은 호스트', skip.test('https://cakel.github.io/gunpo/'), false);

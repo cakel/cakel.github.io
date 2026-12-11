@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="400" viewBox="0 0 820 400" role="img" aria-labelledby="t d">
   <title id="t">화성 병점점 페이지 구성 변경</title>
-  <desc id="d">지금은 화성병점점 회의실 페이지(/hwaseong-byeongjeom/)와 화성병점점 스터디룸 페이지(/hwaseong-byeongjeom-studyroom/) 두 개다. 스터디룸 페이지에는 스터디룸 2인실·3인실과 독서실이 함께 있다. 바꾼 뒤에는 화성 병점점 페이지(/hwaseong-byeongjeom/)에 회의실, 사무실 대여(상주), 스터디룸 2인실·3인실을 두고 주소 두 곳(1지점 제일타운, 2지점 미라클 프라자)을 적는다. 독서실은 화성 병점점 독서실 페이지(/hwaseong-byeongjeom-reading-room/)로 옮기고, 옛 주소 /hwaseong-byeongjeom-studyroom/은 새 독서실 페이지로 자동 이동한다.</desc>
+  <desc id="d">지금은 화성병점점 회의실 페이지(/hwaseong-byeongjeom/)와 화성병점점 스터디룸 페이지(/hwaseong-byeongjeom-studyroom/) 두 개다. 스터디룸 페이지에는 스터디룸 2인실·3인실과 독서실이 함께 있다. 바꾼 뒤에는 화성 병점점 페이지(/hwaseong-byeongjeom/)에 회의실, 사무실 대여(상주), 2인·3인 스터디룸을 두고 주소 두 곳(1지점 제일타운, 2지점 미라클 프라자)을 적는다. 독서실은 화성 병점점 독서실 페이지(/hwaseong-byeongjeom-reading-room/)로 옮기고, 옛 주소 /hwaseong-byeongjeom-studyroom/은 새 독서실 페이지로 자동 이동한다.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#0b2f8a"/>
@@ -33,7 +33,7 @@
     <text x="490" y="110" font-size="15" font-weight="700">화성 병점점</text>
     <text x="490" y="132" font-size="13" fill="#5b6275">/hwaseong-byeongjeom/</text>
     <text x="490" y="160" font-size="13">회의실 · 사무실 대여 (상주)</text>
-    <text x="490" y="180" font-size="13">스터디룸 2인실 · 3인실</text>
+    <text x="490" y="180" font-size="13">2인 · 3인 스터디룸</text>
     <text x="490" y="200" font-size="13">주소 두 곳 (1지점 · 2지점)</text>
 
     <!-- 바꾼 뒤: 독서실 페이지 -->
