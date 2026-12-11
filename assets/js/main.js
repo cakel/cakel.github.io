@@ -10,16 +10,19 @@
       - 마크업은 JS 없이도 키보드로 스크롤되도록 tabindex="0"을 가진다.
       - 실제로 가로 스크롤이 생길 때(모바일)만 tabindex를 두고, 스크롤이 없는 그리드(640px 이상)에서는
         아무 동작 없는 탭 정지가 되지 않게 지운다. 창 크기가 바뀌면 다시 판단한다.
-   3. 상담 버튼 클릭 이벤트 (스펙 §6 "분석", §7 공통 규칙)
-      - data-track="talktalk_click"인 모든 상담 링크(float·hero·cta·branch-hero, 지점 선택 상자의 항목) 클릭 시
-        gtag('event', 'talktalk_click', { location, branch })를 보낸다.
+   3. 상담·전화 버튼 클릭 이벤트 (스펙 §6 "분석", §7 공통 규칙)
+      - data-track이 있는 링크를 누르면 그 값을 이벤트 이름으로 gtag('event', <data-track>, { location, branch })를 보낸다.
+        talktalk_click: 모든 톡톡 상담 링크(float·hero·cta·branch-hero, 지점 선택 상자의 항목)
+        phone_click: 전화 링크(플로팅 전화 버튼 float, 지점 히어로 "전화 문의" branch-hero, 전화 지점 선택 항목) — 2026-12-11
       - 지점 선택 상자를 여는 버튼(<summary>)에는 data-track이 없으므로 여는 클릭은 집계되지 않는다.
       - gtag는 GA4 ID가 설정된 production 빌드에만 있으므로 typeof 검사로 오류를 막는다.
-   4. 톡톡 지점 선택 상자 (_includes/talktalk-picker.html, 스펙 §6 — 2026-12-08 사용자 결정)
+   4. 지점 선택 상자 — 톡톡(_includes/talktalk-picker.html, 스펙 §6 — 2026-12-08 사용자 결정)과
+      플로팅 전화(_includes/phone-float.html, 2026-12-11). 둘 다 <details data-tt-picker>라 아래 처리를 함께 받는다
+      (하나를 열면 다른 상자는 닫히므로 톡톡·전화 목록이 함께 열려 있지 않다).
       - <details data-tt-picker>는 JS 없이도 Enter·Space·클릭으로 열리고 닫힌다. 여기서는 다음만 더한다:
         <summary>에 aria-expanded 동기화, 하나를 열면 다른 상자는 닫기, Escape로 닫고 그 상자의 버튼으로 포커스 복귀,
         상자 바깥 클릭·항목(링크) 선택 시 닫기, 상자를 열면 모바일 메뉴 닫기,
-        열린 플로팅 목록 높이를 <body>의 --tt-panel-h로 넣기(CSS 16절이 그만큼 푸터 아래 여백을 늘려 페이지 끝 마지막 줄을 가리지 않게).
+        열린 플로팅 목록(톡톡·전화) 높이를 <body>의 --tt-panel-h로 넣기(CSS 16절이 그만큼 푸터 아래 여백을 늘려 페이지 끝 마지막 줄을 가리지 않게).
       - Escape는 한 번에 하나만 처리한다: 포커스가 열린 상자 안에 있으면 그 상자만 닫고 그 버튼으로 포커스를 돌린 뒤
         preventDefault — 메뉴 처리(1번)는 e.defaultPrevented면 건너뛴다. 포커스가 상자 밖에 있으면 상자는 닫되 포커스는 옮기지 않는다
         (아무 곳에도 포커스가 없을 때만 버튼으로). 상자 처리는 capture 단계라 메뉴 처리보다 먼저 돈다.
@@ -35,6 +38,14 @@
       - 주소의 키 이름은 ncpKeyId(2025년 콘솔 통합 뒤 새로 받은 Client ID용). 예전 키는 ncpClientId였지만 새 키에는 쓰지 않는다.
       - 지도는 마우스 휠로 확대·축소하지 않는다(scrollWheel: false) — 페이지를 스크롤하다 지도에 갇히지 않게.
         대신 +·- 확대 버튼을 켠다(zoomControl: true, 기본값은 꺼짐).
+      - 휴대폰·태블릿(주 입력이 손가락 = CSS (pointer: coarse))에서는 지도를 고정한다(2026-12-11 사용자 결정):
+        draggable·pinchZoom: false, disableDoubleTapZoom·disableTwoFingerTapZoom: true. 지도 위를 한 손가락으로 밀면
+        지도 대신 페이지가 스크롤된다. +·- 버튼과 "네이버 지도에서 보기" 버튼은 그대로다. 상자에는 표시로 data-touch="static"을 붙인다.
+        CSS touch-action은 손대지 않는다: 네이버가 만든 요소는 모두 auto이고(2026-12-11 실측), 끌기를 끄면 SDK가 터치를
+        막지 않아 페이지가 스크롤된다. pan-x pan-y 등으로 바꾸면 지도 위에서 페이지 두 손가락 확대까지 막혀서 넣지 않았다.
+        실측(Chrome 159 headless, 375×800 터치 흉내): 지도 위에서 위로 150px 밀면 페이지가 130~180px 내려가고 지도는 그대로,
+        +버튼을 누르면 확대됨. 같은 조건에서 끌기를 켠 지도(대조군)는 페이지가 움직이지 않고 지도가 끌렸다.
+        터치 화면 노트북처럼 마우스가 주 입력이면 PC와 같이 끌 수 있다.
       - 스크립트를 못 받거나(error), 지도 생성 중 오류가 나거나, 네이버가 인증 실패를 알리면(window.navermap_authFailure)
         만든 지도가 있으면 map.destroy()로 이벤트까지 지운 뒤 상자 안을 짧은 안내 문구로 바꾼다.
         아래 "네이버 지도에서 보기" 버튼은 그대로 남고, 버튼이 없는 지점(map_url 없음)이면 버튼 안내 문장은 뺀다.
@@ -138,10 +149,12 @@
   'use strict';
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest && e.target.closest('[data-track="talktalk_click"]');
+    var el = e.target.closest && e.target.closest('[data-track]');
     if (!el) return;
+    var name = el.getAttribute('data-track');
+    if (name !== 'talktalk_click' && name !== 'phone_click') return;
     if (typeof window.gtag === 'function') {
-      window.gtag('event', 'talktalk_click', {
+      window.gtag('event', name, {
         location: el.getAttribute('data-location') || '',
         branch: el.getAttribute('data-branch') || ''
       });
@@ -166,7 +179,7 @@
 
   // 열린 플로팅 목록의 실제 높이를 CSS에 알린다(푸터 아래 여백, CSS 16절)
   function measure() {
-    var open = document.querySelector('details.talktalk-float[open] .tt-picker__panel');
+    var open = document.querySelector('.float-stack details[open] .tt-picker__panel');
     if (open) document.body.style.setProperty('--tt-panel-h', Math.ceil(open.getBoundingClientRect().height) + 'px');
   }
 
@@ -195,7 +208,7 @@
       if (d.open) {
         closeAll(d);
         closeNav();
-        if (d.classList.contains('talktalk-float')) measure();
+        if (d.closest('.float-stack')) measure();
       }
     });
   }
@@ -289,12 +302,22 @@
     if (state !== 'loading') return;
     var maps = window.naver && window.naver.maps;
     if (!maps || typeof maps.Map !== 'function') { fail(); return; }
+    // 손가락이 주 입력인 기기(휴대폰·태블릿)에서는 지도를 고정해 밀면 페이지가 스크롤되게 한다(머리말 5번)
+    var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     try {
       for (var i = 0; i < boxes.length; i++) {
         var box = boxes[i];
         var center = new maps.LatLng(parseFloat(box.getAttribute('data-lat')), parseFloat(box.getAttribute('data-lng')));
         box.textContent = '';
-        var map = new maps.Map(box, { center: center, zoom: 16, scrollWheel: false, zoomControl: true });
+        var opts = { center: center, zoom: 16, scrollWheel: false, zoomControl: true };
+        if (touch) {
+          opts.draggable = false;
+          opts.pinchZoom = false;
+          opts.disableDoubleTapZoom = true;
+          opts.disableTwoFingerTapZoom = true;
+          box.setAttribute('data-touch', 'static');
+        }
+        var map = new maps.Map(box, opts);
         made.push(map);
         var marker = new maps.Marker({ position: center, map: map, clickable: false });
         hideMarkerLink(marker);

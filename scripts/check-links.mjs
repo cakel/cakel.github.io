@@ -112,6 +112,13 @@ export function parseUnlinkedHtml(text) {
   return items;
 }
 
+// 옮긴 주소 안내 페이지(_layouts/redirect.html, 검증 규칙 14)인지: <meta http-equiv="refresh">가 있는 HTML.
+// 이런 페이지는 사이트 안에서 링크되지 않으므로(옛 주소) 시작 경로로 따로 넣어 검사한다 —
+// 그러면 페이지 자체가 도달 확인되고, 화면의 "새 페이지로 이동" 링크(새 주소)가 깨지지 않았는지도 검사된다.
+export function isRedirectHtml(text) {
+  return /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh["'\s>\/]/i.test(String(text));
+}
+
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -189,6 +196,11 @@ function selfTest() {
   eq('설정 파서(흐름)', JSON.stringify(parseUnlinkedHtml('a: 1\nunlinked_html: ["google*.html", \'admin/\']   # 주석\n')), JSON.stringify(['google*.html', 'admin/']));
   eq('설정 파서(블록)', JSON.stringify(parseUnlinkedHtml('unlinked_html:\n  - google*.html\n  - "admin/"\nnext: 1\n')), JSON.stringify(['google*.html', 'admin/']));
   eq('설정 파서(없음)', JSON.stringify(parseUnlinkedHtml('title: x\n')), '[]');
+  // 옮긴 주소 안내 페이지 판정
+  eq('옮긴 주소(refresh)', isRedirectHtml('<head><meta http-equiv="refresh" content="0; url=/a/"></head>'), true);
+  eq('옮긴 주소(대소문자·따옴표 없음)', isRedirectHtml('<META HTTP-EQUIV=Refresh content="0; url=/a/">'), true);
+  eq('옮긴 주소(일반 페이지)', isRedirectHtml('<head><meta name="description" content="refresh"></head>'), false);
+  eq('옮긴 주소(다른 http-equiv)', isRedirectHtml('<meta http-equiv="refresh-x" content="1">'), false);
   // 건너뛰기 정규식 (--base): 같은 호스트는 검사, 접두어만 같은 다른 호스트는 건너뜀
   const skip = new RegExp(`^https?://(?!${escapeRegex('cakel.github.io')}(?:[/:]|$))`);
   eq('건너뛰기(base) 같은 호스트', skip.test('https://cakel.github.io/gunpo/'), false);
@@ -208,7 +220,7 @@ function selfTest() {
     for (const f of failures) console.error(`  - ${f}`);
     return 1;
   }
-  console.log('자체 검사 통과 (URL 정규화, unlinked_html 매칭, 설정 파서, 건너뛰기 정규식, 설정 url 호스트)');
+  console.log('자체 검사 통과 (URL 정규화, unlinked_html 매칭, 설정 파서, 옮긴 주소 판정, 건너뛰기 정규식, 설정 url 호스트)');
   return 0;
 }
 
@@ -434,7 +446,10 @@ async function runSite(dir, configFile) {
     console.error(`${dir}에 index.html 또는 404.html이 없습니다`);
     return 1;
   }
-  const links = await checkEach(['.', '404.html'], {
+  // 옮긴 주소 안내 페이지는 어디서도 링크되지 않으므로 시작 경로로 더한다(루트·404 다음, 이름 순)
+  const redirects = htmlFiles.filter(f => isRedirectHtml(fs.readFileSync(path.join(dir, f), 'utf8')));
+  if (redirects.length) console.log(`옮긴 주소 안내 페이지 ${redirects.length}개를 시작 경로로 더합니다: ${redirects.join(', ')}`);
+  const links = await checkEach(['.', '404.html', ...redirects], {
     serverRoot: dir,
     recurse: true,
     checkCss: true,

@@ -7,6 +7,7 @@
 {%- comment -%}
   --tt-size: 플로팅 상담 버튼의 세로 크기(talktalk-icon.html의 세로 값, 아이콘이 없으면 56).
   푸터가 이 값만큼 아래 여백을 두어 페이지 끝에서 버튼이 푸터 마지막 줄을 가리지 않게 한다(스펙 §6).
+  전화 플로팅 버튼이 있으면 CSS가 그 높이(56px)와 간격(12px)을 더한다(main.css 15절 --float-h).
 {%- endcomment -%}
 {%- capture tt_layout_icon -%}{%- include talktalk-icon.html -%}{%- endcapture -%}
 {%- assign tt_layout_icon = tt_layout_icon | strip | split: "|" %}
@@ -15,7 +16,7 @@
   {%- include header.html %}
   {{ content }}
   {%- include footer.html %}
-  {%- include talktalk-float.html %}
+  {%- include float-buttons.html %}
   <script src="{{ '/assets/js/main.js' | relative_url }}" defer></script>
   {%- include analytics.html part="body" %}
 </body>

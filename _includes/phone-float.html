@@ -1,0 +1,60 @@
+{%- comment -%}
+  전화 플로팅 버튼(2026-12-11 사용자 결정: 톡톡 플로팅 버튼 바로 위, 전화기 아이콘). float-buttons.html이 톡톡 버튼과 함께 감싼다.
+  - 지점 페이지(page.collection == "branches"): 그 지점 phone으로 바로 거는 tel: 링크. phone이 없으면 버튼 없음.
+  - 그 밖의 페이지(메인·404 등): 지점 선택 상자(톡톡 지점 선택과 같은 <details data-tt-picker> 구조라 main.js 4번이
+    열기·닫기·Escape·바깥 클릭·"하나만 열기"를 함께 처리한다).
+    phone이 있는 지점을 order 순으로 모으되, 같은 번호는 처음 나온 지점 하나만 남긴다(화성 병점점의 두 페이지가 같은 번호).
+      번호 0개 → site.yml의 phone이 있으면 그 번호로 바로 거는 링크, 없으면 버튼 없음
+      번호 1개 → 그 번호로 바로 거는 링크
+      번호 2개 이상 → 지점 선택 상자. 항목 글자는 "{지점명} {번호}"
+  - 전화 링크 규칙(스펙 §6): 표시는 phone | strip | escape, href는 tel: + 공백 제거.
+  - 분석: 링크(지점 선택 항목 포함)에 data-track="phone_click", data-location="float", data-branch. 상자를 여는 버튼에는 없음.
+{%- endcomment -%}
+{%- capture pf_inner -%}
+  <span class="phone-float__circle" aria-hidden="true">{% include icon.html name="phone" %}</span>
+  <span class="phone-float__label" aria-hidden="true">전화 걸기</span>
+{% endcapture -%}
+{%- if page.collection == "branches" -%}
+{%- assign pf_phone = page.phone | default: "" | strip -%}
+{%- if pf_phone != "" -%}
+<a class="phone-float" href="tel:{{ pf_phone | remove: ' ' | escape }}" data-track="phone_click" data-location="float" data-branch="{{ page.slug | escape }}" aria-label="전화 걸기 {{ pf_phone | escape }}">{{ pf_inner }}</a>
+{%- endif -%}
+{%- else -%}
+{%- assign pf_branches = site.branches | sort: "order" -%}
+{%- assign pf_seen = "|" -%}
+{%- assign pf_count = 0 -%}
+{%- for pf_b in pf_branches -%}
+{%- assign pf_p = pf_b.phone | default: "" | strip -%}
+{%- assign pf_key = pf_p | remove: " " | prepend: "|" | append: "|" -%}
+{%- if pf_p != "" -%}{%- unless pf_seen contains pf_key -%}
+{%- assign pf_seen = pf_seen | append: pf_key -%}
+{%- assign pf_count = pf_count | plus: 1 -%}{%- assign pf_one = pf_b -%}{%- assign pf_one_phone = pf_p -%}
+{%- endunless -%}{%- endif -%}
+{%- endfor -%}
+{%- if pf_count == 0 -%}
+{%- assign pf_site = site.data.site.phone | default: "" | strip -%}
+{%- if pf_site != "" -%}
+<a class="phone-float" href="tel:{{ pf_site | remove: ' ' | escape }}" data-track="phone_click" data-location="float" data-branch="" aria-label="전화 걸기 {{ pf_site | escape }}">{{ pf_inner }}</a>
+{%- endif -%}
+{%- elsif pf_count == 1 -%}
+<a class="phone-float" href="tel:{{ pf_one_phone | remove: ' ' | escape }}" data-track="phone_click" data-location="float" data-branch="{{ pf_one.slug | escape }}" aria-label="{{ pf_one.title | escape }} 전화 걸기 {{ pf_one_phone | escape }}">{{ pf_inner }}</a>
+{%- else -%}
+<details class="tt-picker tt-picker--float phone-float" data-tt-picker>
+  <summary class="tt-picker__trigger phone-float__trigger">{{ pf_inner }}<span class="visually-hidden">전화 걸기 (지점 선택)</span></summary>
+  <div class="tt-picker__panel">
+    <p class="tt-picker__title" id="phone-picker-float-title">전화할 지점을 고르세요</p>
+    <ul class="tt-picker__list" aria-labelledby="phone-picker-float-title">
+      {%- assign pf_seen = "|" -%}
+      {%- for pf_b in pf_branches -%}
+      {%- assign pf_p = pf_b.phone | default: "" | strip -%}
+      {%- assign pf_key = pf_p | remove: " " | prepend: "|" | append: "|" -%}
+      {%- if pf_p != "" -%}{%- unless pf_seen contains pf_key -%}
+      {%- assign pf_seen = pf_seen | append: pf_key %}
+      <li><a class="tt-picker__link tt-picker__link--phone" href="tel:{{ pf_p | remove: ' ' | escape }}" data-track="phone_click" data-location="float" data-branch="{{ pf_b.slug | escape }}" aria-label="{{ pf_b.title | escape }} {{ pf_p | escape }} 전화 걸기"><span class="tt-picker__name">{{ pf_b.title | escape }}</span> <span class="tt-picker__phone">{{ pf_p | escape }}</span></a></li>
+      {%- endunless -%}{%- endif -%}
+      {%- endfor %}
+    </ul>
+  </div>
+</details>
+{%- endif -%}
+{%- endif -%}

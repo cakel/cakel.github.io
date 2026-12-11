@@ -1,0 +1,50 @@
+{%- comment -%}
+  예약 안내 (스펙 §6 지점 페이지 5, 2026-12-11 "요금 안내"에서 바뀜). 사용: {% include booking-menu.html branch=page %}
+  - 맨 위: branch.booking의 큰 버튼(label·url, 네이버 예약 첫 화면). 업체가 둘이면 버튼도 둘. 없으면 버튼 줄 생략.
+  - 그 아래: branch.plans 카드. name(필수), price·note(선택 — 비거나 공백만 있으면 생략).
+    booking_url이 있으면 카드 전체가 그 예약 상품으로 가는 링크(.plan-card__link::after가 카드를 덮음, 지점 카드와 같은 방식).
+  - 네이버 예약 링크는 본문 링크처럼 같은 창에서 연다(톡톡·지도와 달리 target 없음).
+  - URL 형식은 검증 규칙 13이 보장한다. 섹션 제목 "예약 안내"는 고정 UI 문구.
+  플랜이 없으면(검증 규칙 4가 막지만) 섹션 전체를 출력하지 않는다.
+{%- endcomment -%}
+{%- assign _bm = include.branch -%}
+{%- assign _plans = _bm.plans -%}
+{%- assign _count = _plans | size -%}
+{%- assign _bk_count = _bm.booking | size -%}
+{%- if _count > 0 -%}
+<section class="section booking" aria-labelledby="booking-title">
+  <div class="container">
+    <h2 class="section__title" id="booking-title">예약 안내</h2>
+    {%- if _bk_count > 0 %}
+    <div class="booking__actions">
+      {%- for bk in _bm.booking %}
+      <a class="btn btn--primary btn--lg booking__btn" href="{{ bk.url | strip | escape }}">{{ bk.label | strip | escape }}</a>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+    <ul class="plan-grid">
+      {%- for p in _plans %}
+      {%- assign _price = p.price | default: "" | strip %}
+      {%- assign _note = p.note | default: "" | strip %}
+      {%- assign _url = p.booking_url | default: "" | strip %}
+      <li class="plan-card{% if _url != "" %} plan-card--link{% endif %}">
+        {%- if _url != "" %}
+        <h3 class="plan-card__name"><a class="plan-card__link" href="{{ _url | escape }}">{{ p.name | escape }}</a></h3>
+        {%- else %}
+        <h3 class="plan-card__name">{{ p.name | escape }}</h3>
+        {%- endif %}
+        {%- if _price != "" %}
+        <p class="plan-card__price">{{ _price | escape }}</p>
+        {%- endif %}
+        {%- if _note != "" %}
+        <p class="plan-card__note">{{ _note | escape }}</p>
+        {%- endif %}
+        {%- if _url != "" %}
+        <p class="plan-card__cta" aria-hidden="true">예약하기 →</p>
+        {%- endif %}
+      </li>
+      {%- endfor %}
+    </ul>
+  </div>
+</section>
+{%- endif -%}
