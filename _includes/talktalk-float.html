@@ -1,5 +1,6 @@
 {%- comment -%}
-  톡톡 플로팅 버튼(스펙 §6 "톡톡 플로팅 버튼", §7 예시). default 레이아웃에 들어가므로 404 포함 모든 페이지에 나온다.
+  톡톡 플로팅 버튼(스펙 §6 "톡톡 플로팅 버튼", §7 예시). default 레이아웃의 float-buttons.html이 전화 버튼 아래에 넣으므로
+  404 포함 모든 페이지에 나온다. 화면 고정은 묶음(.float-stack)이 맡는다.
   - 지점 페이지(page.collection == "branches"): 그 지점의 유효 URL(talktalk-url.html)로 바로 가는 링크. 비면 버튼 없음.
   - 그 밖의 페이지(메인·404 등): talktalk-picker.html(variant="float") — 지점 선택 상자, 지점이 1개면 바로 가는 링크, 0개면 없음.
   - 아이콘은 talktalk-icon.html("경로|가로|세로")에서 받는다. 경로가 비면 56×56 원형 임시 버튼.

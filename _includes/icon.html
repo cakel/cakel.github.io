@@ -1,6 +1,7 @@
 {%- comment -%}
   인라인 SVG 아이콘 세트 (스펙 §6 "아이콘"). 사용: {% include icon.html name=f.icon %}
-  키: wifi, desk, meeting, lounge, parking, parcel, coffee, lock, clock, printer, phone-booth, shower
+  키: wifi, desk, meeting, lounge, parking, parcel, coffee, lock, clock, printer, phone-booth, shower, phone
+  phone(전화기, Feather Icons "phone" 모양 — MIT)은 플로팅 전화 버튼(phone-float.html)이 쓴다.
   목록에 없는 키·키 없음은 기본 아이콘(체크). 장식용이라 보조기기에서 숨김 — 라벨은 항상 데이터의 label/title.
   24×24, 선(stroke) 방식, 색은 currentColor.
 {%- endcomment -%}
@@ -29,6 +30,8 @@
 <path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>
 {%- when "phone-booth" -%}
 <rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 6.5h12"/><path d="M10.5 11.5c.6 1.6 1.4 2.4 3 3l.9-1 1.6.8-.5 1.7c-2.8 0-5.5-2.7-5.5-5.5l1.7-.5.8 1.6z"/>
+{%- when "phone" -%}
+<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
 {%- when "shower" -%}
 <path d="M5 21V7a4 4 0 0 1 4-4h0a4 4 0 0 1 4 4"/><path d="M10 9h6"/><path d="M11 12.5v.5"/><path d="M13 15v.5"/><path d="M15 12.5v.5"/><path d="M11 18v.5"/><path d="M15 18v.5"/>
 {%- else -%}

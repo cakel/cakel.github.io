@@ -5,7 +5,14 @@
 # 소유자가 YAML·Markdown을 고치다 생기는 실수(필드 누락, 타입, 슬러그·경로·대소문자, front matter 누락 등)를
 # 빌드 실패 + 한국어 메시지로 바꾼다. 위반을 모두 모아 출력한 뒤 빌드를 멈춘다(로컬·CI 공통).
 #
-# 구현 범위: :post_read 규칙 0~10 (T3, 지점별 톡톡 주소는 2026-12-08), :post_render 규칙 11(메타 존재·중복, T8)·12(렌더링된 본문 링크, T5).
+# 구현 범위: :post_read 규칙 0~10·13·14 (T3, 지점별 톡톡 주소는 2026-12-08), :post_render 규칙 11(메타 존재·중복, T8)·12(렌더링된 본문 링크, T5).
+# 2026-12-11 추가(직원 답변 반영, docs/plan-staff-reply.md):
+#   - 규칙 4: 지점 booking(네이버 예약 큰 버튼 목록), addresses(추가 주소 목록), gallery[].label(사진 위 작은 표시),
+#             plans[].price는 선택(예약 안내 카드는 요금 없이도 됨)
+#   - 규칙 6: addresses[].map_url도 map_url과 같은 네이버 지도 주소 규칙
+#   - 규칙 8: 지점 phone(선택, site.yml phone과 같은 형식. 없으면 경고)
+#   - 규칙 13: 네이버 예약 주소(booking[].url, plans[].booking_url) — https://booking.naver.com/booking/…
+#   - 규칙 14: 옮긴 주소 안내 페이지(redirects/ 폴더, layout: redirect) — permalink·redirect_to·title·description
 #
 # 원칙
 # - 타입부터 검사한 뒤 값에 접근한다(예상과 다른 타입도 Ruby 예외 대신 한국어 위반으로 보고).
@@ -27,11 +34,18 @@ module OfficeValley
     IGNORED_NAMES = %w[desktop.ini thumbs.db].freeze # .gitignore와 같은 OS 잡파일 (대소문자 무시)
     BOM = "\xEF\xBB\xBF".b.freeze
 
-    BRANCH_KEYS = %w[title short description order region thumbnail hero_image image address
-                     map_url map_latlng talktalk_url hours transport plans facilities gallery].freeze
-    PLAN_KEYS = %w[name price note].freeze
+    BRANCH_KEYS = %w[title short description order region thumbnail hero_image image address address_label addresses
+                     map_url map_latlng talktalk_url phone hours transport booking plans facilities gallery].freeze
+    PLAN_KEYS = %w[name price note booking_url].freeze
+    BOOKING_KEYS = %w[label url].freeze
+    ADDRESS_KEYS = %w[label address map_url].freeze
     FACILITY_KEYS = %w[label icon].freeze
-    GALLERY_KEYS = %w[src alt].freeze
+    GALLERY_KEYS = %w[src alt label].freeze
+    GALLERY_LABEL_MAX = 12 # 사진 위 작은 표시(예: "참고 사진"). 길면 휴대폰 사진을 가리므로 12자까지
+    ADDRESS_LABEL_MAX = 12 # 주소 앞 이름(예: "1지점")
+    BOOKING_HOSTS = %w[booking.naver.com].freeze
+    PHONE_RE = /\A(?=.*\d)[0-9\-+ ]+\z/.freeze
+    REDIRECT_DIR = "redirects/"
 
     HOME_KEYS = %w[hero features faq bottom_cta].freeze
     HOME_HERO_KEYS = %w[title image image_small cta_label].freeze
@@ -186,10 +200,11 @@ module OfficeValley
       ctx = { site: site, report: r, static: static_paths.to_h { |p| [p, true] }, talktalk_branches: [] }
 
       check_config(ctx)          # 규칙 0
-      check_branches(ctx)        # 규칙 1~6(6: map_url·map_latlng), 8(지점 talktalk_url 형식), 9
+      check_branches(ctx)        # 규칙 1~6(6: map_url·map_latlng·addresses[].map_url), 8(지점 talktalk_url·phone 형식), 9, 13(예약 주소)
       check_home(ctx)            # 규칙 5, 7
       check_site_data(ctx)       # 규칙 8 (지점 정보를 쓰는 require_talktalk 판정 포함 — check_branches 뒤에 둠)
       check_static_files(ctx)    # 규칙 10
+      check_redirects(ctx)       # 규칙 14
 
       r.warnings.each { |w| Jekyll.logger.warn "콘텐츠 검증 경고:", w }
       return if r.errors.empty?
@@ -274,7 +289,7 @@ module OfficeValley
       end
     end
 
-    # ── 규칙 1~6, 9: 지점 컬렉션 ──────────────────────────────
+    # ── 규칙 1~6, 8(지점 talktalk_url·phone), 9, 13: 지점 컬렉션 ──────────
     def self.check_branches(ctx)
       site = ctx[:site]
       r = ctx[:report]
@@ -397,24 +412,55 @@ module OfficeValley
       check_map_url(ctx, rel, d["map_url"])
       check_map_latlng(ctx, rel, d["map_latlng"])
 
+      # 규칙 4·6: 주소 여러 곳(2026-12-11). address는 대표 주소(검색·지점 카드에 쓰임, 필수 — 규칙 2),
+      # address_label은 대표 주소 앞 이름(선택, 예: "1지점"), addresses는 그 아래에 더 보여 줄 주소 목록(선택).
+      check_short_label(r, 4, rel, "address_label", d["address_label"], ADDRESS_LABEL_MAX, required: false)
+      check_list(ctx, rel, "addresses", d["addresses"], required: false) do |item, label|
+        next r.error(4, rel, "#{label}: 각 항목은 label·address를 가진 맵이어야 합니다(map_url은 선택)") unless item.is_a?(Hash)
+
+        r.unknown_keys(2, rel, item, ADDRESS_KEYS, label, example: "adress → address")
+        check_short_label(r, 4, rel, "#{label}.label", item["label"], ADDRESS_LABEL_MAX, required: true)
+        r.string(4, rel, "#{label}.address", item["address"], required: true)
+        check_map_url(ctx, rel, item["map_url"], key: "#{label}.map_url")
+      end
+
       # 규칙 8: 지점 톡톡 주소(선택, 2026-12-08 사용자 결정). site.yml의 talktalk_url과 같은 형식 규칙(같은 함수).
       # require_talktalk 판정(유효 URL = 지점 주소, 없으면 공통 주소)은 site.yml을 읽은 뒤 check_site_data에서 한다.
       tt = r.string(8, rel, "talktalk_url", d["talktalk_url"], required: false)
       check_talktalk_url(r, rel, tt.strip) if tt
       ctx[:talktalk_branches] << { rel: rel, title: d["title"], blank: blank?(d["talktalk_url"]) }
 
+      # 규칙 8: 지점 전화번호(선택, 2026-12-11). site.yml의 phone과 같은 형식. 없으면 전화 버튼이 빠지므로 경고
+      if blank?(d["phone"]) && !d["phone"].is_a?(Array) && !d["phone"].is_a?(Hash)
+        r.warn(8, rel, "phone이 없습니다 — 이 지점 페이지에 전화 문의 버튼이 나오지 않습니다(예: phone: \"031-123-4567\")")
+      else
+        check_phone(r, 8, rel, "phone", d["phone"])
+      end
+
       # 규칙 4: 목록 필드
       r.string(4, rel, "hours", d["hours"], required: false)
       check_list(ctx, rel, "transport", d["transport"], required: false) do |item, label|
         r.string(4, rel, label, item, required: true)
       end
+      # 예약 안내 맨 위의 큰 버튼(2026-12-11). 지점의 네이버 예약 첫 화면 — 업체가 둘이면 버튼도 둘
+      check_list(ctx, rel, "booking", d["booking"], required: false) do |item, label|
+        next r.error(4, rel, "#{label}: 각 항목은 label·url을 가진 맵이어야 합니다(예: - label: \"네이버 예약 바로가기\")") unless item.is_a?(Hash)
+
+        r.unknown_keys(2, rel, item, BOOKING_KEYS, label, example: "link → url")
+        r.string(4, rel, "#{label}.label", item["label"], required: true)
+        url = r.string(13, rel, "#{label}.url", item["url"], required: true)
+        check_booking_url(r, rel, "#{label}.url", url.strip) if url
+      end
+      # 예약 안내 카드. price는 선택(2026-12-11: 시간당 요금은 싣지 않음), booking_url이 있으면 카드가 그 예약 상품으로 가는 링크
       check_list(ctx, rel, "plans", d["plans"], required: true) do |item, label|
-        next r.error(4, rel, "#{label}: 각 항목은 name·price를 가진 맵이어야 합니다") unless item.is_a?(Hash)
+        next r.error(4, rel, "#{label}: 각 항목은 name을 가진 맵이어야 합니다(price·note·booking_url은 선택)") unless item.is_a?(Hash)
 
         r.unknown_keys(2, rel, item, PLAN_KEYS, label, example: "prise → price")
         r.string(4, rel, "#{label}.name", item["name"], required: true)
-        r.string(4, rel, "#{label}.price", item["price"], required: true)
+        r.string(4, rel, "#{label}.price", item["price"], required: false)
         r.string(4, rel, "#{label}.note", item["note"], required: false)
+        url = r.string(13, rel, "#{label}.booking_url", item["booking_url"], required: false)
+        check_booking_url(r, rel, "#{label}.booking_url", url.strip) if url
       end
       check_list(ctx, rel, "facilities", d["facilities"], required: false) do |item, label|
         next r.error(4, rel, "#{label}: 각 항목은 label을 가진 맵이어야 합니다") unless item.is_a?(Hash)
@@ -424,11 +470,13 @@ module OfficeValley
         r.string(4, rel, "#{label}.icon", item["icon"], required: false)
       end
       check_list(ctx, rel, "gallery", d["gallery"], required: true) do |item, label|
-        next r.error(4, rel, "#{label}: 각 항목은 src·alt를 가진 맵이어야 합니다") unless item.is_a?(Hash)
+        next r.error(4, rel, "#{label}: 각 항목은 src·alt를 가진 맵이어야 합니다(label은 선택)") unless item.is_a?(Hash)
 
         r.unknown_keys(2, rel, item, GALLERY_KEYS, label)
         check_image(ctx, 5, rel, "#{label}.src", item["src"], IMAGE_EXTS, required: true)
         r.string(4, rel, "#{label}.alt", item["alt"], required: true)
+        # 사진 위 작은 표시(예: "참고 사진"). 화면 글자와 사진 설명(alt) 끝에 함께 붙는다 — alt에 따로 쓰지 않는다
+        check_short_label(r, 4, rel, "#{label}.label", item["label"], GALLERY_LABEL_MAX, required: false)
       end
 
       # 규칙 9: 본문은 순수 Markdown만
@@ -454,6 +502,47 @@ module OfficeValley
       value.each_with_index { |item, i| yield item, "#{key}[#{i + 1}]" }
     end
 
+    # 짧은 이름표(주소 이름·사진 표시). 한 줄, max자 이하
+    def self.check_short_label(r, rule, where, key, value, max, required:)
+      text = r.string(rule, where, key, value, required: required)
+      return unless text
+
+      text = text.strip
+      if text.match?(/[\r\n]/)
+        r.error(rule, where, "#{key}: 한 줄로 쓰세요(줄바꿈 없이) — 현재 #{text.inspect}")
+      elsif text.length > max
+        r.error(rule, where, "#{key}: #{max}자 이하로 짧게 쓰세요(예: \"참고 사진\", \"1지점\") — 현재 #{text.length}자 #{text.inspect}")
+      end
+    end
+
+    # 전화번호(지점 phone·site.yml phone 공통): 숫자·하이픈·공백·+만, 숫자 1개 이상
+    def self.check_phone(r, rule, where, key, value)
+      phone = r.string(rule, where, key, value, required: false)
+      return unless phone && !phone.strip.match?(PHONE_RE)
+
+      r.error(rule, where, "#{key}은 숫자·하이픈·공백·+만 쓸 수 있고 숫자가 1개 이상 있어야 합니다 — 현재 #{phone.inspect} (예: \"031-123-4567\")")
+    end
+
+    # 규칙 13: 네이버 예약 주소 — https://booking.naver.com/booking/… (브라우저 주소창에서 복사한 그대로)
+    def self.check_booking_url(r, where, key, url)
+      hint = "네이버 예약 페이지를 열고 브라우저 주소창의 주소를 그대로 붙여 넣으세요(예: https://booking.naver.com/booking/10/bizes/821041)"
+      if url.match?(/[\s"'<>]/) || !url.ascii_only?
+        r.error(13, where, "#{key}에 공백·따옴표·<·>나 한글 등 영문 외 문자가 있습니다 — #{hint}")
+        return
+      end
+      begin
+        u = URI.parse(url)
+      rescue URI::Error
+        r.error(13, where, "#{key} 값을 주소로 읽을 수 없습니다 — #{hint}")
+        return
+      end
+      ok = u.scheme == "https" && BOOKING_HOSTS.include?(u.host.to_s.downcase) && u.path.to_s.start_with?("/booking/") &&
+           u.path.to_s.length > "/booking/".length && u.userinfo.nil?
+      return if ok
+
+      r.error(13, where, "#{key} 값은 https://booking.naver.com/booking/… 형식의 네이버 예약 주소여야 합니다 — 현재 #{url.inspect}. #{hint}")
+    end
+
     def self.check_image(ctx, rule, where, key, value, exts, required:)
       r = ctx[:report]
       path = r.string(rule, where, key, value, required: required)
@@ -477,27 +566,27 @@ module OfficeValley
       r.error(rule, where, "#{key}: 파일이 없습니다 #{path.inspect}#{hint}")
     end
 
-    def self.check_map_url(ctx, rel, value)
+    def self.check_map_url(ctx, rel, value, key: "map_url")
       r = ctx[:report]
-      url = r.string(6, rel, "map_url", value, required: false)
+      url = r.string(6, rel, key, value, required: false)
       return unless url
 
       url = url.strip
       hint = "브라우저 주소창에서 복사한 %로 인코딩된 주소를 그대로 붙여 넣으세요"
       if url.match?(/[\s"'<>]/) || !url.ascii_only?
-        r.error(6, rel, "map_url에 공백·따옴표·<·>나 한글 등 영문 외 문자가 있습니다 — #{hint}")
+        r.error(6, rel, "#{key}에 공백·따옴표·<·>나 한글 등 영문 외 문자가 있습니다 — #{hint}")
         return
       end
       begin
         u = URI.parse(url)
       rescue URI::Error
-        r.error(6, rel, "map_url을 주소로 읽을 수 없습니다 — #{hint}")
+        r.error(6, rel, "#{key}을 주소로 읽을 수 없습니다 — #{hint}")
         return
       end
       ok = u.scheme == "https" && MAP_HOSTS.include?(u.host.to_s.downcase) && u.path.to_s.length > 1 && u.userinfo.nil?
       return if ok
 
-      r.error(6, rel, "map_url은 https://map.naver.com/… 또는 https://naver.me/… 형식의 네이버 지도 주소여야 합니다(허용 호스트: #{MAP_HOSTS.join(', ')}) — #{hint}")
+      r.error(6, rel, "#{key}은 https://map.naver.com/… 또는 https://naver.me/… 형식의 네이버 지도 주소여야 합니다(허용 호스트: #{MAP_HOSTS.join(', ')}) — #{hint}")
     end
 
     # 규칙 6: map_latlng(선택) = [위도, 경도] 따옴표 없는 숫자 2개, 한국 범위(위도 33~39, 경도 124~132).
@@ -721,10 +810,7 @@ module OfficeValley
         r.error(8, where, "naver_maps_client_id 형식이 틀렸습니다(네이버 클라우드 콘솔의 Client ID를 그대로 — 영문·숫자·_·- 1~64자) — 현재 #{mid.inspect}")
       end
 
-      phone = r.string(8, where, "phone", data["phone"], required: false)
-      if phone && !phone.strip.match?(/\A(?=.*\d)[0-9\-+ ]+\z/)
-        r.error(8, where, "phone은 숫자·하이픈·공백·+만 쓸 수 있고 숫자가 1개 이상 있어야 합니다 — 현재 #{phone.inspect} (예: \"031-123-4567\")")
-      end
+      check_phone(r, 8, where, "phone", data["phone"])
 
       check_talktalk_icon(ctx, where, data)
     end
@@ -798,6 +884,68 @@ module OfficeValley
         next if matches_unlinked?(rel, unlinked)
 
         r.error(10, rel, "front matter가 없는 HTML 파일입니다 — 페이지라면 맨 위에 front matter(title·description)를 넣으세요(검색 엔진 확인 파일이면 _config.yml unlinked_html 이름 규칙에 맞추세요)")
+      end
+    end
+
+    # ── 규칙 14: 옮긴 주소 안내 페이지 (redirects/) ───────────────────
+    # 페이지 주소를 바꾸면 옛 주소로 들어온 사람을 새 주소로 보내는 작은 페이지를 redirects/에 둔다(2026-12-11).
+    # _config.yml defaults가 이 폴더에 layout: redirect, sitemap: false를 준다. 각 파일은
+    #   permalink(옛 주소, /로 시작하고 /로 끝남), redirect_to(새 주소, 사이트 안의 다른 페이지), title, description
+    # 이 있어야 한다. 새 주소가 없는 페이지면 빌드를 멈춘다(옛 주소로 온 사람이 404를 보지 않게).
+    def self.check_redirects(ctx)
+      site = ctx[:site]
+      r = ctx[:report]
+      rel_of = ->(item) { item.relative_path.to_s.tr("\\", "/").delete_prefix("/") }
+      docs = site.collections.values.flat_map(&:docs).select(&:write?)
+      redirects, others = site.pages.partition { |pg| rel_of.call(pg).start_with?(REDIRECT_DIR) }
+      targets = (others.map(&:url) + docs.map(&:url)).to_h { |u| [u, true] }
+
+      site.pages.each do |pg|
+        rel = rel_of.call(pg)
+        next if rel.start_with?(REDIRECT_DIR) || pg.data["layout"] != "redirect"
+
+        r.error(14, rel, "layout: redirect는 #{REDIRECT_DIR} 폴더 안의 파일만 쓸 수 있습니다")
+      end
+
+      seen = Hash.new { |h, k| h[k] = [] }
+      redirects.each do |pg|
+        rel = rel_of.call(pg)
+        d = pg.data
+        unless File.extname(rel) == ".html"
+          r.error(14, rel, "#{REDIRECT_DIR} 폴더에는 .html 파일만 둡니다(예: #{REDIRECT_DIR}old-page.html)")
+          next
+        end
+        r.error(14, rel, "layout이 redirect가 아닙니다 — _config.yml defaults의 #{REDIRECT_DIR} 설정을 확인하세요") unless d["layout"] == "redirect"
+        r.error(14, rel, "sitemap: false여야 합니다 — 옛 주소가 검색 사이트 지도(sitemap.xml)에 올라가지 않게") unless d["sitemap"] == false
+        r.string(14, rel, "title", d["title"], required: true)
+        r.string(14, rel, "description", d["description"], required: true)
+
+        from = r.string(14, rel, "permalink", d["permalink"], required: true)
+        if from
+          from = from.strip
+          if !from.match?(%r{\A/[a-z0-9][a-z0-9\-/]*/\z}) || from.include?("//")
+            r.error(14, rel, "permalink는 옛 주소를 /로 시작하고 /로 끝나게 쓰세요(영문 소문자·숫자·하이픈) — 현재 #{from.inspect} (예: /old-page/)")
+          elsif targets[from]
+            r.error(14, rel, "permalink #{from}는 지금 있는 페이지의 주소입니다 — 옮기기 전의 옛 주소를 쓰세요")
+          else
+            seen[from] << rel
+          end
+        end
+
+        to = r.string(14, rel, "redirect_to", d["redirect_to"], required: true)
+        next unless to
+
+        to = to.strip
+        if !to.match?(%r{\A/[A-Za-z0-9\-_/.]*\z}) || to.start_with?("//")
+          r.error(14, rel, "redirect_to는 사이트 안의 새 주소를 /로 시작하게 쓰세요 — 현재 #{to.inspect} (예: /hwaseong-byeongjeom-reading-room/)")
+        elsif !targets[to]
+          r.error(14, rel, "redirect_to #{to}에 해당하는 페이지가 없습니다 — 새 주소를 확인하세요(끝의 / 포함)")
+        end
+      end
+      seen.each do |from, rels|
+        next if rels.size < 2
+
+        r.error(14, rels.join(", "), "같은 옛 주소 #{from}를 여러 파일이 씁니다 — 하나만 남기세요")
       end
     end
 

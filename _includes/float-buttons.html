@@ -1,0 +1,16 @@
+{%- comment -%}
+  오른쪽 아래 플로팅 버튼 묶음(2026-12-11). 위에서부터 전화(phone-float.html), 톡톡(talktalk-float.html).
+  묶음(.float-stack)만 화면에 고정되고 두 버튼은 그 안에서 세로로 쌓인다(오른쪽 끝 맞춤, 사이 12px).
+  지점 선택 목록은 묶음 전체 위로 펼쳐지므로 아래 버튼의 목록이 위 버튼을 덮지 않는다(CSS 15·16절).
+  둘 다 비면 아무것도 출력하지 않는다.
+{%- endcomment -%}
+{%- capture fb_phone -%}{%- include phone-float.html -%}{%- endcapture -%}
+{%- capture fb_tt -%}{%- include talktalk-float.html -%}{%- endcapture -%}
+{%- assign fb_phone = fb_phone | strip -%}
+{%- assign fb_tt = fb_tt | strip -%}
+{%- if fb_phone != "" or fb_tt != "" %}
+<div class="float-stack">
+  {{ fb_phone }}
+  {{ fb_tt }}
+</div>
+{%- endif -%}

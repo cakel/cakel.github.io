@@ -1,7 +1,8 @@
 # 핸드오프: 오피스 밸리 사이트 (공개 운영 중, 변경은 PR로 반영)
 
-- 갱신: 2026-12-10. T0~T12가 모두 끝났고 사이트는 공개 운영 중이다. 첫 배포(T12)는 2026-12-08(`2b44c75`, PR #1 merge)에 했고, 지금 master는 `25060dd`(PR #5 merge)이며 deploy가 성공했다. Pages는 Actions 방식(`build_type: workflow`)이고, 사용자 지정 도메인은 없으며(`cname: null`), HTTPS 강제(`https_enforced: true`)가 켜져 있다(2026-12-10 `gh api`로 확인). `https://cakel.github.io/`에 오피스 밸리 사이트가 나온다.
+- 갱신: 2026-12-11(직원 답변 반영 작업, 아직 master 반영(배포) 전 — 아래 "2026-12-11 작업"). 그 전 갱신 2026-12-10: T0~T12가 모두 끝났고 사이트는 공개 운영 중이다. 첫 배포(T12)는 2026-12-08(`2b44c75`, PR #1 merge)에 했고, 지금 master는 `25060dd`(PR #5 merge)이며 deploy가 성공했다. Pages는 Actions 방식(`build_type: workflow`)이고, 사용자 지정 도메인은 없으며(`cname: null`), HTTPS 강제(`https_enforced: true`)가 켜져 있다(2026-12-10 `gh api`로 확인). `https://cakel.github.io/`에 오피스 밸리 사이트가 나온다.
 - 2026-12-10에 공개한 것: 군포·평택·화성병점(회의실·스터디룸) 실제 정보와 사진, 페이지 안 네이버 지도, 메인 CC0 사진, 공간 사진 크게 보기(팝업), 휴대폰용 작은 사진, 본문 폰트 셀프 호스팅. 소유자 확인이 필요한 내용은 [docs/owner-check.md](owner-check.md)에 모았고, 답이 오면 고쳐서 PR로 다시 배포한다. 사진은 요청이 오면 새 사진을 검수(안내문 속 비밀번호·연락처, 얼굴, 상표)한 뒤 바꾼다.
+- **2026-12-11 작업(아직 master 반영(배포) 전):** 직원 답변 반영([계획](plan-staff-reply.md)). 예약 안내·전화 버튼·주소 여러 곳·옮긴 주소 안내(규칙 13·14), 화성병점 재구성(독서실 새 주소 `/hwaseong-byeongjeom-reading-room/`, 옛 주소는 넘겨 줌), 요금·방 번호 삭제, 휴대폰 지도 고정. `feature/officevalley`에서 작업했고 PR로 master에 반영하기 전이다. 남은 질문은 [owner-check.md](owner-check.md).
 - **2026-12-10부터 master 반영은 PR로만 한다**(feature/officevalley → master, AI 리뷰가 돈 뒤 사용자가 GitHub에서 merge commit으로 머지). 자세한 순서는 §4.
 - **새 clone 전에:** 모든 변경이 `feature/officevalley`에 커밋·push되어 있어야 한다. 원래 PC에서 `git ls-remote origin refs/heads/feature/officevalley`가 `git rev-parse HEAD`와 같은지 확인한다. 다르면 새 clone에 최신 상태가 빠져 있다
 - 롤백 태그 `todo-site-final`(8ef7c51, 예전 To-Do 사이트)은 원격에 있다. PR #1은 2026-12-08, PR #4·#5는 2026-12-10에 merge됨(PR #3은 사후 리뷰용이라 머지하지 않고 닫음)
@@ -73,7 +74,8 @@ JEKYLL_ENV=production bundle exec jekyll build
 node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site _site   # 둘 다 종료 코드 0
 ```
 - 사진 이력 정리(2026-12-09, §4) 전 feature 커밋 해시는 지금 없다. 그래서 위 확인은 특정 해시 대신 "origin/master가 HEAD의 조상인지"로 본다.
-- 빌드 경고는 없어야 한다. 톡톡 아이콘은 2026-12-08부터 talk.naver.com 파비콘(`assets/images/common/talktalk.png`)을 쓴다(스펙 Q4·R3). 그 전에는 아이콘 파일이 없어 `[규칙 8]` 경고 1건이 정상이었다.
+- 빌드 경고는 없어야 한다. 톡톡 아이콘(`assets/images/common/talktalk.png`)은 2026-12-11 사장님 요청으로 눈 두 개 말풍선 모양으로 바꿨다(스펙 Q4). 이전의 talk.naver.com N 아이콘은 `talktalk-n-backup.png`에 있다. 그 전에는 아이콘 파일이 없어 `[규칙 8]` 경고 1건이 정상이었다. 지점 파일에 `phone`이 없으면 `[규칙 8]` 경고가 나온다(지금은 4개 모두 있음).
+- 링크 검사는 옮긴 주소 안내 페이지(`redirects/`)를 시작 경로로 더한다는 줄("옮긴 주소 안내 페이지 1개를 시작 경로로 더합니다")을 출력한다. 정상이다.
 - 링크 검사는 한 번 통과로 믿지 말고 여러 번(예: 10회) 돌려 매번 통과하는지 본다.
 
 ### 완료된 작업
@@ -102,6 +104,7 @@ node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site 
 | 휴대폰용 작은 사진 | 902a4ff | 공간 사진 `-600.webp`, 지점·메인 배경 `-800.webp`를 `srcset`으로(`_plugins/responsive_variant.rb`) |
 | 본문 폰트 셀프 호스팅 | 61ae0a2 | jsDelivr Pretendard를 빼고 "OV Body"(`assets/fonts/OVBody-Variable.woff2`·`-ext.woff2`, `scripts/build-body-font.py`). 실사이트 Lighthouse 합격(a19462d에 기록) |
 | PR 규칙 | PR #3·#4·#5 | PR #1 뒤 직접 push한 커밋 14개를 사후 리뷰(PR #3, 지적 0건, 머지 안 함). 이후 master 반영은 PR로만(#4 `52742dd`, #5 `25060dd`) |
+| 직원 답변 반영 | — | 2026-12-11. [계획](plan-staff-reply.md). 스키마 `phone`·`booking`·`plans[].booking_url`(price 선택)·`address_label`·`addresses`·`gallery[].label`, 검증 규칙 13(네이버 예약 주소)·14(`redirects/` 옮긴 주소 안내), "요금 안내" → "예약 안내"(`booking-menu.html`), 플로팅 묶음(전화 위 + 톡톡 아래, `float-buttons.html`·`phone-float.html`, `phone_click`), 휴대폰 지도 고정, 화성 병점점(회의실·스터디룸·사무실, 주소 두 곳)과 독서실 새 주소, 요금·방 번호·0507 번호 삭제, 문서(EDITING·스펙 v13 보충·owner-check) |
 
 ### 확인된 결과
 - **CP2:** 4개 페이지 × 375·1280px에서 이미지 정상, 가로 넘침 0.
@@ -140,24 +143,24 @@ T12(첫 배포)는 끝났으므로 Pages 설정 전환(`build_type`)·HTTPS 강�
 ### 사진 이력 정리 (2026-12-09 끝남)
 - 공개하지 않기로 한 정보(화성병점 Wi-Fi 비밀번호, 군포 입구 안내문의 직원 휴대전화 번호, 평택 대회의실 벽의 Wi-Fi·화장실 안내문)가 보이던 사진 6장을 가렸다.
 - 가리기 전 원본이 들어 있던 feature 커밋 4개(1aa2120·652b1d6·0949bb6·dce3334)는 사용자 승인(2026-12-09)을 받아 가린 사진만 들어간 커밋 하나로 다시 쓰고 `--force-with-lease`로 push했다. origin/master에는 원본이 들어간 적이 없다.
-- 남은 일: 소유자가 Wi-Fi 비밀번호를 바꾼다([사장님 확인 목록](owner-check.md) 1절). 예전 커밋은 해시를 아는 사람에게 GitHub에서 한동안 열릴 수 있으므로, 완전히 지우려면 GitHub 지원에 예전 커밋·캐시 삭제를 요청한다.
+- 2026-12-11 직원 답변: 비밀번호는 바꾸지 않고 네이버 사진도 그대로 둔다. 이 사이트는 글·사진 어디에도 비밀번호를 보이지 않는다(가린 사진 유지). 예전 커밋은 해시를 아는 사람에게 GitHub에서 한동안 열릴 수 있으므로, 완전히 지우려면 GitHub 지원에 예전 커밋·캐시 삭제를 요청한다.
 - 사진을 새로 넣을 때는 안내문·게시물·문 번호판에 비밀번호나 개인 연락처가 보이지 않는지 먼저 확인한다.
 
 ### 배포 순서
-1. **톡톡 확인(톡톡 주소를 바꿨을 때):** 지점 페이지별 URL 4개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성병점 회의실 `https://talk.naver.com/ct/wgm3vua`, 화성병점 스터디룸 `https://talk.naver.com/ct/w4og0o`)를 브라우저에서 하나씩 열어 각각 상담 화면이 뜨는지 본다(링크 검사는 외부 URL을 검사하지 않는다).
+1. **톡톡 확인(톡톡 주소를 바꿨을 때):** 지점 페이지별 URL 4개(군포 `https://talk.naver.com/ct/wcst7v`, 평택 `https://talk.naver.com/ct/wcea5e`, 화성 병점점 `https://talk.naver.com/ct/wgm3vua`, 화성 병점점 독서실 `https://talk.naver.com/ct/w4og0o`)를 브라우저에서 하나씩 열어 각각 상담 화면이 뜨는지 본다(링크 검사는 외부 URL을 검사하지 않는다).
 2. **feature 브랜치 확인:** `git fetch origin` → `git merge-base --is-ancestor origin/master HEAD`. 조상이 아니면(누가 master에 따로 커밋했으면) `git merge origin/master`로 먼저 합친다. 그다음 `rm -rf _site .jekyll-cache` → production 빌드 → `check-links.mjs --self-test` → `--site _site` 10회 모두 종료 코드 0 → feature 브랜치 push → `bash scripts/ci-status.sh`로 build 통과 확인.
 3. **PR로 master에 반영 (2026-12-10부터 규칙):** master에 직접 push하지 않는다. `gh pr create --base master --head feature/officevalley`로 PR을 열면 AI 리뷰(`.github/workflows/ai-review.yml`)가 돈다. 리뷰 지적은 feature 브랜치에서 고쳐 같은 PR에 push하고, 머지는 사용자가 GitHub에서 한다(머지 방식은 **Create a merge commit**, 그래야 feature와 master 이력이 어긋나지 않는다). 머지 뒤 `gh run list --branch master --workflow pages.yml --limit 1`로 머지 커밋의 실행이 **`completed success`**인지 확인한다(`scripts/ci-status.sh`는 지금 체크아웃한 브랜치의 실행을 찾으므로 feature에서 돌리면 master deploy를 보지 않는다). 마지막으로 `git fetch origin && git merge --ff-only origin/master && git push origin feature/officevalley`로 feature를 master와 맞춘다. 2026-12-08~10에는 PR #1 뒤 커밋 14개를 직접 fast-forward push했고, 이를 사후 리뷰 PR #3(머지하지 않음, 지적 0건)으로 리뷰했다.
-4. **배포본 확인(CP4와 같은 방법):** `curl -sI http://cakel.github.io/`(301 → `https://`), `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정(스펙 §3의 반복문 주소를 `https://cakel.github.io/`로 바꿔 `/`와 `/gunpo/`를 각 **정확히 3회** 측정해 JSON을 만든 뒤 `node scripts/lh-median.mjs --prod <폴더>/lh-*.json` — 3회가 아니면 점수와 상관없이 불합격으로 나온다), 6개 페이지(메인, 404, 지점 페이지 4개 `/gunpo/` `/pyeongtaek/` `/hwaseong-byeongjeom/` `/hwaseong-byeongjeom-studyroom/`)에서 톡톡 버튼 클릭(메인·404는 지점 선택 상자의 네 항목), 지점 페이지 4개의 지도(아래 "페이지 안 네이버 지도").
+4. **배포본 확인(CP4와 같은 방법):** `curl -sI http://cakel.github.io/`(301 → `https://`), `node scripts/check-links.mjs --base https://cakel.github.io/`, Lighthouse `--prod` 판정(스펙 §3의 반복문 주소를 `https://cakel.github.io/`로 바꿔 `/`와 `/gunpo/`를 각 **정확히 3회** 측정해 JSON을 만든 뒤 `node scripts/lh-median.mjs --prod <폴더>/lh-*.json` — 3회가 아니면 점수와 상관없이 불합격으로 나온다), 6개 페이지(메인, 404, 지점 페이지 4개 `/gunpo/` `/pyeongtaek/` `/hwaseong-byeongjeom/` `/hwaseong-byeongjeom-reading-room/`)에서 톡톡 버튼 클릭(메인·404는 지점 선택 상자의 네 항목)과 전화 버튼(지점 페이지는 그 지점 번호, 메인·404는 지점 선택 세 항목 — 화성 두 페이지는 번호가 같아 하나), 지점 페이지 4개의 지도(아래 "페이지 안 네이버 지도"), 옛 주소 `/hwaseong-byeongjeom-studyroom/`이 독서실 페이지로 넘어가는지, 휴대폰에서 지도 위를 밀면 페이지가 스크롤되는지(실기기).
 - **실행 위치:** PR 방식은 master를 체크아웃할 필요가 없어 worktree에서도 된다.
-- **화성병점 두 페이지:** 화성병점점은 지금 회의실 페이지(`/hwaseong-byeongjeom/`)와 스터디룸 페이지(`/hwaseong-byeongjeom-studyroom/`)로 나뉘어 있다. 소유자가 정할 때까지의 임시 결정(2026-12-09 사용자)이며, 톡톡 계정·네이버 예약 업체가 서로 다르기 때문이다. 합치기로 하면 이미 공개된 `_branches/hwaseong-byeongjeom.md`를 남긴다. 스터디룸 내용을 그 파일로 옮기고, 남길 사진을 `assets/images/branches/hwaseong-byeongjeom-studyroom/`에서 `assets/images/branches/hwaseong-byeongjeom/`로 옮겨 경로를 고친 **뒤에만** 스터디룸 파일과 사진 폴더를 지운다(가이드 8절 "지점 삭제" 1~3단계). 순서를 바꾸면 옮긴 사진 경로가 지워진 폴더를 가리켜 빌드가 규칙 5로 멈춘다. 마지막으로 톡톡 주소를 하나(`wgm3vua` 또는 `w4og0o`)로 정한다(가이드 7절).
+- **화성병점 두 페이지 (2026-12-11 정리):** 직원 답변대로 톡톡 계정(`wgm3vua` 회의실, `w4og0o` 스터디룸)을 따로 둔다. `/hwaseong-byeongjeom/`은 "화성 병점점"(회의실·스터디룸 2인실·3인실·사무실, 주소 1지점·2지점, 예약 버튼 두 개), 독서실은 `_branches/hwaseong-byeongjeom-reading-room.md`(`/hwaseong-byeongjeom-reading-room/`)로 옮겼고 옛 주소는 `redirects/hwaseong-byeongjeom-studyroom.html`이 넘겨 준다. 메인 전화 지점 선택은 같은 번호를 `order`가 앞선 지점 하나로 묶으므로 화성 병점점(`order: 3`)이 독서실(`order: 4`)보다 앞이어야 한다. 슬러그를 바꾸는 방법은 [가이드 8절 "지점 주소(슬러그) 바꾸기"](EDITING.md#지점-주소슬러그-바꾸기).
 - **메인 첫 화면 배경 사진:** 2026-12-10에 임시 그림 `hero.svg`를 지우고 자유 이용 사진 `assets/images/common/hero.webp`(Wikimedia Commons "LOOM office seating", Loominade, CC0, https://commons.wikimedia.org/wiki/File:LOOM_office_seating.jpg)로 바꿨다. Unsplash 사이트는 자동 접근을 막아서 Commons에 올라온 CC0 사진을 썼다. 소유자가 실제 사진을 주면 검수(안내문 속 비밀번호·연락처, 얼굴, 상표) 후 바꾼다.
-- **메인 "모든 지점 공통 혜택"·FAQ:** 2026-12-09에 `_data/home.yml`의 "(임시)" 문구 7개를 지웠다. 지금은 지점 페이지 4개에 모두 있는 내용(Wi-Fi, 시간 단위 대여, 복합기, 주차)과 확인된 FAQ 2개(회의실 당일 취소·환불 불가, 사업자 등록 주소는 문의)만 남겼다. "24시간 이용"(화성병점 회의실 페이지에 이용 시간이 없음), "라운지·음료"(평택·화성병점 회의실에 없음), FAQ "계약 기간은 최소 얼마인가요?"(1개월 단위 미확인)·"방문 상담이 가능한가요?"는 뺐다. 소유자가 확인하면 다시 넣는다.
+- **메인 "모든 지점 공통 혜택"·FAQ (2026-12-11 갱신):** 특징 4개는 직원 답변대로 "365일 24시간 출입", "회의실·사무실 시간 단위 대여", "관리비 0원", "편의시설(공용 OA존, 정수기 등)"이다. FAQ는 확인된 2개를 그대로 두고, 직원이 준 새 질문 10개는 답을 받은 뒤 넣는다([owner-check.md](owner-check.md) 2절). 아래는 2026-12-09 기록이다. 2026-12-09에 `_data/home.yml`의 "(임시)" 문구 7개를 지웠다. 그때는 지점 페이지 4개에 모두 있는 내용(Wi-Fi, 시간 단위 대여, 복합기, 주차)과 확인된 FAQ 2개(회의실 당일 취소·환불 불가, 사업자 등록 주소는 문의)만 남겼다. "24시간 이용"(화성병점 회의실 페이지에 이용 시간이 없음), "라운지·음료"(평택·화성병점 회의실에 없음), FAQ "계약 기간은 최소 얼마인가요?"(1개월 단위 미확인)·"방문 상담이 가능한가요?"는 뺐다. 소유자가 확인하면 다시 넣는다.
 - **문제가 생기면:** 개별 변경은 `git revert`, 사이트 전체는 `bash scripts/rollback-todo.sh`(스펙 R5, 가이드 §15). 흐름은 [롤백 다이어그램](images/rollback.svg)에 있다.
 
 ### 페이지 안 네이버 지도 (2026-12-09 사용자 결정)
-- 지점 페이지에 네이버 지도가 켜져 있다. `_data/site.yml`의 `naver_maps_client_id`에 실제 Client ID `d5y5el52b0`이 들어 있고, 이 ID는 네이버 클라우드 콘솔에 `https://cakel.github.io`와 `http://localhost:4000` 두 주소로만 등록돼 있다(도메인을 바꾸면 새 주소를 콘솔에 먼저 추가해야 지도가 뜬다). 지점 파일 4개(`gunpo`, `pyeongtaek`, `hwaseong-byeongjeom`, `hwaseong-byeongjeom-studyroom`) 모두에 `map_latlng`가 있다. 받는 방법·좌표 넣는 방법은 [가이드 2절 "페이지 안 지도"](EDITING.md#페이지-안-지도-naver_maps_client_id-map_latlng), 동작 규칙은 스펙 §6 "페이지 안 지도".
+- 지점 페이지에 네이버 지도가 켜져 있다. `_data/site.yml`의 `naver_maps_client_id`에 실제 Client ID `d5y5el52b0`이 들어 있고, 이 ID는 네이버 클라우드 콘솔에 `https://cakel.github.io`와 `http://localhost:4000` 두 주소로만 등록돼 있다(도메인을 바꾸면 새 주소를 콘솔에 먼저 추가해야 지도가 뜬다). 지점 파일 4개(`gunpo`, `pyeongtaek`, `hwaseong-byeongjeom`, `hwaseong-byeongjeom-reading-room`) 모두에 `map_latlng`가 있다. 2026-12-11부터 손가락이 주 입력인 기기(`pointer: coarse`)에서는 지도 끌기·핀치 확대를 끄고 페이지 스크롤을 우선한다(스펙 §6). headless Chrome 터치 흉내로만 확인했으므로 실기기 확인이 남았다. 받는 방법·좌표 넣는 방법은 [가이드 2절 "페이지 안 지도"](EDITING.md#페이지-안-지도-naver_maps_client_id-map_latlng), 동작 규칙은 스펙 §6 "페이지 안 지도".
 - 로컬에서 실제 지도를 보려면 production 빌드를 **정확히 `http://localhost:4000`**에서 연다. 다른 포트나 `127.0.0.1`에서는 인증 실패 문구("지도를 불러오지 못했습니다…")가 나오는 것이 정상이다.
-- 지도에 관계된 것을 바꾼 뒤 확인할 것: 배포본 지점 페이지 4개(`/gunpo/`, `/pyeongtaek/`, `/hwaseong-byeongjeom/`, `/hwaseong-byeongjeom-studyroom/`)에서 각각 지도까지 스크롤해 지도·마커가 그 지점 건물에 보이는지, 인증 실패 문구가 나오지 않는지 확인하고, Lighthouse `--prod`로 `/gunpo/` 성능이 떨어지지 않았는지 본다(Lighthouse는 스크롤하지 않으므로 지도 스크립트가 측정에 들어가지 않는 것이 정상).
+- 지도에 관계된 것을 바꾼 뒤 확인할 것: 배포본 지점 페이지 4개(`/gunpo/`, `/pyeongtaek/`, `/hwaseong-byeongjeom/`, `/hwaseong-byeongjeom-reading-room/`)에서 각각 지도까지 스크롤해 지도·마커가 그 지점 건물에 보이는지, 인증 실패 문구가 나오지 않는지 확인하고, Lighthouse `--prod`로 `/gunpo/` 성능이 떨어지지 않았는지 본다(Lighthouse는 스크롤하지 않으므로 지도 스크립트가 측정에 들어가지 않는 것이 정상).
 
 ### 사용자 지정 도메인 (2026-12-10 시도 후 되돌림)
 - 사용자가 `officevalley.mooo.com`(FreeDNS)을 Pages 사용자 지정 도메인으로 넣었다가, DNS가 아직 FreeDNS 기본 A 레코드를 가리켜 사이트가 FreeDNS 안내 페이지로 열렸다. Pages 설정에서 도메인을 지워(`cname: null`) `cakel.github.io`로 되돌렸다.
@@ -174,7 +177,8 @@ T12(첫 배포)는 끝났으므로 Pages 설정 전환(`build_type`)·HTTPS 강�
 
 - **push:** 사용자가 승인한 범위에서만 한다. `feature/officevalley` push는 승인됨(2026-12-08). 롤백 태그 `todo-site-final`(8ef7c51)은 원격에 있다. master에는 직접 push하지 않고 PR로만 반영하며 머지는 사용자가 한다(2026-12-10 결정). force-push(§4 사진 이력 정리)는 그때마다 사용자 승인을 받는다.
 - **master:** master에 커밋이 들어가면 곧 공개 배포다(Pages가 Actions 방식으로 master를 배포). PR을 merge commit으로 머지해서만 바꾸고, master 이력을 다시 쓰지 않는다. 공개하면 안 되는 내용이 든 커밋은 PR을 열기 전에 feature 브랜치에서 정리한다(§4).
-- **공개하지 않는 정보:** 출입문·방 비밀번호, Wi-Fi 비밀번호, 직원 휴대전화 번호, 스터디룸 입금 계좌는 페이지에도 사진에도 넣지 않는다(2026-12-09 사용자 결정). 사진에 보이면 그 부분을 가린 뒤 커밋한다.
+- **공개하지 않는 정보:** 출입문·방·화장실 비밀번호, Wi-Fi 비밀번호, 직원 휴대전화 번호, 스터디룸 입금 계좌는 페이지에도 사진에도 넣지 않는다(2026-12-09 사용자 결정). 사진에 보이면 그 부분을 가린 뒤 커밋한다.
+- **싣지 않는 내용 (2026-12-11 운영자 결정):** 시간 단위·월 요금(카드·본문·`description`·`alt` 모두)과 방 번호는 어디에도 쓰지 않는다(주소의 건물 층은 허용). 문의 안내는 "톡톡 또는 전화로 문의". 빌드 검사가 잡지 않으므로 `rg -n '[0-9]+원|[0-9]+호' _branches/ _data/`로 확인한다("관리비 0원"·"1호선"과 화성 병점 주차 요금 "10분당 500원"은 정상. 주차 요금은 owner-check 1절의 답이 올 때까지 둔다).
 - **디자인:** 미리캔버스 템플릿은 분위기만 참고하고 복제하지 않는다.
 - **리뷰어:** Claude 서브에이전트만 쓴다(Codex·agy 사용 안 함).
 - **리뷰 수렴 기준:** 설계·보안·순서·내부 모순만 blocker·major로 센다. 실행하면 드러나는 도구 동작 세부 사항은 "구현 시 확인" 항목으로 분리한다.

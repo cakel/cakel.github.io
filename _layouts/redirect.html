@@ -1,0 +1,26 @@
+{%- comment -%}
+  옮긴 주소 안내 페이지(검증 규칙 14). redirects/ 폴더의 파일이 쓴다(_config.yml defaults: layout: redirect, sitemap: false).
+  front matter: permalink(옛 주소), redirect_to(새 주소, 사이트 안), title, description.
+  - 브라우저: meta refresh 0초로 바로 새 주소로 간다. 자바스크립트 없이도 동작한다.
+  - 검색 엔진: canonical이 새 주소를 가리키고 noindex라 옛 주소를 색인하지 않는다.
+  - 자동으로 넘어가지 않을 때를 위해 새 주소로 가는 링크를 화면에 보인다.
+  다른 페이지와 달리 head.html·{% seo %}를 쓰지 않는다(seo 태그가 옛 주소를 canonical로 하나 더 내보내므로).
+{%- endcomment -%}
+{%- assign rd_to = page.redirect_to | strip -%}
+<!DOCTYPE html>
+<html lang="{{ site.lang | escape }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | escape }}</title>
+<meta name="description" content="{{ page.description | escape }}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{{ rd_to | absolute_url | escape }}">
+<meta http-equiv="refresh" content="0; url={{ rd_to | relative_url | escape }}">
+</head>
+<body>
+<main>
+<p>페이지 주소가 바뀌었습니다. 자동으로 넘어가지 않으면 <a href="{{ rd_to | relative_url | escape }}">새 페이지로 이동</a>하세요.</p>
+</main>
+</body>
+</html>

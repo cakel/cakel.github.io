@@ -366,10 +366,20 @@ img {
   margin: 0;
 }
 
-/* 플로팅 상담 버튼(우측 하단 고정)이 페이지 끝에서 푸터 마지막 줄을 가리지 않게 아래 여백을 둔다(스펙 §6).
-   --tt-size는 default.html이 <body>에 출력하는 버튼 세로 크기(talktalk-icon.html). 위의 padding-block보다 뒤에 둔다. */
+/* 플로팅 버튼 묶음(우측 하단 고정, 15절)이 페이지 끝에서 푸터 마지막 줄을 가리지 않게 아래 여백을 둔다(스펙 §6).
+   --tt-size는 default.html이 <body>에 출력하는 톡톡 버튼 세로 크기(talktalk-icon.html).
+   --float-h는 묶음 전체 높이: 톡톡 버튼, 그 위에 전화 버튼이 있으면 + 56px + 간격 12px (2026-12-11).
+   위의 padding-block보다 뒤에 둔다. */
+body {
+  --float-h: var(--tt-size, 56px);
+}
+
+body:has(.float-stack .phone-float) {
+  --float-h: calc(var(--tt-size, 56px) + 56px + 12px);
+}
+
 .site-footer {
-  padding-bottom: calc(var(--tt-size, 56px) + 40px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--float-h, 56px) + 40px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 1024px) {
@@ -432,6 +442,18 @@ img {
 .btn--light:hover {
   background: #fff;
   color: var(--color-primary-dark);
+}
+
+/* 주 행동 버튼(예약 안내의 "네이버 예약 바로가기" 등). 흰 글자 대비: --color-primary 5.1:1, 마우스를 올리면 --color-primary-dark */
+.btn--primary {
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(11 47 138 / 0.22);
+}
+
+.btn--primary:hover {
+  background: var(--color-primary-dark);
+  color: #fff;
 }
 
 /* --------------------------------------------------------------------------
@@ -809,6 +831,41 @@ img {
   margin: 0;
 }
 
+/* 주소 여러 곳(2026-12-11): 대표 주소 + addresses. 이름표(예: "1지점")는 작은 상자, 추가 주소 지도는 글자 링크 */
+.address-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.address-list__item {
+  overflow-wrap: anywhere;
+}
+
+.address-list__label {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: 6px;
+  background: var(--color-bg-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.address-list__map {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding-block: var(--space-1);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* 페이지 안 네이버 지도 (2026-12-09 사용자 결정). 비율로 자리를 먼저 잡아 지도가 늦게 와도 레이아웃이 밀리지 않는다.
    지도 스크립트는 main.js 5번이 상자가 화면 가까이 왔을 때만 불러온다. 안내 문구: JS 있음 = "불러오는 중",
    JS 없음(html.js 없음, head.html이 main.js 실패 때도 뗌) = 버튼 안내 */
@@ -913,9 +970,29 @@ html:not(.js) .branch-map__msg--nojs {
 
 /* 공간 사진 크게 보기 (main.js 6절). 사진 링크 + 화면 위 <dialog> */
 .gallery__link {
+  position: relative;
   display: block;
   border-radius: var(--radius);
   cursor: zoom-in;
+}
+
+/* 사진 위 작은 표시(gallery[].label, 예: "참고 사진"). 어두운 바탕 + 흰 글자(대비 약 15:1) */
+.gallery__badge {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  max-width: calc(100% - var(--space-4));
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: rgb(5 20 60 / 0.85);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 .gallery__link:focus-visible {
@@ -1044,7 +1121,21 @@ html.lightbox-open {
   }
 }
 
-/* 요금표: 플랜 카드 */
+/* 예약 안내 (2026-12-11, 예전 "요금 안내"): 맨 위 큰 예약 버튼 + 예약 메뉴 카드 */
+.booking__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+/* 휴대폰: 큰 버튼을 한 줄에 하나씩 꽉 차게 */
+@media (max-width: 639px) {
+  .booking__btn {
+    flex: 1 1 100%;
+  }
+}
+
 .plan-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
@@ -1055,6 +1146,7 @@ html.lightbox-open {
 }
 
 .plan-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: var(--space-5);
@@ -1081,6 +1173,49 @@ html.lightbox-open {
   margin: 0;
   color: var(--color-muted);
   font-size: 0.9375rem;
+}
+
+/* 예약 링크가 있는 카드: 카드 전체가 링크(.plan-card__link::after가 카드를 덮음, 지점 카드와 같은 방식) */
+.plan-card--link {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.plan-card--link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgb(11 47 138 / 0.16);
+}
+
+.plan-card__link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.plan-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.plan-card__link:focus-visible {
+  outline: none;
+}
+
+.plan-card__link:focus-visible::after {
+  outline: 3px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+.plan-card--link:hover .plan-card__link {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
+.plan-card__cta {
+  margin: auto 0 0;
+  padding-top: var(--space-3);
+  color: var(--color-primary-dark);
+  font-weight: 700;
 }
 
 /* 시설·서비스 */
@@ -1202,15 +1337,31 @@ html.lightbox-open {
 }
 
 /* --------------------------------------------------------------------------
-   15. 톡톡 플로팅 버튼 (스펙 §6 "톡톡 플로팅 버튼", §7 예시) — 404 포함 모든 페이지
-   공식 아이콘: 변형 없이(마스크·배경·테두리 없음) width·height 속성 크기로 표시.
-   아이콘 없음: 56×56 원형 임시 버튼(초록 바탕 + 짙은 글자). PC(1024px 이상)에서는 왼쪽에 "톡톡 상담" 라벨.
+   15. 플로팅 버튼 묶음 — 전화(위) + 톡톡(아래) (스펙 §6 "톡톡 플로팅 버튼", §7 예시, 2026-12-11 전화 버튼) — 404 포함 모든 페이지
+   묶음(.float-stack, _includes/float-buttons.html)만 화면에 고정하고 두 버튼은 그 안에서 세로로 쌓는다(오른쪽 끝 맞춤, 사이 12px).
+   묶음의 빈 자리는 누름을 통과시키고(pointer-events), 버튼과 목록만 눌린다.
+   톡톡 공식 아이콘: 변형 없이(마스크·배경·테두리 없음) width·height 속성 크기로 표시.
+   톡톡 아이콘 없음: 56×56 원형 임시 버튼(초록 바탕 + 짙은 글자). PC(1024px 이상)에서는 왼쪽에 "톡톡 상담"·"전화 걸기" 라벨.
+   전화 버튼: 56×56 원형, --color-primary 바탕 + 흰 전화기 아이콘(대비 5.1:1, 흰 페이지 바탕과도 5.1:1).
    -------------------------------------------------------------------------- */
-.talktalk-float {
+.float-stack {
   position: fixed;
   right: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.float-stack > * {
+  pointer-events: auto;
+}
+
+.talktalk-float,
+.phone-float {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1243,18 +1394,43 @@ html.lightbox-open {
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
 }
 
-.talktalk-float__label {
+.phone-float__circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+
+.phone-float__circle .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.phone-float:hover .phone-float__circle,
+.phone-float__trigger:hover .phone-float__circle {
+  background: var(--color-primary-dark);
+}
+
+.talktalk-float__label,
+.phone-float__label {
   display: none;
 }
 
-.talktalk-float:focus-visible {
+.talktalk-float:focus-visible,
+.phone-float:focus-visible {
   outline: 3px solid var(--color-primary-dark);
   outline-offset: 4px;
   border-radius: 32px;
 }
 
 @media (min-width: 1024px) {
-  .talktalk-float__label {
+  .talktalk-float__label,
+  .phone-float__label {
     display: inline-block;
     order: -1;
     padding: 8px 14px;
@@ -1270,8 +1446,9 @@ html.lightbox-open {
    16. 톡톡 지점 선택 (스펙 §6 "상담 버튼 공통 규칙" — 2026-12-08 사용자 결정: 지점마다 톡톡 계정)
    메인·404 등 지점 페이지가 아닌 곳의 플로팅·히어로·하단 버튼은 유효 URL이 있는 지점이 2개 이상이면
    <details> 지점 선택 상자가 된다(_includes/talktalk-picker.html). JS 없이도 열고 닫힌다.
-   - 플로팅: <details>가 .talktalk-float(고정 위치), 안쪽 <summary>가 아이콘·임시 버튼(15절 그대로).
-     목록은 버튼 위로 펼쳐지고 오른쪽을 버튼에 맞추며 화면 폭 - 32px를 넘지 않는다.
+   - 플로팅: <details>가 .talktalk-float·.phone-float(15절 묶음 안), 안쪽 <summary>가 아이콘·임시 버튼(15절 그대로).
+     목록은 묶음(.float-stack) 전체 위로 펼쳐지고 오른쪽을 버튼에 맞추며 화면 폭 - 32px를 넘지 않는다.
+     전화 지점 선택(_includes/phone-float.html)도 같은 구조라 main.js가 한 번에 하나만 열리게 한다.
    - 히어로·하단: 목록이 버튼 아래 문서 흐름 안에 펼쳐진다(겹침·잘림·가로 스크롤 없음).
    항목은 진한 톡톡 초록 + 흰 글자(대비 4.63:1, 7절과 같음), 패널은 흰 바탕 + 본문 글자.
    -------------------------------------------------------------------------- */
@@ -1284,11 +1461,13 @@ html.lightbox-open {
   display: none;
 }
 
-details.talktalk-float {
+details.talktalk-float,
+details.phone-float {
   display: block;
 }
 
-.talktalk-float__trigger {
+.talktalk-float__trigger,
+.phone-float__trigger {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1296,7 +1475,8 @@ details.talktalk-float {
   color: var(--color-text);
 }
 
-.talktalk-float__trigger:focus-visible {
+.talktalk-float__trigger:focus-visible,
+.phone-float__trigger:focus-visible {
   outline: 3px solid var(--color-primary-dark);
   outline-offset: 4px;
 }
@@ -1323,7 +1503,7 @@ details.talktalk-float {
      14rem이 화면 폭 - 32px보다 커져도 목록이 화면 왼쪽 밖으로 넘치지 않는다. */
   min-width: min(14rem, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
-  max-height: calc(100vh - var(--tt-size, 56px) - 64px);
+  max-height: calc(100vh - var(--float-h, 56px) - 64px);
   margin: 0;
   overflow-y: auto;
 }
@@ -1333,8 +1513,8 @@ details.talktalk-float {
    --tt-panel-h는 main.js가 상자를 열 때·창 크기가 바뀔 때 실제 목록 높이로 <body>에 넣는다.
    JS가 없으면 목록이 가질 수 있는 최대 높이(아래 .tt-picker--float .tt-picker__panel의 max-height와 같은 식)를 써서
    지점 수·이름 길이와 관계없이 가리지 않게 한다(여백이 실제보다 클 뿐). 6절의 닫힌 상태 여백보다 뒤에 둔다. */
-body:has(details.talktalk-float[open]) .site-footer {
-  padding-bottom: calc(var(--tt-size, 56px) + 40px + 12px + var(--tt-panel-h, calc(100vh - var(--tt-size, 56px) - 64px)) + env(safe-area-inset-bottom));
+body:has(.float-stack details[open]) .site-footer {
+  padding-bottom: calc(var(--float-h, 56px) + 40px + 12px + var(--tt-panel-h, calc(100vh - var(--float-h, 56px) - 64px)) + env(safe-area-inset-bottom));
 }
 
 .tt-picker--inline {
@@ -1400,6 +1580,24 @@ body:has(details.talktalk-float[open]) .site-footer {
 
 .tt-picker__link:hover {
   box-shadow: inset 0 0 0 2px #0b1f13;
+}
+
+/* 전화 지점 선택 항목: 전화 버튼과 같은 --color-primary + 흰 글자(5.1:1). 지점명과 번호, 좁으면 번호가 다음 줄로 */
+.tt-picker__link--phone,
+.tt-picker__link--phone:hover {
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  background: var(--color-primary);
+}
+
+.tt-picker__link--phone:hover {
+  box-shadow: inset 0 0 0 2px var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+.tt-picker__phone {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tt-picker__link:focus-visible {

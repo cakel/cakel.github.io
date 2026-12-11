@@ -22,6 +22,8 @@ defaults:
     values: { sitemap: false }
   - scope: { path: "admin/" }            # 끝의 / 필수 (Jekyll defaults는 *가 없으면 접두어 비교라 admin-x.html까지 걸림)
     values: { sitemap: false }
+  - scope: { path: "redirects/" }        # 옮긴 주소 안내 페이지(옛 주소 → 새 주소). 검색 사이트 지도에서 뺌 (검증 규칙 14)
+    values: { layout: redirect, sitemap: false }
 
 # 개발자용. 어디서도 링크되지 않아도 되는 HTML (문법: "이름*.html" 또는 "폴더/", 대소문자 구분)
 unlinked_html: ["google*.html", "naver*.html", "admin/"]
