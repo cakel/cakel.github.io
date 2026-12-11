@@ -23,10 +23,10 @@ booking:
   - label: "네이버 예약 바로가기"
     url: "https://booking.naver.com/booking/10/bizes/1441943"
 plans:
-  - name: "회의실 시간대여"
+  - name: "회의실"
     note: "대회의실 (55인치 TV·화이트보드) · 최소 2시간부터 예약 가능 · 주말·공휴일도 가능"
     booking_url: "https://booking.naver.com/booking/10/bizes/1441943/items/6855573"
-  - name: "사무실 1일대여"
+  - name: "사무실 1일 대여"
     note: "최소 2시간부터 예약 가능"
     booking_url: "https://booking.naver.com/booking/10/bizes/1441943/items/7392470"
   - name: "사무실 대여 (상주)"

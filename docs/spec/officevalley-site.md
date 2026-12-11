@@ -376,7 +376,7 @@ booking:                          # 선택(2026-12-11). "예약 안내" 맨 위 
   - label: "네이버 예약 바로가기"
     url: "https://booking.naver.com/booking/10/bizes/821041"
 plans:                            # 필수. 1개 이상. 각 항목 name 필수, price·note·booking_url 선택(2026-12-11: price 선택으로)
-  - name: "회의실 시간대여"
+  - name: "회의실"
     note: "최소 2시간부터 예약 가능"
     booking_url: "https://booking.naver.com/booking/10/bizes/821041/items/4785865"   # 있으면 카드 전체가 이 예약 상품 링크(규칙 13)
   - name: "사무실 대여 (상주)"

@@ -35,10 +35,10 @@ plans:
   - name: "회의실"
     note: "최소 2시간부터 예약 가능 · 정기 예약 가능"
     booking_url: "https://booking.naver.com/booking/10/bizes/1441868/items/6855219"
-  - name: "스터디룸 2인실"
+  - name: "2인 스터디룸"
     note: "최소 2시간부터 예약 가능"
     booking_url: "https://booking.naver.com/booking/10/bizes/1489630/items/7029363"
-  - name: "스터디룸 3인실"
+  - name: "3인 스터디룸"
     note: "최소 2시간부터 예약 가능"
     booking_url: "https://booking.naver.com/booking/10/bizes/1489630/items/7197189"
   - name: "사무실 대여 (상주)"
@@ -50,7 +50,7 @@ facilities:
   - icon: meeting
     label: 회의실
   - icon: desk
-    label: "스터디룸 2인실·3인실"
+    label: "2인·3인 스터디룸"
   - icon: wifi
     label: Wi-Fi
   - icon: printer
@@ -73,10 +73,10 @@ gallery:
   - src: /assets/images/branches/hwaseong-byeongjeom/05-whiteboard.webp
     alt: "화성 병점점 회의실 화이트보드"
   - src: /assets/images/branches/hwaseong-byeongjeom/10-study-2.webp
-    alt: "화성 병점점 스터디룸 2인실"
+    alt: "화성 병점점 2인 스터디룸"
     label: "참고 사진"
   - src: /assets/images/branches/hwaseong-byeongjeom/11-study-3.webp
-    alt: "화성 병점점 스터디룸 3인실"
+    alt: "화성 병점점 3인 스터디룸"
     label: "참고 사진"
   - src: /assets/images/branches/hwaseong-byeongjeom/06-office.webp
     alt: "화성 병점점 공유오피스 사무실"
@@ -93,7 +93,7 @@ gallery:
 
 ## 스터디룸
 
-과외, 면접 스터디, 스피치 연습, 노트북 공부처럼 몇 시간만 조용한 방이 필요할 때 스터디룸 2인실과 3인실을 빌릴 수 있습니다.
+과외, 면접 스터디, 스피치 연습, 노트북 공부처럼 몇 시간만 조용한 방이 필요할 때 2인·3인 스터디룸을 빌릴 수 있습니다.
 위 예약 안내의 "스터디룸 예약"에서 원하는 날짜와 시간을 골라 주세요. 최소 2시간부터 예약할 수 있습니다.
 
 ## 예약할 때 알아 두세요
