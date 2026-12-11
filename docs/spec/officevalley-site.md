@@ -218,7 +218,7 @@ cakel.github.io/
 │   ├── js/main.js
 │   ├── fonts/                  # (R4 ②) OVHeading-Bold.woff2(Gmarket Sans Bold 서브셋) + OFL-GmarketSans.txt, 본문 OVBody-Variable.woff2·OVBody-Variable-ext.woff2(§2) + OFL-Pretendard.txt
 │   └── images/
-│       ├── common/             # hero.webp·hero-800.webp(CC0), og.png, favicon.svg, pattern-grid.svg(CSS 전용 장식), talktalk.png(2026-12-08: talk.naver.com 파비콘 192px = 지금의 톡톡 공식 마크, Q4)
+│       ├── common/             # hero.webp·hero-800.webp(2026-12-11부터 군포점 공용 공간 사진), og.png, favicon.svg, pattern-grid.svg(CSS 전용 장식), talktalk.png(2026-12-11: 눈 두 개 말풍선, 사장님 요청, Q4), talktalk-n-backup.png(이전 N 아이콘 백업)
 │       └── branches/<slug>/    # 지점별 사진: thumb.webp, hero.webp·hero-800.webp, og.jpg, <번호>-<이름>.webp·-600.webp
 └── docs/                       # 의도·스펙·수정 가이드. 빌드 제외(사이트에는 안 나옴)
                                 #  ※ 저장소가 public이라 GitHub에서는 누구나 볼 수 있음
@@ -817,7 +817,7 @@ href="{{ include.url | escape }}"{% unless _ttl_preview %} target="_blank" rel="
 | Q1 | 로컬 미리보기 방식 | Jekyll + Ruby 로컬 설치. Python 빌드 대안 기각. |
 | Q2 | 제목 폰트 | 무료 폰트: Gmarket Sans Bold(제목, 셀프 호스팅) + Pretendard(본문 — 처음엔 CDN, 2026-12-10부터 셀프 호스팅 "OV Body"). 라이선스는 R4·assets/fonts/OFL-Pretendard.txt. |
 | Q3 | 방문 분석 | 구조만 준비, 기본 꺼짐. 클릭 이벤트는 GA4만. |
-| Q4 | 톡톡 아이콘 | 네이버 공식 아이콘(소유자 제공). 없으면 임시 버튼. **2026-12-08 사용자 결정:** 공식 상담 버튼 이미지 대신 talk.naver.com이 쓰는 아이콘 `https://talk.naver.com/nstatic/icons/android-chrome-192x192.png`(192×192, 투명 배경 PNG)를 `assets/images/common/talktalk.png`로 사용(`talktalk_icon_size: [56, 56]` 그대로, 표시 크기의 3배 이상 해상도). 공식 버튼 이미지를 받으면 같은 경로의 파일만 바꾼다(R3). **2026-12-11 확인:** 운영자가 "실제 톡톡 아이콘으로 바꾸기"를 정했으나, 조사 결과 초록 말풍선 안의 흰 N이 지금의(리브랜딩된) 네이버 톡톡 마크였다 — talk.naver.com의 파비콘·웹 앱 manifest 아이콘, 공유 이미지(`…/rebrand/img/naver_talktalk.png`), App Store "네이버 톡톡 파트너센터" 아이콘이 모두 같은 마크이고, 저장소 파일은 `android-chrome-192x192.png`와 SHA-256이 같다. 더 공식적인 상담 버튼용 이미지 파일은 공개된 것이 없어(파트너센터는 로그인 뒤 스크립트 배너만 제공) **파일을 바꾸지 않았다.** 같은 아이콘의 512×512 판(`…/android-chrome-512x512.png`)이 있다. |
+| Q4 | 톡톡 아이콘 | 네이버 공식 아이콘(소유자 제공). 없으면 임시 버튼. **2026-12-08 사용자 결정:** 공식 상담 버튼 이미지 대신 talk.naver.com이 쓰는 아이콘 `https://talk.naver.com/nstatic/icons/android-chrome-192x192.png`(192×192, 투명 배경 PNG)를 `assets/images/common/talktalk.png`로 사용(`talktalk_icon_size: [56, 56]` 그대로, 표시 크기의 3배 이상 해상도). 공식 버튼 이미지를 받으면 같은 경로의 파일만 바꾼다(R3). **2026-12-11 확인:** 운영자가 "실제 톡톡 아이콘으로 바꾸기"를 정했으나, 조사 결과 초록 말풍선 안의 흰 N이 지금의(리브랜딩된) 네이버 톡톡 마크였다 — talk.naver.com의 파비콘·웹 앱 manifest 아이콘, 공유 이미지(`…/rebrand/img/naver_talktalk.png`), App Store "네이버 톡톡 파트너센터" 아이콘이 모두 같은 마크이고, 저장소 파일은 `android-chrome-192x192.png`와 SHA-256이 같다. 더 공식적인 상담 버튼용 이미지 파일은 공개된 것이 없다(파트너센터는 로그인 뒤 스크립트 배너만 제공). **2026-12-11 사장님 요청으로 교체:** 눈 두 개가 있는 예전 톡톡 말풍선(블로그 appcomo/221405376853의 `naver_talktalk_color.png`, 비공식 배포본)을 192px로 만들고 안쪽을 흰색으로 채워 `talktalk.png`에 넣었다. 이전 N 아이콘은 `talktalk-n-backup.png`로 남겼다. |
 | Q5 | 실제 콘텐츠 | 임시 정보로 제작("(임시)", "OO만원" 표기). |
 | Q6 | CI/CD | GitHub Actions 배포 승인. |
 | Q7 | 첫 배포 시점 | 톡톡 URL을 받은 뒤 첫 배포(T12). |

@@ -74,7 +74,7 @@ JEKYLL_ENV=production bundle exec jekyll build
 node scripts/check-links.mjs --self-test && node scripts/check-links.mjs --site _site   # 둘 다 종료 코드 0
 ```
 - 사진 이력 정리(2026-12-09, §4) 전 feature 커밋 해시는 지금 없다. 그래서 위 확인은 특정 해시 대신 "origin/master가 HEAD의 조상인지"로 본다.
-- 빌드 경고는 없어야 한다. 톡톡 아이콘은 2026-12-08부터 talk.naver.com 파비콘(`assets/images/common/talktalk.png`)을 쓴다(스펙 Q4·R3). 2026-12-11에 이 파일이 지금의 네이버 톡톡 공식 마크(talk.naver.com `android-chrome-192x192.png`와 같은 파일)임을 확인해 바꾸지 않았다. 그 전에는 아이콘 파일이 없어 `[규칙 8]` 경고 1건이 정상이었다. 지점 파일에 `phone`이 없으면 `[규칙 8]` 경고가 나온다(지금은 4개 모두 있음).
+- 빌드 경고는 없어야 한다. 톡톡 아이콘(`assets/images/common/talktalk.png`)은 2026-12-11 사장님 요청으로 눈 두 개 말풍선 모양으로 바꿨다(스펙 Q4). 이전의 talk.naver.com N 아이콘은 `talktalk-n-backup.png`에 있다. 그 전에는 아이콘 파일이 없어 `[규칙 8]` 경고 1건이 정상이었다. 지점 파일에 `phone`이 없으면 `[규칙 8]` 경고가 나온다(지금은 4개 모두 있음).
 - 링크 검사는 옮긴 주소 안내 페이지(`redirects/`)를 시작 경로로 더한다는 줄("옮긴 주소 안내 페이지 1개를 시작 경로로 더합니다")을 출력한다. 정상이다.
 - 링크 검사는 한 번 통과로 믿지 말고 여러 번(예: 10회) 돌려 매번 통과하는지 본다.
 
